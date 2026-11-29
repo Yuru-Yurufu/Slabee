@@ -453,6 +453,9 @@ gate, not an unanswered design decision. The spike is not the Stage 6 implementa
   - Legacy reads now lose an invalid ID instead of substituting the default half;
     the `dirt_path_slab` → `dirt_slab` rule stays outside the codec.
   - Stage 1 then has only the B4 baseline PR left once the spike review passes.
+- 2026-11-30: The B2 spike review passed and #66 was merged (41 GameTests pass on
+  the Mac and in CI). The persistence design gate is open, so Stage 6 may start once
+  its earlier stages allow. Stage 1 now has only the B4 performance baseline PR left.
 - Dev-environment note: Sodium cannot load in the yarn dev runtime (`getColorIndex`
   name clash in `BakedQuad`). Check it in a production-mapped client instead
   (Loom 1.10+ `ClientProductionRunTask`).
