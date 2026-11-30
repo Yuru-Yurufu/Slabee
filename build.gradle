@@ -151,14 +151,18 @@ java {
     withSourcesJar()
 }
 
+// jar の名前の版。開発中（dev_build=true）は末尾に -dev を付ける。中の番号は mod_version のまま
+def jarVersion = "${project.mod_version}+${project.minecraft_version}" +
+        (project.findProperty("dev_build") == "false" ? "" : "-dev")
+
 tasks.named("remapJar") {
     archiveBaseName.set(project.archives_base_name)
-    archiveVersion.set("${project.mod_version}+${project.minecraft_version}")
+    archiveVersion.set(jarVersion)
 }
 
 tasks.named("remapSourcesJar") {
     archiveBaseName.set(project.archives_base_name)
-    archiveVersion.set("${project.mod_version}+${project.minecraft_version}")
+    archiveVersion.set(jarVersion)
     archiveClassifier.set("sources")
 }
 
