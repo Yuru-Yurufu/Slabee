@@ -492,6 +492,38 @@ gate, not an unanswered design decision. The spike is not the Stage 6 implementa
   - The existing negative-slot `dirt_path_slab` → `dirt_slab` rule is unchanged.
   No gameplay code was changed; existing call sites move to the API in the stages
   that rewrite them (the player break path in Stage 4). Stage 4 is next.
+- 2026-12-01: Stage 4, first PR (4a). Added the removal primitive in
+  `com.forestotzka.yurufu.slabee.component`: `ComponentMutations.removeComponent`
+  and `removeAll`, `MutationCause` (survival break, creative break, natural,
+  combustion, falling transfer), and `MutationResult` (`SINGLEIZED`, `CELL_CLEARED`,
+  `FLUID_RESTORED`, `NO_CHANGE`, with removed/remaining refs, final state, and
+  drops). Nothing calls it yet; 4b routes the player break path through it.
+  Adopted rules, fixed by `ComponentRemovalGameTests` (11 tests, 67 total pass):
+  - One `setBlockState(NOTIFY_ALL)` per transaction. It also removes the Double
+    Block Entity, so no outcome leaves a Double container or Block Entity, including
+    after chunk save/reload.
+  - The remaining half takes its former slot's `TYPE`/`FACING` and is never
+    waterlogged. Environment state is recalculated with `Block.postProcessState`;
+    for example `SNOWY` follows the block above.
+  - A single becomes air, or the held water source if waterlogged.
+  - A stale ref (the cell changed since lookup) returns `NO_CHANGE` with no write,
+    drops, or effects.
+  - Effects are emitted once per removed component, after the write. Survival:
+    loot, XP hook, break particles/sound (world event 2001), and `BLOCK_DESTROY`.
+    Creative: the same without loot. Natural, combustion, and falling transfer: no
+    loot or effects; source-specific loot such as leaf decay stays with its caller.
+  - Drops spawn inside the removed slot; a single drops like vanilla.
+  - The tests count drops and `BLOCK_DESTROY` events exactly. World event 2001 is
+    not counted directly, because it only reaches players.
+  - Player-level work stays in 4b: stats, tool durability, exhaustion, and piglin
+    anger. 4b also decides whether a same-material full break keeps one combined
+    2001 event or uses one per component.
+  - Found while planning: the server reads the client-written static
+    `LookingPositionTracker` to pick the broken half. A dedicated server always
+    breaks the negative half, and on a LAN world the host's view decides for
+    everyone. This has not been reproduced on a real server yet. 4b selects the half
+    from a server-side raycast. `ShovelItemMixin` has the same problem and moves to
+    Stage 7.
 - Dev-environment note: Sodium cannot load in the yarn dev runtime (`getColorIndex`
   name clash in `BakedQuad`). Check it in a production-mapped client instead
   (Loom 1.10+ `ClientProductionRunTask`).
@@ -628,6 +660,8 @@ of the virtual-component foundation, not around apparent feature difficulty.
   row.
 - Move path creation/reversion to the common component operations and scheduled
   ticks; remove dependency on continuous block-entity ticking for conversions.
+- Stop `ShovelItemMixin` reading the client-only `LookingPositionTracker` on the
+  server; select the component from a server-side raycast (found in Stage 4).
 - Exit when every row in the grass/snow/path table is `Complete`.
 
 ### 8. Sponge and coral
