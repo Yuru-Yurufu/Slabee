@@ -468,6 +468,30 @@ gate, not an unanswered design decision. The spike is not the Stage 6 implementa
   file names (`Slabee-1.0.0-beta.4+1.21.1-dev.jar`); the version inside
   `fabric.mod.json` stays `1.0.0-beta.4`. Set `dev_build=false` only for the
   release build. No dependency or Minecraft version changed. Stage 3 is next.
+- 2026-11-30: Stage 3. Added the read-only component API in
+  `com.forestotzka.yurufu.slabee.component`: `ComponentLookup.resolve` returns an
+  immutable `ComponentContainer` with one `SINGLE` or two `POSITIVE`/`NEGATIVE`
+  `ComponentRef`s (position, `ContainerKind`, location, axis, occupied side,
+  normalized single-block state, mapped source block, slot box), plus
+  `PropertyOwnership` (same split as the B2 filter) and selection by hit, point, and
+  entity position. Adopted rules, fixed by `ComponentRefGameTests` (15 tests, 56
+  total pass):
+  - Double contents are read through `getBlockEntityRenderData`, so lookup never
+    touches the Block Entity directly, works during chunk building, and does not
+    mark anything dirty. The outer `AXIS` wins over the Block Entity's axis.
+  - Double contents get slot-derived `TYPE`/`FACING` and `WATERLOGGED=false`,
+    `is_double=false`; a single keeps its cell state, including `WATERLOGGED`.
+  - Hit selection insets the hit point by 1e-4 against the clicked face, then uses
+    `> 0.5` along the container axis; an exact center-line hit on a side face is
+    `NEGATIVE`, matching the existing `isPositiveSide` and placement checks. Points
+    outside the cell go to the nearer slot (feet on top of a horizontal Double are
+    `POSITIVE`). A single always selects `SINGLE`.
+  - Not treated as components (empty result): vanilla `TYPE=DOUBLE`, a vertical
+    `is_double=true`, a Double without readable Block Entity data, and a Double whose
+    stored half is from the wrong shape family. Repair stays in Stage 6.
+  - The existing negative-slot `dirt_path_slab` → `dirt_slab` rule is unchanged.
+  No gameplay code was changed; existing call sites move to the API in the stages
+  that rewrite them (the player break path in Stage 4). Stage 4 is next.
 - Dev-environment note: Sodium cannot load in the yarn dev runtime (`getColorIndex`
   name clash in `BakedQuad`). Check it in a production-mapped client instead
   (Loom 1.10+ `ClientProductionRunTask`).
