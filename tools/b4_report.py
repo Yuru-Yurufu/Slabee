@@ -1,0 +1,364 @@
+#!/usr/bin/env python3
+"""B4 の測定結果を集計し、しきい値で比べる（手順書：docs/perf/b4-procedure.md）。
+
+  python3 tools/b4_report.py summarize <測定フォルダ>
+      各試行の result.json を読み、fixture ごと・指標ごとに試行の中央値と MAD を出す。
+      <測定フォルダ>/summary.json と report.md を書く。
+  python3 tools/b4_report.py thresholds <測定フォルダ> <出力.json>
+      パイロットの測定から、版付きのしきい値ファイルを作る。
+  python3 tools/b4_report.py compare <基準の測定フォルダ> <比べる測定フォルダ> [--thresholds 版付き.json]
+      同じ指標どうしで差を出し、しきい値を超えたものを「後退」とする。report を標準出力に出す。
+
+しきい値（設計書 beta4.md「Performance baseline before feature code」）：
+  時間の指標（ミリ秒）  idle:  max(0.05 * 基準, 3 * MAD, 0.5 ms)
+                        burst: max(0.10 * 基準, 3 * MAD, 2 ms)
+  時間でない指標        max(率 * 基準, 3 * MAD)  （絶対値の下限なし。単位はその指標のまま）
+  後退 = (比べる値 - 基準) > しきい値
+MAD は試行ごとの値の中央値からの絶対偏差の中央値（尺度の補正はしない）。
+版付きのしきい値ファイルがあるときは、MAD をパイロットの MAD より小さくしない（たまたま揺れの少なかった
+基準で、しきい値が狭くなりすぎないように）。
+"""
+import json
+import math
+import os
+import re
+import shutil
+import statistics
+import subprocess
+import sys
+from pathlib import Path
+
+SERVER_P99_INVESTIGATE_MS = 50.0
+
+# 指標の定義：名前 -> (場面, 種類, 単位, 説明)
+#   種類: "idle" / "burst"（時間の指標）、"count-idle" / "count-burst"（時間でない指標）、"info"（比べない）、"zero"（0 でなければ失敗）
+METRICS = {
+    "idle": {
+        "mspt_mean": ("idle", "ms", "サーバーの1tickの平均"),
+        "mspt_p50": ("idle", "ms", "サーバーの1tick p50"),
+        "mspt_p95": ("idle", "ms", "サーバーの1tick p95"),
+        "mspt_p99": ("idle", "ms", "サーバーの1tick p99"),
+        "be_tick_mean": ("idle", "ms", "Block Entity の tick（1tickあたり平均）"),
+        "be_tickers": ("info", "個", "tick する Block Entity の数"),
+        "server_alloc_mb_s": ("count-idle", "MB/s", "サーバーのスレッドの割り当て量"),
+        "gc_ms_per_min": ("info", "ms/分", "GC の時間"),
+        "frame_p50": ("info", "ms", "フレーム時間 p50（上限 60 FPS のため参考）"),
+        "frame_p99": ("info", "ms", "フレーム時間 p99（参考）"),
+    },
+    "render": {
+        "frame_p50": ("idle", "ms", "フレーム時間 p50"),
+        "frame_p95": ("idle", "ms", "フレーム時間 p95"),
+        "frame_p99": ("idle", "ms", "フレーム時間 p99"),
+        "fps_info": ("info", "FPS", "FPS（参考。判定には使わない）"),
+        "client_alloc_mb_s": ("count-idle", "MB/s", "描画のスレッドの割り当て量"),
+        "mspt_mean": ("info", "ms", "サーバーの1tickの平均（参考）"),
+        "mspt_p99": ("info", "ms", "サーバーの1tick p99（参考）"),
+    },
+    "save": {
+        "save_ms": ("burst", "ms", "強制保存の時間"),
+        "join_ms": ("burst", "ms", "読み直し：ワールドに入るまで"),
+        "ready_ms": ("burst", "ms", "読み直し：fixture のチャンクが読み込まれ描画が終わるまで"),
+        "region_bytes": ("count-burst", "bytes", "region フォルダの大きさ"),
+        "state_mismatches": ("zero", "件", "保存の前後での状態の食い違い"),
+    },
+}
+
+
+def percentile(sorted_values, p):
+    if not sorted_values:
+        return float("nan")
+    # 最も近い順位（nearest-rank）
+    k = max(0, min(len(sorted_values) - 1, math.ceil(p * len(sorted_values)) - 1))
+    return sorted_values[k]
+
+
+def trial_metrics(scenario, result):
+    """1試行の1つの fixture の結果から、指標の値を出す"""
+    m = {}
+    if scenario in ("idle", "render"):
+        ticks = sorted(x / 1000.0 for x in result.get("serverTickMicros", []))
+        frames = sorted(x / 1000.0 for x in result.get("frameMicros", []))
+        be = result.get("blockEntityTickMicros", [])
+        seconds = result.get("measuredSeconds") or float("nan")
+        if ticks:
+            m["mspt_mean"] = statistics.fmean(ticks)
+            m["mspt_p50"] = percentile(ticks, 0.50)
+            m["mspt_p95"] = percentile(ticks, 0.95)
+            m["mspt_p99"] = percentile(ticks, 0.99)
+        if be:
+            m["be_tick_mean"] = statistics.fmean(be) / 1000.0
+        m["be_tickers"] = result.get("blockEntityTickersMax", 0)
+        m["server_alloc_mb_s"] = result.get("serverAllocatedBytes", 0) / 1e6 / seconds
+        m["client_alloc_mb_s"] = result.get("clientAllocatedBytes", 0) / 1e6 / seconds
+        m["gc_ms_per_min"] = result.get("gcMillis", 0) / seconds * 60
+        if frames:
+            m["frame_p50"] = percentile(frames, 0.50)
+            m["frame_p95"] = percentile(frames, 0.95)
+            m["frame_p99"] = percentile(frames, 0.99)
+            m["fps_info"] = len(frames) / seconds
+    elif scenario == "save":
+        for key, name in (("saveMillis", "save_ms"), ("joinMillis", "join_ms"), ("readyMillis", "ready_ms"),
+                          ("regionBytes", "region_bytes"), ("stateMismatches", "state_mismatches")):
+            if key in result:
+                m[name] = result[key]
+    return m
+
+
+def jfr_tool():
+    for candidate in (os.environ.get("JAVA_HOME"), "/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home"):
+        if candidate and Path(candidate, "bin", "jfr").exists():
+            return str(Path(candidate, "bin", "jfr"))
+    return shutil.which("jfr")
+
+
+def iso_seconds(text):
+    match = re.fullmatch(r"PT(?:(\d+)M)?([\d.]+)S", text or "")
+    if not match:
+        return 0.0
+    return int(match.group(1) or 0) * 60 + float(match.group(2))
+
+
+def jfr_evidence(recording):
+    """JFR の記録から、CPU と GC のまとめを出す（試行全体。慣らしも含む）"""
+    tool = jfr_tool()
+    if not tool or not Path(recording).exists():
+        return None
+    try:
+        out = subprocess.run([tool, "print", "--json", "--events", "jdk.CPULoad,jdk.GarbageCollection", str(recording)],
+                             capture_output=True, text=True, check=True, timeout=300).stdout
+        events = json.loads(out)["recording"]["events"]
+    except (subprocess.SubprocessError, ValueError, KeyError):
+        return None
+    cpu = [e["values"] for e in events if e["type"] == "jdk.CPULoad"]
+    gcs = [e["values"] for e in events if e["type"] == "jdk.GarbageCollection"]
+    return {
+        "cpuJvmMean": statistics.fmean(c["jvmUser"] + c["jvmSystem"] for c in cpu) if cpu else None,
+        "cpuMachineMean": statistics.fmean(c["machineTotal"] for c in cpu) if cpu else None,
+        "gcCount": len(gcs),
+        "gcPauseTotalMs": sum(iso_seconds(g.get("sumOfPauses")) for g in gcs) * 1000,
+        "gcLongestPauseMs": max((iso_seconds(g.get("longestPause")) for g in gcs), default=0) * 1000,
+    }
+
+
+def load_run(run_dir):
+    """{場面: {fixture: {指標: [試行ごとの値]}}} と、試行の情報を返す"""
+    run_dir = Path(run_dir)
+    data = {}
+    trials = []
+    for result_file in sorted(run_dir.glob("*/trial-*/result.json")):
+        doc = json.loads(result_file.read_text(encoding="utf-8"))
+        scenario = doc["scenario"]
+        trials.append({"scenario": scenario, "trial": doc["trial"], "file": str(result_file.relative_to(run_dir)),
+                       "trialSeconds": doc.get("trialSeconds"), "environment": doc.get("environment"),
+                       "jfr": jfr_evidence(result_file.parent / "recording.jfr")})
+        for result in doc.get("results", []):
+            if "fixture" not in result or "error" in result:
+                trials[-1].setdefault("errors", []).append(result.get("error", "unknown"))
+                continue
+            fixture_metrics = data.setdefault(scenario, {}).setdefault(result["fixture"], {})
+            for name, value in trial_metrics(scenario, result).items():
+                fixture_metrics.setdefault(name, []).append(value)
+    return data, trials
+
+
+def mad(values):
+    if not values:
+        return float("nan")
+    med = statistics.median(values)
+    return statistics.median(abs(v - med) for v in values)
+
+
+def stats(values):
+    return {
+        "n": len(values),
+        "median": statistics.median(values) if values else float("nan"),
+        "mad": mad(values),
+        "min": min(values) if values else float("nan"),
+        "max": max(values) if values else float("nan"),
+        "values": values,
+    }
+
+
+def threshold(kind, baseline, mad_value):
+    if kind == "idle":
+        return max(0.05 * baseline, 3 * mad_value, 0.5)
+    if kind == "burst":
+        return max(0.10 * baseline, 3 * mad_value, 2.0)
+    if kind == "count-idle":
+        return max(0.05 * baseline, 3 * mad_value)
+    if kind == "count-burst":
+        return max(0.10 * baseline, 3 * mad_value)
+    return None
+
+
+def summarize(run_dir):
+    data, trials = load_run(run_dir)
+    summary = {"run": str(run_dir), "trials": trials, "scenarios": {}}
+    for scenario, fixtures in data.items():
+        out = summary["scenarios"].setdefault(scenario, {})
+        for fixture, metrics in fixtures.items():
+            out[fixture] = {name: stats(values) for name, values in metrics.items()}
+    Path(run_dir, "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")
+    report = render_summary(summary)
+    Path(run_dir, "report.md").write_text(report, encoding="utf-8")
+    print(report)
+    return summary
+
+
+def fmt(v, unit=""):
+    if v is None or (isinstance(v, float) and math.isnan(v)):
+        return "-"
+    if unit == "bytes":
+        return f"{v / 1e6:.2f} MB"
+    if isinstance(v, int) or (isinstance(v, float) and v.is_integer() and abs(v) >= 100):
+        return f"{v:,.0f}"
+    return f"{v:.3f}"
+
+
+def render_summary(summary):
+    lines = [f"# B4 測定の集計", "", f"- 測定フォルダ：`{summary['run']}`"]
+    errors = [t for t in summary["trials"] if t.get("errors")]
+    by_scenario = {}
+    for t in summary["trials"]:
+        by_scenario.setdefault(t["scenario"], 0)
+        by_scenario[t["scenario"]] += 1
+    lines.append("- 試行数：" + "、".join(f"{s} {n}回" for s, n in by_scenario.items()))
+    if errors:
+        lines.append("- **途中で失敗した試行あり**：" + "、".join(f"{t['scenario']} {t['trial']}（{t['errors']}）" for t in errors))
+    lines.append("")
+    lines.append("## JFR（試行全体。慣らしを含む）")
+    lines.append("")
+    lines.append("| 場面 | 試行 | JVM の CPU | Mac 全体の CPU | GC 回数 | GC 停止の合計 | 最長の停止 |")
+    lines.append("| --- | --- | --- | --- | --- | --- | --- |")
+    for t in summary["trials"]:
+        j = t.get("jfr") or {}
+        pct = lambda v: "-" if v is None else f"{v * 100:.1f}%"
+        lines.append(f"| {t['scenario']} | {t['trial']} | {pct(j.get('cpuJvmMean'))} | {pct(j.get('cpuMachineMean'))} | "
+                     f"{j.get('gcCount', '-')} | {fmt(j.get('gcPauseTotalMs'))} ms | {fmt(j.get('gcLongestPauseMs'))} ms |")
+    lines.append("")
+    for scenario, fixtures in summary["scenarios"].items():
+        lines.append(f"## {scenario}")
+        lines.append("")
+        lines.append("値は試行の中央値（MAD）。")
+        lines.append("")
+        names = list(METRICS.get(scenario, {}).keys())
+        header = "| fixture | " + " | ".join(f"{n}（{METRICS[scenario][n][1]}）" for n in names) + " |"
+        lines.append(header)
+        lines.append("|" + " --- |" * (len(names) + 1))
+        for fixture, metrics in fixtures.items():
+            cells = []
+            for n in names:
+                s = metrics.get(n)
+                unit = METRICS[scenario][n][1]
+                cells.append("-" if s is None else f"{fmt(s['median'], unit)}（{fmt(s['mad'], unit)}）")
+            lines.append(f"| {fixture} | " + " | ".join(cells) + " |")
+        lines.append("")
+        # 1,000個あたりの増分（何も置いていない場所との差）
+        empty = fixtures.get("empty")
+        per_k = []
+        for fixture, metrics in fixtures.items():
+            if fixture == "empty" or empty is None:
+                continue
+            count = 10000 if fixture.endswith("10k") else 1000 if fixture.endswith("1k") else None
+            key = "mspt_mean" if scenario == "idle" else "frame_p50" if scenario == "render" else "save_ms"
+            if count and key in metrics and key in empty:
+                delta = metrics[key]["median"] - empty[key]["median"]
+                per_k.append(f"{fixture}: {delta / (count / 1000):+.4f} ms / 1,000個（{key}）")
+        if per_k:
+            lines.append("何も置いていない場所との差（1,000個あたり）：")
+            lines.extend(f"- {p}" for p in per_k)
+            lines.append("")
+        for fixture, metrics in fixtures.items():
+            p99 = metrics.get("mspt_p99")
+            if p99 and p99["max"] > SERVER_P99_INVESTIGATE_MS:
+                lines.append(f"- **要調査**：{scenario}/{fixture} のサーバー p99 が {p99['max']:.1f} ms（50 ms 超）")
+            mismatches = metrics.get("state_mismatches")
+            if mismatches and mismatches["max"] > 0:
+                lines.append(f"- **失敗**：{scenario}/{fixture} で保存の前後の食い違い {mismatches['max']:.0f} 件")
+    return "\n".join(lines) + "\n"
+
+
+def write_thresholds(run_dir, out_file):
+    summary = summarize(run_dir)
+    doc = {
+        "version": 1,
+        "procedure": "docs/perf/b4-procedure.md v1",
+        "pilot": str(run_dir),
+        "rule": "idle: max(0.05*baseline, 3*MAD, 0.5 ms); burst: max(0.10*baseline, 3*MAD, 2 ms); "
+                "non-time: max(rate*baseline, 3*MAD). MAD is floored at the pilot MAD below.",
+        "metrics": {},
+    }
+    for scenario, fixtures in summary["scenarios"].items():
+        for fixture, metrics in fixtures.items():
+            for name, s in metrics.items():
+                kind, unit, _ = METRICS.get(scenario, {}).get(name, ("info", "", ""))
+                if kind in ("info",):
+                    continue
+                entry = {"kind": kind, "unit": unit, "pilotMedian": s["median"], "pilotMad": s["mad"]}
+                t = threshold(kind, s["median"], s["mad"])
+                if t is not None:
+                    entry["pilotThreshold"] = t
+                doc["metrics"][f"{scenario}/{fixture}/{name}"] = entry
+    Path(out_file).write_text(json.dumps(doc, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print(f"wrote {out_file}")
+
+
+def compare(baseline_dir, candidate_dir, thresholds_file=None):
+    base, _ = load_run(baseline_dir)
+    cand, _ = load_run(candidate_dir)
+    versioned = json.loads(Path(thresholds_file).read_text(encoding="utf-8"))["metrics"] if thresholds_file else {}
+    lines = [f"# B4 比較", "", f"- 基準：`{baseline_dir}`", f"- 比べる：`{candidate_dir}`",
+             f"- しきい値：{thresholds_file or 'この基準の MAD から計算（版付きファイルなし）'}", "",
+             "| 指標 | 基準 | 比べる | 差 | しきい値 | 判定 |", "| --- | --- | --- | --- | --- | --- |"]
+    regressions = 0
+    for scenario, fixtures in base.items():
+        for fixture, metrics in fixtures.items():
+            for name, values in metrics.items():
+                kind, unit, _ = METRICS.get(scenario, {}).get(name, ("info", "", ""))
+                other = cand.get(scenario, {}).get(fixture, {}).get(name)
+                if not other:
+                    continue
+                b = statistics.median(values)
+                c = statistics.median(other)
+                delta = c - b
+                key = f"{scenario}/{fixture}/{name}"
+                if kind == "info":
+                    verdict, t = "参考", None
+                elif kind == "zero":
+                    t = 0
+                    verdict = "失敗" if max(other) > 0 else "OK"
+                    regressions += verdict == "失敗"
+                else:
+                    m = mad(values)
+                    if key in versioned:
+                        m = max(m, versioned[key].get("pilotMad", 0))
+                    t = threshold(kind, b, m)
+                    verdict = "**後退**" if delta > t else "OK"
+                    regressions += delta > t
+                if name == "mspt_p99" and max(other) > SERVER_P99_INVESTIGATE_MS:
+                    verdict += "（p99 50 ms 超：要調査）"
+                lines.append(f"| {key} | {fmt(b, unit)} | {fmt(c, unit)} | {fmt(delta, unit)} | {fmt(t, unit)} | {verdict} |")
+    lines.append("")
+    lines.append(f"後退・失敗：{regressions} 件")
+    print("\n".join(lines))
+    return regressions
+
+
+def main(argv):
+    if len(argv) >= 2 and argv[0] == "summarize":
+        summarize(argv[1])
+        return 0
+    if len(argv) >= 3 and argv[0] == "thresholds":
+        write_thresholds(argv[1], argv[2])
+        return 0
+    if len(argv) >= 3 and argv[0] == "compare":
+        tf = None
+        if "--thresholds" in argv:
+            tf = argv[argv.index("--thresholds") + 1]
+        return 1 if compare(argv[1], argv[2], tf) else 0
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
