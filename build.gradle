@@ -67,6 +67,20 @@ loom {
             programArgs "--width", "1280", "--height", "720"
             runDir "build/scene-compat"
         }
+        // ./gradlew runB4 : B4 の重さの測定を1試行だけ行って終了する（場面は SLABEE_B4_SCENARIO）。
+        // 繰り返しと環境の記録は tools/b4_run.sh で行う。JVM の設定はここで固定する（手順書 docs/perf/b4-procedure.md）。
+        b4 {
+            client()
+            name "B4 Performance"
+            source sourceSets.devclient
+            vmArg "-Dslabee.b4=true"
+            vmArg "-Xms4G"
+            vmArg "-Xmx4G"
+            vmArg "-XX:+UseG1GC"
+            vmArg "-XX:StartFlightRecording=filename=${project.layout.buildDirectory.get()}/b4run/recording.jfr,settings=default,dumponexit=true"
+            programArgs "--width", "1280", "--height", "720"
+            runDir "build/b4run"
+        }
         // ./gradlew runCompat : 他の MOD と一緒に動かす確認用のクライアント。
         // 普段の runClient（run/）とは別の場所 run-compat/ を使う。試す MOD は run-compat/mods/ に置く。
         compat {

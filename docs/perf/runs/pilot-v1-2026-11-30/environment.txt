@@ -1,0 +1,39 @@
+startedAt: 2026-11-29T15:30:55Z
+procedure: docs/perf/b4-procedure.md v1
+slabeeCommit: 45d9a4f9f0e4b1cbcd1d4f59e7bd0073c94caa2f
+slabeeBranch: test/b4-baseline
+workingTreeDirty: no
+trials: 5
+scenarios: idle render save
+warmupSec: 600
+settleSec: 30
+measureSec: default (idle 300, render 180, save n/a)
+--- machine
+Mac15,12
+Apple M3
+8
+17179869184
+ProductName:		macOS
+ProductVersion:		15.7.7
+BuildVersion:		24G720
+--- power
+ hibernatefile        /var/vm/sleepimage
+ networkoversleep     0
+ disksleep            10
+ sleep                0 (sleep prevented by caffeinate, caffeinate, ChatGPT, Claude, caffeinate, powerd, sharingd, coreaudiod)
+ displaysleep         5 (display sleep prevented by caffeinate, FlowPalette)
+ lowpowermode         0
+Now drawing from 'AC Power'
+ -InternalBattery-0 (id=21364835)	80%; AC attached; not charging present: true
+--- java
+openjdk version "21.0.11" 2026-04-21 LTS
+OpenJDK Runtime Environment Temurin-21.0.11+10 (build 21.0.11+10-LTS)
+OpenJDK 64-Bit Server VM Temurin-21.0.11+10 (build 21.0.11+10-LTS, mixed mode, sharing)
+--- gradle.properties
+minecraft_version=1.21.1
+yarn_mappings=1.21.1+build.3
+loader_version=0.16.14
+mod_version=1.0.0-beta.3
+fabric_version=0.116.0+1.21.1
+finishedAt: 2026-11-29T21:13:49Z
+failures: 0
