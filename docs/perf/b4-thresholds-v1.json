@@ -1,0 +1,494 @@
+{
+ "version": 1,
+ "procedure": "docs/perf/b4-procedure.md v1",
+ "pilot": "~/SlabeePerf/pilot-v1-2026-11-30",
+ "rule": "idle: max(0.05*baseline, 3*MAD, 0.5 ms); burst: max(0.10*baseline, 3*MAD, 2 ms); non-time: max(rate*baseline, 3*MAD). MAD is floored at the pilot MAD below.",
+ "metrics": {
+  "idle/empty/mspt_mean": {
+   "kind": "idle",
+   "unit": "ms",
+   "pilotMedian": 0.20148466666666665,
+   "pilotMad": 0.01221116666666669,
+   "pilotThreshold": 0.5
+  },
+  "idle/empty/mspt_p50": {
+   "kind": "idle",
+   "unit": "ms",
+   "pilotMedian": 0.153,
+   "pilotMad": 0.010000000000000009,
+   "pilotThreshold": 0.5
+  },
+  "idle/empty/mspt_p95": {
+   "kind": "idle",
+   "unit": "ms",
+   "pilotMedian": 0.319,
+   "pilotMad": 0.019000000000000017,
+   "pilotThreshold": 0.5
+  },
+  "idle/empty/mspt_p99": {
+   "kind": "idle",
+   "unit": "ms",
+   "pilotMedian": 0.516,
+   "pilotMad": 0.05399999999999999,
+   "pilotThreshold": 0.5
+  },
+  "idle/empty/be_tick_mean": {
+   "kind": "idle",
+   "unit": "ms",
+   "pilotMedian": 1.3333333333333332e-06,
+   "pilotMad": 6.666666666666666e-07,
+   "pilotThreshold": 0.5
+  },
+  "idle/empty/server_alloc_mb_s": {
+   "kind": "count-idle",
+   "unit": "MB/s",
+   "pilotMedian": 1.1068698510288213,
+   "pilotMad": 0.0006082968854128623,
+   "pilotThreshold": 0.05534349255144107
+  },
+  "idle/slabee_double_1k/mspt_mean": {
+   "kind": "idle",
+   "unit": "ms",
+   "pilotMedian": 0.24291216666666665,
+   "pilotMad": 0.023548499999999972,
+   "pilotThreshold": 0.5
+  },
+  "idle/slabee_double_1k/mspt_p50": {
+   "kind": "idle",
+   "unit": "ms",
+   "pilotMedian": 0.201,
+   "pilotMad": 0.011999999999999983,
+   "pilotThreshold": 0.5
+  },
+  "idle/slabee_double_1k/mspt_p95": {
+   "kind": "idle",
+   "unit": "ms",
+   "pilotMedian": 0.444,
+   "pilotMad": 0.0030000000000000027,
+   "pilotThreshold": 0.5
+  },
+  "idle/slabee_double_1k/mspt_p99": {
+   "kind": "idle",
+   "unit": "ms",
+   "pilotMedian": 0.68,
+   "pilotMad": 0.006000000000000005,
+   "pilotThreshold": 0.5
+  },
+  "idle/slabee_double_1k/be_tick_mean": {
+   "kind": "idle",
+   "unit": "ms",
+   "pilotMedian": 0.05770366666666666,
+   "pilotMad": 0.0026044834694671226,
+   "pilotThreshold": 0.5
+  },
+  "idle/slabee_double_1k/server_alloc_mb_s": {
+   "kind": "count-idle",
+   "unit": "MB/s",
+   "pilotMedian": 1.1077772495922331,
+   "pilotMad": 0.0018480057998564448,
+   "pilotThreshold": 0.05538886247961166
+  },
+  "idle/slabee_double_10k/mspt_mean": {
+   "kind": "idle",
+   "unit": "ms",
+   "pilotMedian": 1.0111565,
+   "pilotMad": 0.07730950000000014,
+   "pilotThreshold": 0.5
+  },
+  "idle/slabee_double_10k/mspt_p50": {
+   "kind": "idle",
+   "unit": "ms",
+   "pilotMedian": 0.855,
+   "pilotMad": 0.08699999999999997,
+   "pilotThreshold": 0.5
+  },
+  "idle/slabee_double_10k/mspt_p95": {
+   "kind": "idle",
+   "unit": "ms",
+   "pilotMedian": 1.873,
+   "pilotMad": 0.20900000000000007,
+   "pilotThreshold": 0.6270000000000002
+  },
+  "idle/slabee_double_10k/mspt_p99": {
+   "kind": "idle",
+   "unit": "ms",
+   "pilotMedian": 2.488,
+   "pilotMad": 0.2280000000000002,
+   "pilotThreshold": 0.6840000000000006
+  },
+  "idle/slabee_double_10k/be_tick_mean": {
+   "kind": "idle",
+   "unit": "ms",
+   "pilotMedian": 0.7797198333333333,
+   "pilotMad": 0.08427499999999999,
+   "pilotThreshold": 0.5
+  },
+  "idle/slabee_double_10k/server_alloc_mb_s": {
+   "kind": "count-idle",
+   "unit": "MB/s",
+   "pilotMedian": 1.1015541391975514,
+   "pilotMad": 0.00396804934996231,
+   "pilotThreshold": 0.05507770695987757
+  },
+  "idle/vanilla_double_10k/mspt_mean": {
+   "kind": "idle",
+   "unit": "ms",
+   "pilotMedian": 0.18054199999999998,
+   "pilotMad": 0.009342166666666624,
+   "pilotThreshold": 0.5
+  },
+  "idle/vanilla_double_10k/mspt_p50": {
+   "kind": "idle",
+   "unit": "ms",
+   "pilotMedian": 0.156,
+   "pilotMad": 0.007000000000000006,
+   "pilotThreshold": 0.5
+  },
+  "idle/vanilla_double_10k/mspt_p95": {
+   "kind": "idle",
+   "unit": "ms",
+   "pilotMedian": 0.312,
+   "pilotMad": 0.018000000000000016,
+   "pilotThreshold": 0.5
+  },
+  "idle/vanilla_double_10k/mspt_p99": {
+   "kind": "idle",
+   "unit": "ms",
+   "pilotMedian": 0.477,
+   "pilotMad": 0.038000000000000034,
+   "pilotThreshold": 0.5
+  },
+  "idle/vanilla_double_10k/be_tick_mean": {
+   "kind": "idle",
+   "unit": "ms",
+   "pilotMedian": 1.6666666666666669e-06,
+   "pilotMad": 5.000000000000001e-07,
+   "pilotThreshold": 0.5
+  },
+  "idle/vanilla_double_10k/server_alloc_mb_s": {
+   "kind": "count-idle",
+   "unit": "MB/s",
+   "pilotMedian": 1.1073014444762546,
+   "pilotMad": 0.00027990123595578176,
+   "pilotThreshold": 0.055365072223812734
+  },
+  "idle/single_slab_10k/mspt_mean": {
+   "kind": "idle",
+   "unit": "ms",
+   "pilotMedian": 0.18838416666666669,
+   "pilotMad": 0.008875666666666643,
+   "pilotThreshold": 0.5
+  },
+  "idle/single_slab_10k/mspt_p50": {
+   "kind": "idle",
+   "unit": "ms",
+   "pilotMedian": 0.162,
+   "pilotMad": 0.006000000000000005,
+   "pilotThreshold": 0.5
+  },
+  "idle/single_slab_10k/mspt_p95": {
+   "kind": "idle",
+   "unit": "ms",
+   "pilotMedian": 0.313,
+   "pilotMad": 0.035999999999999976,
+   "pilotThreshold": 0.5
+  },
+  "idle/single_slab_10k/mspt_p99": {
+   "kind": "idle",
+   "unit": "ms",
+   "pilotMedian": 0.489,
+   "pilotMad": 0.03799999999999998,
+   "pilotThreshold": 0.5
+  },
+  "idle/single_slab_10k/be_tick_mean": {
+   "kind": "idle",
+   "unit": "ms",
+   "pilotMedian": 1.8333333333333333e-06,
+   "pilotMad": 1.666666666666664e-07,
+   "pilotThreshold": 0.5
+  },
+  "idle/single_slab_10k/server_alloc_mb_s": {
+   "kind": "count-idle",
+   "unit": "MB/s",
+   "pilotMedian": 1.1085402280931416,
+   "pilotMad": 0.0022502575570981787,
+   "pilotThreshold": 0.055427011404657084
+  },
+  "render/empty/client_alloc_mb_s": {
+   "kind": "count-idle",
+   "unit": "MB/s",
+   "pilotMedian": 26.30211142530103,
+   "pilotMad": 0.0979856203074263,
+   "pilotThreshold": 1.3151055712650517
+  },
+  "render/empty/frame_p50": {
+   "kind": "idle",
+   "unit": "ms",
+   "pilotMedian": 2.064,
+   "pilotMad": 0.0009999999999998899,
+   "pilotThreshold": 0.5
+  },
+  "render/empty/frame_p95": {
+   "kind": "idle",
+   "unit": "ms",
+   "pilotMedian": 4.834,
+   "pilotMad": 0.06099999999999994,
+   "pilotThreshold": 0.5
+  },
+  "render/empty/frame_p99": {
+   "kind": "idle",
+   "unit": "ms",
+   "pilotMedian": 5.638,
+   "pilotMad": 0.13600000000000012,
+   "pilotThreshold": 0.5
+  },
+  "render/slabee_double_1k/client_alloc_mb_s": {
+   "kind": "count-idle",
+   "unit": "MB/s",
+   "pilotMedian": 25.80518297725594,
+   "pilotMad": 0.32088437461239394,
+   "pilotThreshold": 1.290259148862797
+  },
+  "render/slabee_double_1k/frame_p50": {
+   "kind": "idle",
+   "unit": "ms",
+   "pilotMedian": 2.094,
+   "pilotMad": 0.0019999999999997797,
+   "pilotThreshold": 0.5
+  },
+  "render/slabee_double_1k/frame_p95": {
+   "kind": "idle",
+   "unit": "ms",
+   "pilotMedian": 5.341,
+   "pilotMad": 0.11799999999999944,
+   "pilotThreshold": 0.5
+  },
+  "render/slabee_double_1k/frame_p99": {
+   "kind": "idle",
+   "unit": "ms",
+   "pilotMedian": 6.351,
+   "pilotMad": 0.09600000000000009,
+   "pilotThreshold": 0.5
+  },
+  "render/slabee_double_10k/client_alloc_mb_s": {
+   "kind": "count-idle",
+   "unit": "MB/s",
+   "pilotMedian": 24.950899885088827,
+   "pilotMad": 0.5612328702400227,
+   "pilotThreshold": 1.683698610720068
+  },
+  "render/slabee_double_10k/frame_p50": {
+   "kind": "idle",
+   "unit": "ms",
+   "pilotMedian": 2.163,
+   "pilotMad": 0.001000000000000334,
+   "pilotThreshold": 0.5
+  },
+  "render/slabee_double_10k/frame_p95": {
+   "kind": "idle",
+   "unit": "ms",
+   "pilotMedian": 5.563,
+   "pilotMad": 0.24400000000000066,
+   "pilotThreshold": 0.732000000000002
+  },
+  "render/slabee_double_10k/frame_p99": {
+   "kind": "idle",
+   "unit": "ms",
+   "pilotMedian": 6.518,
+   "pilotMad": 0.11300000000000043,
+   "pilotThreshold": 0.5
+  },
+  "render/vanilla_double_10k/client_alloc_mb_s": {
+   "kind": "count-idle",
+   "unit": "MB/s",
+   "pilotMedian": 25.353599285589983,
+   "pilotMad": 0.2619298401549308,
+   "pilotThreshold": 1.2676799642794991
+  },
+  "render/vanilla_double_10k/frame_p50": {
+   "kind": "idle",
+   "unit": "ms",
+   "pilotMedian": 2.116,
+   "pilotMad": 0.0019999999999997797,
+   "pilotThreshold": 0.5
+  },
+  "render/vanilla_double_10k/frame_p95": {
+   "kind": "idle",
+   "unit": "ms",
+   "pilotMedian": 5.392,
+   "pilotMad": 0.040000000000000036,
+   "pilotThreshold": 0.5
+  },
+  "render/vanilla_double_10k/frame_p99": {
+   "kind": "idle",
+   "unit": "ms",
+   "pilotMedian": 6.236,
+   "pilotMad": 0.2919999999999998,
+   "pilotThreshold": 0.8759999999999994
+  },
+  "render/single_slab_10k/client_alloc_mb_s": {
+   "kind": "count-idle",
+   "unit": "MB/s",
+   "pilotMedian": 25.00221255081819,
+   "pilotMad": 0.7818573451446156,
+   "pilotThreshold": 2.3455720354338467
+  },
+  "render/single_slab_10k/frame_p50": {
+   "kind": "idle",
+   "unit": "ms",
+   "pilotMedian": 2.155,
+   "pilotMad": 0.010999999999999677,
+   "pilotThreshold": 0.5
+  },
+  "render/single_slab_10k/frame_p95": {
+   "kind": "idle",
+   "unit": "ms",
+   "pilotMedian": 5.499,
+   "pilotMad": 0.09299999999999997,
+   "pilotThreshold": 0.5
+  },
+  "render/single_slab_10k/frame_p99": {
+   "kind": "idle",
+   "unit": "ms",
+   "pilotMedian": 6.49,
+   "pilotMad": 0.17600000000000016,
+   "pilotThreshold": 0.5280000000000005
+  },
+  "save/empty/save_ms": {
+   "kind": "burst",
+   "unit": "ms",
+   "pilotMedian": 16.062292,
+   "pilotMad": 4.617374999999999,
+   "pilotThreshold": 13.852124999999997
+  },
+  "save/empty/join_ms": {
+   "kind": "burst",
+   "unit": "ms",
+   "pilotMedian": 1253.085792,
+   "pilotMad": 74.08462500000019,
+   "pilotThreshold": 222.25387500000056
+  },
+  "save/empty/ready_ms": {
+   "kind": "burst",
+   "unit": "ms",
+   "pilotMedian": 1793.4765,
+   "pilotMad": 56.97662500000001,
+   "pilotThreshold": 179.34765000000002
+  },
+  "save/empty/region_bytes": {
+   "kind": "count-burst",
+   "unit": "bytes",
+   "pilotMedian": 9420719,
+   "pilotMad": 4220,
+   "pilotThreshold": 942071.9
+  },
+  "save/empty/state_mismatches": {
+   "kind": "zero",
+   "unit": "件",
+   "pilotMedian": 0,
+   "pilotMad": 0
+  },
+  "save/slabee_double_10k/save_ms": {
+   "kind": "burst",
+   "unit": "ms",
+   "pilotMedian": 12.517625,
+   "pilotMad": 1.220084,
+   "pilotThreshold": 3.660252
+  },
+  "save/slabee_double_10k/join_ms": {
+   "kind": "burst",
+   "unit": "ms",
+   "pilotMedian": 1295.168125,
+   "pilotMad": 62.65087500000004,
+   "pilotThreshold": 187.95262500000013
+  },
+  "save/slabee_double_10k/ready_ms": {
+   "kind": "burst",
+   "unit": "ms",
+   "pilotMedian": 1945.368584,
+   "pilotMad": 34.18041599999992,
+   "pilotThreshold": 194.53685840000003
+  },
+  "save/slabee_double_10k/region_bytes": {
+   "kind": "count-burst",
+   "unit": "bytes",
+   "pilotMedian": 10711042,
+   "pilotMad": 382809,
+   "pilotThreshold": 1148427
+  },
+  "save/slabee_double_10k/state_mismatches": {
+   "kind": "zero",
+   "unit": "件",
+   "pilotMedian": 0,
+   "pilotMad": 0
+  },
+  "save/vanilla_double_10k/save_ms": {
+   "kind": "burst",
+   "unit": "ms",
+   "pilotMedian": 24.6495,
+   "pilotMad": 4.313124999999999,
+   "pilotThreshold": 12.939374999999998
+  },
+  "save/vanilla_double_10k/join_ms": {
+   "kind": "burst",
+   "unit": "ms",
+   "pilotMedian": 1208.645625,
+   "pilotMad": 17.14650000000006,
+   "pilotThreshold": 120.86456250000002
+  },
+  "save/vanilla_double_10k/ready_ms": {
+   "kind": "burst",
+   "unit": "ms",
+   "pilotMedian": 1732.361708,
+   "pilotMad": 35.503623999999945,
+   "pilotThreshold": 173.2361708
+  },
+  "save/vanilla_double_10k/region_bytes": {
+   "kind": "count-burst",
+   "unit": "bytes",
+   "pilotMedian": 10592050,
+   "pilotMad": 147464,
+   "pilotThreshold": 1059205.0
+  },
+  "save/vanilla_double_10k/state_mismatches": {
+   "kind": "zero",
+   "unit": "件",
+   "pilotMedian": 0,
+   "pilotMad": 0
+  },
+  "save/single_slab_10k/save_ms": {
+   "kind": "burst",
+   "unit": "ms",
+   "pilotMedian": 23.494041,
+   "pilotMad": 0.6222910000000006,
+   "pilotThreshold": 2.3494041
+  },
+  "save/single_slab_10k/join_ms": {
+   "kind": "burst",
+   "unit": "ms",
+   "pilotMedian": 1221.823208,
+   "pilotMad": 61.065417000000025,
+   "pilotThreshold": 183.19625100000007
+  },
+  "save/single_slab_10k/ready_ms": {
+   "kind": "burst",
+   "unit": "ms",
+   "pilotMedian": 1773.630917,
+   "pilotMad": 22.145833999999923,
+   "pilotThreshold": 177.3630917
+  },
+  "save/single_slab_10k/region_bytes": {
+   "kind": "count-burst",
+   "unit": "bytes",
+   "pilotMedian": 10673970,
+   "pilotMad": 171454,
+   "pilotThreshold": 1067397.0
+  },
+  "save/single_slab_10k/state_mismatches": {
+   "kind": "zero",
+   "unit": "件",
+   "pilotMedian": 0,
+   "pilotMad": 0
+  }
+ }
+}

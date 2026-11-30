@@ -456,6 +456,13 @@ gate, not an unanswered design decision. The spike is not the Stage 6 implementa
 - 2026-11-30: The B2 spike review passed and #66 was merged (41 GameTests pass on
   the Mac and in CI). The persistence design gate is open, so Stage 6 may start once
   its earlier stages allow. Stage 1 now has only the B4 performance baseline PR left.
+- 2026-11-30: The B4 procedure v1 was piloted overnight on the owner's Mac (idle,
+  render, save/reload; 5 trials each, 0 failures) and its thresholds were versioned
+  in `docs/perf/b4-thresholds-v1.json`. 10,000 Slabee Doubles cost about 0.8 ms of
+  idle MSPT, almost all from always-ticking Block Entities (#38); vanilla and Single
+  Slab controls cost nothing measurable. Rendering is within 0.1 ms of vanilla at
+  p50, and save/reload has no state mismatches. Stage 1 is complete; Stage 2
+  (development version) is next.
 - Dev-environment note: Sodium cannot load in the yarn dev runtime (`getColorIndex`
   name clash in `BakedQuad`). Check it in a production-mapped client instead
   (Loom 1.10+ `ClientProductionRunTask`).

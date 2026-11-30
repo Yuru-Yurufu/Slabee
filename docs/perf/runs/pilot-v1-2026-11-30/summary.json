@@ -1,0 +1,3701 @@
+{
+ "run": "~/SlabeePerf/pilot-v1-2026-11-30",
+ "trials": [
+  {
+   "scenario": "idle",
+   "trial": 1,
+   "file": "idle/trial-1/result.json",
+   "trialSeconds": 2258.961596625,
+   "environment": {
+    "minecraft": "1.21.1",
+    "mods": {
+     "fabricloader": "0.16.14",
+     "fabric-api": "0.116.0+1.21.1",
+     "slabee": "1.0.0-beta.3",
+     "java": "21"
+    },
+    "javaVersion": "21.0.11",
+    "javaVm": "OpenJDK 64-Bit Server VM 21.0.11+10-LTS",
+    "os": "Mac OS X 15.7.7 aarch64",
+    "availableProcessors": 8,
+    "maxHeapBytes": 4294967296,
+    "jvmArgs": [
+     "-Dslabee.b4=true",
+     "-XX:+UseG1GC",
+     "-XX:StartFlightRecording=filename=~/Programming/MinecraftMod/Slabee/build/b4run/recording.jfr,settings=default,dumponexit=true",
+     "-Xms4G",
+     "-Xmx4G"
+    ],
+    "glRenderer": "Apple M3",
+    "glVersion": "4.1 Metal - 89.4",
+    "window": "2560x1440",
+    "worldSeed": 0,
+    "worldPreset": "minecraft:flat",
+    "baseY": -60,
+    "gameRules": {
+     "announceAdvancements": "true",
+     "blockExplosionDropDecay": "true",
+     "commandBlockOutput": "true",
+     "commandModificationBlockLimit": "32768",
+     "disableElytraMovementCheck": "false",
+     "disableRaids": "false",
+     "doDaylightCycle": "false",
+     "doEntityDrops": "true",
+     "doFireTick": "false",
+     "doImmediateRespawn": "false",
+     "doInsomnia": "true",
+     "doLimitedCrafting": "false",
+     "doMobLoot": "true",
+     "doMobSpawning": "false",
+     "doPatrolSpawning": "true",
+     "doTileDrops": "true",
+     "doTraderSpawning": "true",
+     "doVinesSpread": "true",
+     "doWardenSpawning": "true",
+     "doWeatherCycle": "false",
+     "drowningDamage": "true",
+     "enderPearlsVanishOnDeath": "true",
+     "fallDamage": "true",
+     "fireDamage": "true",
+     "forgiveDeadPlayers": "true",
+     "freezeDamage": "true",
+     "globalSoundEvents": "true",
+     "keepInventory": "false",
+     "lavaSourceConversion": "false",
+     "logAdminCommands": "true",
+     "maxCommandChainLength": "65536",
+     "maxCommandForkCount": "65536",
+     "maxEntityCramming": "24",
+     "mobExplosionDropDecay": "true",
+     "mobGriefing": "true",
+     "naturalRegeneration": "true",
+     "playersNetherPortalCreativeDelay": "1",
+     "playersNetherPortalDefaultDelay": "80",
+     "playersSleepingPercentage": "100",
+     "projectilesCanBreakBlocks": "true",
+     "randomTickSpeed": "0",
+     "reducedDebugInfo": "false",
+     "sendCommandFeedback": "true",
+     "showDeathMessages": "true",
+     "snowAccumulationHeight": "1",
+     "spawnChunkRadius": "0",
+     "spawnRadius": "10",
+     "spectatorsGenerateChunks": "true",
+     "tntExplosionDropDecay": "false",
+     "universalAnger": "false",
+     "waterSourceConversion": "true"
+    },
+    "graphics": {
+     "viewDistance": 8,
+     "simulationDistance": 8,
+     "maxFps": 60,
+     "vsync": false,
+     "graphicsMode": "fancy",
+     "ao": true,
+     "clouds": "OFF",
+     "particles": "MINIMAL",
+     "fov": 70
+    }
+   },
+   "jfr": {
+    "cpuJvmMean": 0.014573349864862467,
+    "cpuMachineMean": 0.13391590792546584,
+    "gcCount": 33,
+    "gcPauseTotalMs": 1043.1668789999999,
+    "gcLongestPauseMs": 143.052792
+   }
+  },
+  {
+   "scenario": "idle",
+   "trial": 2,
+   "file": "idle/trial-2/result.json",
+   "trialSeconds": 2258.323349875,
+   "environment": {
+    "minecraft": "1.21.1",
+    "mods": {
+     "fabricloader": "0.16.14",
+     "fabric-api": "0.116.0+1.21.1",
+     "slabee": "1.0.0-beta.3",
+     "java": "21"
+    },
+    "javaVersion": "21.0.11",
+    "javaVm": "OpenJDK 64-Bit Server VM 21.0.11+10-LTS",
+    "os": "Mac OS X 15.7.7 aarch64",
+    "availableProcessors": 8,
+    "maxHeapBytes": 4294967296,
+    "jvmArgs": [
+     "-Dslabee.b4=true",
+     "-XX:+UseG1GC",
+     "-XX:StartFlightRecording=filename=~/Programming/MinecraftMod/Slabee/build/b4run/recording.jfr,settings=default,dumponexit=true",
+     "-Xms4G",
+     "-Xmx4G"
+    ],
+    "glRenderer": "Apple M3",
+    "glVersion": "4.1 Metal - 89.4",
+    "window": "2560x1440",
+    "worldSeed": 0,
+    "worldPreset": "minecraft:flat",
+    "baseY": -60,
+    "gameRules": {
+     "announceAdvancements": "true",
+     "blockExplosionDropDecay": "true",
+     "commandBlockOutput": "true",
+     "commandModificationBlockLimit": "32768",
+     "disableElytraMovementCheck": "false",
+     "disableRaids": "false",
+     "doDaylightCycle": "false",
+     "doEntityDrops": "true",
+     "doFireTick": "false",
+     "doImmediateRespawn": "false",
+     "doInsomnia": "true",
+     "doLimitedCrafting": "false",
+     "doMobLoot": "true",
+     "doMobSpawning": "false",
+     "doPatrolSpawning": "true",
+     "doTileDrops": "true",
+     "doTraderSpawning": "true",
+     "doVinesSpread": "true",
+     "doWardenSpawning": "true",
+     "doWeatherCycle": "false",
+     "drowningDamage": "true",
+     "enderPearlsVanishOnDeath": "true",
+     "fallDamage": "true",
+     "fireDamage": "true",
+     "forgiveDeadPlayers": "true",
+     "freezeDamage": "true",
+     "globalSoundEvents": "true",
+     "keepInventory": "false",
+     "lavaSourceConversion": "false",
+     "logAdminCommands": "true",
+     "maxCommandChainLength": "65536",
+     "maxCommandForkCount": "65536",
+     "maxEntityCramming": "24",
+     "mobExplosionDropDecay": "true",
+     "mobGriefing": "true",
+     "naturalRegeneration": "true",
+     "playersNetherPortalCreativeDelay": "1",
+     "playersNetherPortalDefaultDelay": "80",
+     "playersSleepingPercentage": "100",
+     "projectilesCanBreakBlocks": "true",
+     "randomTickSpeed": "0",
+     "reducedDebugInfo": "false",
+     "sendCommandFeedback": "true",
+     "showDeathMessages": "true",
+     "snowAccumulationHeight": "1",
+     "spawnChunkRadius": "0",
+     "spawnRadius": "10",
+     "spectatorsGenerateChunks": "true",
+     "tntExplosionDropDecay": "false",
+     "universalAnger": "false",
+     "waterSourceConversion": "true"
+    },
+    "graphics": {
+     "viewDistance": 8,
+     "simulationDistance": 8,
+     "maxFps": 60,
+     "vsync": false,
+     "graphicsMode": "fancy",
+     "ao": true,
+     "clouds": "OFF",
+     "particles": "MINIMAL",
+     "fov": 70
+    }
+   },
+   "jfr": {
+    "cpuJvmMean": 0.014999529650177462,
+    "cpuMachineMean": 0.12448744444897959,
+    "gcCount": 50,
+    "gcPauseTotalMs": 1135.873003,
+    "gcLongestPauseMs": 115.377042
+   }
+  },
+  {
+   "scenario": "idle",
+   "trial": 3,
+   "file": "idle/trial-3/result.json",
+   "trialSeconds": 2258.470784833,
+   "environment": {
+    "minecraft": "1.21.1",
+    "mods": {
+     "fabricloader": "0.16.14",
+     "fabric-api": "0.116.0+1.21.1",
+     "slabee": "1.0.0-beta.3",
+     "java": "21"
+    },
+    "javaVersion": "21.0.11",
+    "javaVm": "OpenJDK 64-Bit Server VM 21.0.11+10-LTS",
+    "os": "Mac OS X 15.7.7 aarch64",
+    "availableProcessors": 8,
+    "maxHeapBytes": 4294967296,
+    "jvmArgs": [
+     "-Dslabee.b4=true",
+     "-XX:+UseG1GC",
+     "-XX:StartFlightRecording=filename=~/Programming/MinecraftMod/Slabee/build/b4run/recording.jfr,settings=default,dumponexit=true",
+     "-Xms4G",
+     "-Xmx4G"
+    ],
+    "glRenderer": "Apple M3",
+    "glVersion": "4.1 Metal - 89.4",
+    "window": "2560x1440",
+    "worldSeed": 0,
+    "worldPreset": "minecraft:flat",
+    "baseY": -60,
+    "gameRules": {
+     "announceAdvancements": "true",
+     "blockExplosionDropDecay": "true",
+     "commandBlockOutput": "true",
+     "commandModificationBlockLimit": "32768",
+     "disableElytraMovementCheck": "false",
+     "disableRaids": "false",
+     "doDaylightCycle": "false",
+     "doEntityDrops": "true",
+     "doFireTick": "false",
+     "doImmediateRespawn": "false",
+     "doInsomnia": "true",
+     "doLimitedCrafting": "false",
+     "doMobLoot": "true",
+     "doMobSpawning": "false",
+     "doPatrolSpawning": "true",
+     "doTileDrops": "true",
+     "doTraderSpawning": "true",
+     "doVinesSpread": "true",
+     "doWardenSpawning": "true",
+     "doWeatherCycle": "false",
+     "drowningDamage": "true",
+     "enderPearlsVanishOnDeath": "true",
+     "fallDamage": "true",
+     "fireDamage": "true",
+     "forgiveDeadPlayers": "true",
+     "freezeDamage": "true",
+     "globalSoundEvents": "true",
+     "keepInventory": "false",
+     "lavaSourceConversion": "false",
+     "logAdminCommands": "true",
+     "maxCommandChainLength": "65536",
+     "maxCommandForkCount": "65536",
+     "maxEntityCramming": "24",
+     "mobExplosionDropDecay": "true",
+     "mobGriefing": "true",
+     "naturalRegeneration": "true",
+     "playersNetherPortalCreativeDelay": "1",
+     "playersNetherPortalDefaultDelay": "80",
+     "playersSleepingPercentage": "100",
+     "projectilesCanBreakBlocks": "true",
+     "randomTickSpeed": "0",
+     "reducedDebugInfo": "false",
+     "sendCommandFeedback": "true",
+     "showDeathMessages": "true",
+     "snowAccumulationHeight": "1",
+     "spawnChunkRadius": "0",
+     "spawnRadius": "10",
+     "spectatorsGenerateChunks": "true",
+     "tntExplosionDropDecay": "false",
+     "universalAnger": "false",
+     "waterSourceConversion": "true"
+    },
+    "graphics": {
+     "viewDistance": 8,
+     "simulationDistance": 8,
+     "maxFps": 60,
+     "vsync": false,
+     "graphicsMode": "fancy",
+     "ao": true,
+     "clouds": "OFF",
+     "particles": "MINIMAL",
+     "fov": 70
+    }
+   },
+   "jfr": {
+    "cpuJvmMean": 0.014921577677417922,
+    "cpuMachineMean": 0.14330342073691216,
+    "gcCount": 50,
+    "gcPauseTotalMs": 1115.779914,
+    "gcLongestPauseMs": 132.4015
+   }
+  },
+  {
+   "scenario": "idle",
+   "trial": 4,
+   "file": "idle/trial-4/result.json",
+   "trialSeconds": 2258.39504275,
+   "environment": {
+    "minecraft": "1.21.1",
+    "mods": {
+     "fabricloader": "0.16.14",
+     "fabric-api": "0.116.0+1.21.1",
+     "slabee": "1.0.0-beta.3",
+     "java": "21"
+    },
+    "javaVersion": "21.0.11",
+    "javaVm": "OpenJDK 64-Bit Server VM 21.0.11+10-LTS",
+    "os": "Mac OS X 15.7.7 aarch64",
+    "availableProcessors": 8,
+    "maxHeapBytes": 4294967296,
+    "jvmArgs": [
+     "-Dslabee.b4=true",
+     "-XX:+UseG1GC",
+     "-XX:StartFlightRecording=filename=~/Programming/MinecraftMod/Slabee/build/b4run/recording.jfr,settings=default,dumponexit=true",
+     "-Xms4G",
+     "-Xmx4G"
+    ],
+    "glRenderer": "Apple M3",
+    "glVersion": "4.1 Metal - 89.4",
+    "window": "2560x1440",
+    "worldSeed": 0,
+    "worldPreset": "minecraft:flat",
+    "baseY": -60,
+    "gameRules": {
+     "announceAdvancements": "true",
+     "blockExplosionDropDecay": "true",
+     "commandBlockOutput": "true",
+     "commandModificationBlockLimit": "32768",
+     "disableElytraMovementCheck": "false",
+     "disableRaids": "false",
+     "doDaylightCycle": "false",
+     "doEntityDrops": "true",
+     "doFireTick": "false",
+     "doImmediateRespawn": "false",
+     "doInsomnia": "true",
+     "doLimitedCrafting": "false",
+     "doMobLoot": "true",
+     "doMobSpawning": "false",
+     "doPatrolSpawning": "true",
+     "doTileDrops": "true",
+     "doTraderSpawning": "true",
+     "doVinesSpread": "true",
+     "doWardenSpawning": "true",
+     "doWeatherCycle": "false",
+     "drowningDamage": "true",
+     "enderPearlsVanishOnDeath": "true",
+     "fallDamage": "true",
+     "fireDamage": "true",
+     "forgiveDeadPlayers": "true",
+     "freezeDamage": "true",
+     "globalSoundEvents": "true",
+     "keepInventory": "false",
+     "lavaSourceConversion": "false",
+     "logAdminCommands": "true",
+     "maxCommandChainLength": "65536",
+     "maxCommandForkCount": "65536",
+     "maxEntityCramming": "24",
+     "mobExplosionDropDecay": "true",
+     "mobGriefing": "true",
+     "naturalRegeneration": "true",
+     "playersNetherPortalCreativeDelay": "1",
+     "playersNetherPortalDefaultDelay": "80",
+     "playersSleepingPercentage": "100",
+     "projectilesCanBreakBlocks": "true",
+     "randomTickSpeed": "0",
+     "reducedDebugInfo": "false",
+     "sendCommandFeedback": "true",
+     "showDeathMessages": "true",
+     "snowAccumulationHeight": "1",
+     "spawnChunkRadius": "0",
+     "spawnRadius": "10",
+     "spectatorsGenerateChunks": "true",
+     "tntExplosionDropDecay": "false",
+     "universalAnger": "false",
+     "waterSourceConversion": "true"
+    },
+    "graphics": {
+     "viewDistance": 8,
+     "simulationDistance": 8,
+     "maxFps": 60,
+     "vsync": false,
+     "graphicsMode": "fancy",
+     "ao": true,
+     "clouds": "OFF",
+     "particles": "MINIMAL",
+     "fov": 70
+    }
+   },
+   "jfr": {
+    "cpuJvmMean": 0.01565727587075011,
+    "cpuMachineMean": 0.1179893085614736,
+    "gcCount": 68,
+    "gcPauseTotalMs": 1079.0693330000001,
+    "gcLongestPauseMs": 118.61075
+   }
+  },
+  {
+   "scenario": "idle",
+   "trial": 5,
+   "file": "idle/trial-5/result.json",
+   "trialSeconds": 2257.942891625,
+   "environment": {
+    "minecraft": "1.21.1",
+    "mods": {
+     "fabricloader": "0.16.14",
+     "fabric-api": "0.116.0+1.21.1",
+     "slabee": "1.0.0-beta.3",
+     "java": "21"
+    },
+    "javaVersion": "21.0.11",
+    "javaVm": "OpenJDK 64-Bit Server VM 21.0.11+10-LTS",
+    "os": "Mac OS X 15.7.7 aarch64",
+    "availableProcessors": 8,
+    "maxHeapBytes": 4294967296,
+    "jvmArgs": [
+     "-Dslabee.b4=true",
+     "-XX:+UseG1GC",
+     "-XX:StartFlightRecording=filename=~/Programming/MinecraftMod/Slabee/build/b4run/recording.jfr,settings=default,dumponexit=true",
+     "-Xms4G",
+     "-Xmx4G"
+    ],
+    "glRenderer": "Apple M3",
+    "glVersion": "4.1 Metal - 89.4",
+    "window": "2560x1440",
+    "worldSeed": 0,
+    "worldPreset": "minecraft:flat",
+    "baseY": -60,
+    "gameRules": {
+     "announceAdvancements": "true",
+     "blockExplosionDropDecay": "true",
+     "commandBlockOutput": "true",
+     "commandModificationBlockLimit": "32768",
+     "disableElytraMovementCheck": "false",
+     "disableRaids": "false",
+     "doDaylightCycle": "false",
+     "doEntityDrops": "true",
+     "doFireTick": "false",
+     "doImmediateRespawn": "false",
+     "doInsomnia": "true",
+     "doLimitedCrafting": "false",
+     "doMobLoot": "true",
+     "doMobSpawning": "false",
+     "doPatrolSpawning": "true",
+     "doTileDrops": "true",
+     "doTraderSpawning": "true",
+     "doVinesSpread": "true",
+     "doWardenSpawning": "true",
+     "doWeatherCycle": "false",
+     "drowningDamage": "true",
+     "enderPearlsVanishOnDeath": "true",
+     "fallDamage": "true",
+     "fireDamage": "true",
+     "forgiveDeadPlayers": "true",
+     "freezeDamage": "true",
+     "globalSoundEvents": "true",
+     "keepInventory": "false",
+     "lavaSourceConversion": "false",
+     "logAdminCommands": "true",
+     "maxCommandChainLength": "65536",
+     "maxCommandForkCount": "65536",
+     "maxEntityCramming": "24",
+     "mobExplosionDropDecay": "true",
+     "mobGriefing": "true",
+     "naturalRegeneration": "true",
+     "playersNetherPortalCreativeDelay": "1",
+     "playersNetherPortalDefaultDelay": "80",
+     "playersSleepingPercentage": "100",
+     "projectilesCanBreakBlocks": "true",
+     "randomTickSpeed": "0",
+     "reducedDebugInfo": "false",
+     "sendCommandFeedback": "true",
+     "showDeathMessages": "true",
+     "snowAccumulationHeight": "1",
+     "spawnChunkRadius": "0",
+     "spawnRadius": "10",
+     "spectatorsGenerateChunks": "true",
+     "tntExplosionDropDecay": "false",
+     "universalAnger": "false",
+     "waterSourceConversion": "true"
+    },
+    "graphics": {
+     "viewDistance": 8,
+     "simulationDistance": 8,
+     "maxFps": 60,
+     "vsync": false,
+     "graphicsMode": "fancy",
+     "ao": true,
+     "clouds": "OFF",
+     "particles": "MINIMAL",
+     "fov": 70
+    }
+   },
+   "jfr": {
+    "cpuJvmMean": 0.014983959005636928,
+    "cpuMachineMean": 0.11517895198180204,
+    "gcCount": 54,
+    "gcPauseTotalMs": 994.947417,
+    "gcLongestPauseMs": 83.66562499999999
+   }
+  },
+  {
+   "scenario": "render",
+   "trial": 1,
+   "file": "render/trial-1/result.json",
+   "trialSeconds": 1660.855581917,
+   "environment": {
+    "minecraft": "1.21.1",
+    "mods": {
+     "fabricloader": "0.16.14",
+     "fabric-api": "0.116.0+1.21.1",
+     "slabee": "1.0.0-beta.3",
+     "java": "21"
+    },
+    "javaVersion": "21.0.11",
+    "javaVm": "OpenJDK 64-Bit Server VM 21.0.11+10-LTS",
+    "os": "Mac OS X 15.7.7 aarch64",
+    "availableProcessors": 8,
+    "maxHeapBytes": 4294967296,
+    "jvmArgs": [
+     "-Dslabee.b4=true",
+     "-XX:+UseG1GC",
+     "-XX:StartFlightRecording=filename=~/Programming/MinecraftMod/Slabee/build/b4run/recording.jfr,settings=default,dumponexit=true",
+     "-Xms4G",
+     "-Xmx4G"
+    ],
+    "glRenderer": "Apple M3",
+    "glVersion": "4.1 Metal - 89.4",
+    "window": "2560x1440",
+    "worldSeed": 0,
+    "worldPreset": "minecraft:flat",
+    "baseY": -60,
+    "gameRules": {
+     "announceAdvancements": "true",
+     "blockExplosionDropDecay": "true",
+     "commandBlockOutput": "true",
+     "commandModificationBlockLimit": "32768",
+     "disableElytraMovementCheck": "false",
+     "disableRaids": "false",
+     "doDaylightCycle": "false",
+     "doEntityDrops": "true",
+     "doFireTick": "false",
+     "doImmediateRespawn": "false",
+     "doInsomnia": "true",
+     "doLimitedCrafting": "false",
+     "doMobLoot": "true",
+     "doMobSpawning": "false",
+     "doPatrolSpawning": "true",
+     "doTileDrops": "true",
+     "doTraderSpawning": "true",
+     "doVinesSpread": "true",
+     "doWardenSpawning": "true",
+     "doWeatherCycle": "false",
+     "drowningDamage": "true",
+     "enderPearlsVanishOnDeath": "true",
+     "fallDamage": "true",
+     "fireDamage": "true",
+     "forgiveDeadPlayers": "true",
+     "freezeDamage": "true",
+     "globalSoundEvents": "true",
+     "keepInventory": "false",
+     "lavaSourceConversion": "false",
+     "logAdminCommands": "true",
+     "maxCommandChainLength": "65536",
+     "maxCommandForkCount": "65536",
+     "maxEntityCramming": "24",
+     "mobExplosionDropDecay": "true",
+     "mobGriefing": "true",
+     "naturalRegeneration": "true",
+     "playersNetherPortalCreativeDelay": "1",
+     "playersNetherPortalDefaultDelay": "80",
+     "playersSleepingPercentage": "100",
+     "projectilesCanBreakBlocks": "true",
+     "randomTickSpeed": "0",
+     "reducedDebugInfo": "false",
+     "sendCommandFeedback": "true",
+     "showDeathMessages": "true",
+     "snowAccumulationHeight": "1",
+     "spawnChunkRadius": "0",
+     "spawnRadius": "10",
+     "spectatorsGenerateChunks": "true",
+     "tntExplosionDropDecay": "false",
+     "universalAnger": "false",
+     "waterSourceConversion": "true"
+    },
+    "graphics": {
+     "viewDistance": 8,
+     "simulationDistance": 8,
+     "maxFps": 260,
+     "vsync": false,
+     "graphicsMode": "fancy",
+     "ao": true,
+     "clouds": "OFF",
+     "particles": "MINIMAL",
+     "fov": 70
+    }
+   },
+   "jfr": {
+    "cpuJvmMean": 0.0667877094456024,
+    "cpuMachineMean": 0.22289036358433736,
+    "gcCount": 65,
+    "gcPauseTotalMs": 2065.695873,
+    "gcLongestPauseMs": 152.526583
+   }
+  },
+  {
+   "scenario": "render",
+   "trial": 2,
+   "file": "render/trial-2/result.json",
+   "trialSeconds": 1660.958770875,
+   "environment": {
+    "minecraft": "1.21.1",
+    "mods": {
+     "fabricloader": "0.16.14",
+     "fabric-api": "0.116.0+1.21.1",
+     "slabee": "1.0.0-beta.3",
+     "java": "21"
+    },
+    "javaVersion": "21.0.11",
+    "javaVm": "OpenJDK 64-Bit Server VM 21.0.11+10-LTS",
+    "os": "Mac OS X 15.7.7 aarch64",
+    "availableProcessors": 8,
+    "maxHeapBytes": 4294967296,
+    "jvmArgs": [
+     "-Dslabee.b4=true",
+     "-XX:+UseG1GC",
+     "-XX:StartFlightRecording=filename=~/Programming/MinecraftMod/Slabee/build/b4run/recording.jfr,settings=default,dumponexit=true",
+     "-Xms4G",
+     "-Xmx4G"
+    ],
+    "glRenderer": "Apple M3",
+    "glVersion": "4.1 Metal - 89.4",
+    "window": "2560x1440",
+    "worldSeed": 0,
+    "worldPreset": "minecraft:flat",
+    "baseY": -60,
+    "gameRules": {
+     "announceAdvancements": "true",
+     "blockExplosionDropDecay": "true",
+     "commandBlockOutput": "true",
+     "commandModificationBlockLimit": "32768",
+     "disableElytraMovementCheck": "false",
+     "disableRaids": "false",
+     "doDaylightCycle": "false",
+     "doEntityDrops": "true",
+     "doFireTick": "false",
+     "doImmediateRespawn": "false",
+     "doInsomnia": "true",
+     "doLimitedCrafting": "false",
+     "doMobLoot": "true",
+     "doMobSpawning": "false",
+     "doPatrolSpawning": "true",
+     "doTileDrops": "true",
+     "doTraderSpawning": "true",
+     "doVinesSpread": "true",
+     "doWardenSpawning": "true",
+     "doWeatherCycle": "false",
+     "drowningDamage": "true",
+     "enderPearlsVanishOnDeath": "true",
+     "fallDamage": "true",
+     "fireDamage": "true",
+     "forgiveDeadPlayers": "true",
+     "freezeDamage": "true",
+     "globalSoundEvents": "true",
+     "keepInventory": "false",
+     "lavaSourceConversion": "false",
+     "logAdminCommands": "true",
+     "maxCommandChainLength": "65536",
+     "maxCommandForkCount": "65536",
+     "maxEntityCramming": "24",
+     "mobExplosionDropDecay": "true",
+     "mobGriefing": "true",
+     "naturalRegeneration": "true",
+     "playersNetherPortalCreativeDelay": "1",
+     "playersNetherPortalDefaultDelay": "80",
+     "playersSleepingPercentage": "100",
+     "projectilesCanBreakBlocks": "true",
+     "randomTickSpeed": "0",
+     "reducedDebugInfo": "false",
+     "sendCommandFeedback": "true",
+     "showDeathMessages": "true",
+     "snowAccumulationHeight": "1",
+     "spawnChunkRadius": "0",
+     "spawnRadius": "10",
+     "spectatorsGenerateChunks": "true",
+     "tntExplosionDropDecay": "false",
+     "universalAnger": "false",
+     "waterSourceConversion": "true"
+    },
+    "graphics": {
+     "viewDistance": 8,
+     "simulationDistance": 8,
+     "maxFps": 260,
+     "vsync": false,
+     "graphicsMode": "fancy",
+     "ao": true,
+     "clouds": "OFF",
+     "particles": "MINIMAL",
+     "fov": 70
+    }
+   },
+   "jfr": {
+    "cpuJvmMean": 0.06481387763395545,
+    "cpuMachineMean": 0.20220260502107162,
+    "gcCount": 67,
+    "gcPauseTotalMs": 2010.2395849999998,
+    "gcLongestPauseMs": 160.820333
+   }
+  },
+  {
+   "scenario": "render",
+   "trial": 3,
+   "file": "render/trial-3/result.json",
+   "trialSeconds": 1660.304391875,
+   "environment": {
+    "minecraft": "1.21.1",
+    "mods": {
+     "fabricloader": "0.16.14",
+     "fabric-api": "0.116.0+1.21.1",
+     "slabee": "1.0.0-beta.3",
+     "java": "21"
+    },
+    "javaVersion": "21.0.11",
+    "javaVm": "OpenJDK 64-Bit Server VM 21.0.11+10-LTS",
+    "os": "Mac OS X 15.7.7 aarch64",
+    "availableProcessors": 8,
+    "maxHeapBytes": 4294967296,
+    "jvmArgs": [
+     "-Dslabee.b4=true",
+     "-XX:+UseG1GC",
+     "-XX:StartFlightRecording=filename=~/Programming/MinecraftMod/Slabee/build/b4run/recording.jfr,settings=default,dumponexit=true",
+     "-Xms4G",
+     "-Xmx4G"
+    ],
+    "glRenderer": "Apple M3",
+    "glVersion": "4.1 Metal - 89.4",
+    "window": "2560x1440",
+    "worldSeed": 0,
+    "worldPreset": "minecraft:flat",
+    "baseY": -60,
+    "gameRules": {
+     "announceAdvancements": "true",
+     "blockExplosionDropDecay": "true",
+     "commandBlockOutput": "true",
+     "commandModificationBlockLimit": "32768",
+     "disableElytraMovementCheck": "false",
+     "disableRaids": "false",
+     "doDaylightCycle": "false",
+     "doEntityDrops": "true",
+     "doFireTick": "false",
+     "doImmediateRespawn": "false",
+     "doInsomnia": "true",
+     "doLimitedCrafting": "false",
+     "doMobLoot": "true",
+     "doMobSpawning": "false",
+     "doPatrolSpawning": "true",
+     "doTileDrops": "true",
+     "doTraderSpawning": "true",
+     "doVinesSpread": "true",
+     "doWardenSpawning": "true",
+     "doWeatherCycle": "false",
+     "drowningDamage": "true",
+     "enderPearlsVanishOnDeath": "true",
+     "fallDamage": "true",
+     "fireDamage": "true",
+     "forgiveDeadPlayers": "true",
+     "freezeDamage": "true",
+     "globalSoundEvents": "true",
+     "keepInventory": "false",
+     "lavaSourceConversion": "false",
+     "logAdminCommands": "true",
+     "maxCommandChainLength": "65536",
+     "maxCommandForkCount": "65536",
+     "maxEntityCramming": "24",
+     "mobExplosionDropDecay": "true",
+     "mobGriefing": "true",
+     "naturalRegeneration": "true",
+     "playersNetherPortalCreativeDelay": "1",
+     "playersNetherPortalDefaultDelay": "80",
+     "playersSleepingPercentage": "100",
+     "projectilesCanBreakBlocks": "true",
+     "randomTickSpeed": "0",
+     "reducedDebugInfo": "false",
+     "sendCommandFeedback": "true",
+     "showDeathMessages": "true",
+     "snowAccumulationHeight": "1",
+     "spawnChunkRadius": "0",
+     "spawnRadius": "10",
+     "spectatorsGenerateChunks": "true",
+     "tntExplosionDropDecay": "false",
+     "universalAnger": "false",
+     "waterSourceConversion": "true"
+    },
+    "graphics": {
+     "viewDistance": 8,
+     "simulationDistance": 8,
+     "maxFps": 260,
+     "vsync": false,
+     "graphicsMode": "fancy",
+     "ao": true,
+     "clouds": "OFF",
+     "particles": "MINIMAL",
+     "fov": 70
+    }
+   },
+   "jfr": {
+    "cpuJvmMean": 0.06251125213012047,
+    "cpuMachineMean": 0.20225973743975906,
+    "gcCount": 62,
+    "gcPauseTotalMs": 1904.846584,
+    "gcLongestPauseMs": 203.376792
+   }
+  },
+  {
+   "scenario": "render",
+   "trial": 4,
+   "file": "render/trial-4/result.json",
+   "trialSeconds": 1661.015017667,
+   "environment": {
+    "minecraft": "1.21.1",
+    "mods": {
+     "fabricloader": "0.16.14",
+     "fabric-api": "0.116.0+1.21.1",
+     "slabee": "1.0.0-beta.3",
+     "java": "21"
+    },
+    "javaVersion": "21.0.11",
+    "javaVm": "OpenJDK 64-Bit Server VM 21.0.11+10-LTS",
+    "os": "Mac OS X 15.7.7 aarch64",
+    "availableProcessors": 8,
+    "maxHeapBytes": 4294967296,
+    "jvmArgs": [
+     "-Dslabee.b4=true",
+     "-XX:+UseG1GC",
+     "-XX:StartFlightRecording=filename=~/Programming/MinecraftMod/Slabee/build/b4run/recording.jfr,settings=default,dumponexit=true",
+     "-Xms4G",
+     "-Xmx4G"
+    ],
+    "glRenderer": "Apple M3",
+    "glVersion": "4.1 Metal - 89.4",
+    "window": "2560x1440",
+    "worldSeed": 0,
+    "worldPreset": "minecraft:flat",
+    "baseY": -60,
+    "gameRules": {
+     "announceAdvancements": "true",
+     "blockExplosionDropDecay": "true",
+     "commandBlockOutput": "true",
+     "commandModificationBlockLimit": "32768",
+     "disableElytraMovementCheck": "false",
+     "disableRaids": "false",
+     "doDaylightCycle": "false",
+     "doEntityDrops": "true",
+     "doFireTick": "false",
+     "doImmediateRespawn": "false",
+     "doInsomnia": "true",
+     "doLimitedCrafting": "false",
+     "doMobLoot": "true",
+     "doMobSpawning": "false",
+     "doPatrolSpawning": "true",
+     "doTileDrops": "true",
+     "doTraderSpawning": "true",
+     "doVinesSpread": "true",
+     "doWardenSpawning": "true",
+     "doWeatherCycle": "false",
+     "drowningDamage": "true",
+     "enderPearlsVanishOnDeath": "true",
+     "fallDamage": "true",
+     "fireDamage": "true",
+     "forgiveDeadPlayers": "true",
+     "freezeDamage": "true",
+     "globalSoundEvents": "true",
+     "keepInventory": "false",
+     "lavaSourceConversion": "false",
+     "logAdminCommands": "true",
+     "maxCommandChainLength": "65536",
+     "maxCommandForkCount": "65536",
+     "maxEntityCramming": "24",
+     "mobExplosionDropDecay": "true",
+     "mobGriefing": "true",
+     "naturalRegeneration": "true",
+     "playersNetherPortalCreativeDelay": "1",
+     "playersNetherPortalDefaultDelay": "80",
+     "playersSleepingPercentage": "100",
+     "projectilesCanBreakBlocks": "true",
+     "randomTickSpeed": "0",
+     "reducedDebugInfo": "false",
+     "sendCommandFeedback": "true",
+     "showDeathMessages": "true",
+     "snowAccumulationHeight": "1",
+     "spawnChunkRadius": "0",
+     "spawnRadius": "10",
+     "spectatorsGenerateChunks": "true",
+     "tntExplosionDropDecay": "false",
+     "universalAnger": "false",
+     "waterSourceConversion": "true"
+    },
+    "graphics": {
+     "viewDistance": 8,
+     "simulationDistance": 8,
+     "maxFps": 260,
+     "vsync": false,
+     "graphicsMode": "fancy",
+     "ao": true,
+     "clouds": "OFF",
+     "particles": "MINIMAL",
+     "fov": 70
+    }
+   },
+   "jfr": {
+    "cpuJvmMean": 0.063123032895,
+    "cpuMachineMean": 0.20081560022891565,
+    "gcCount": 68,
+    "gcPauseTotalMs": 2087.220378,
+    "gcLongestPauseMs": 180.17929099999998
+   }
+  },
+  {
+   "scenario": "render",
+   "trial": 5,
+   "file": "render/trial-5/result.json",
+   "trialSeconds": 1661.036993042,
+   "environment": {
+    "minecraft": "1.21.1",
+    "mods": {
+     "fabricloader": "0.16.14",
+     "fabric-api": "0.116.0+1.21.1",
+     "slabee": "1.0.0-beta.3",
+     "java": "21"
+    },
+    "javaVersion": "21.0.11",
+    "javaVm": "OpenJDK 64-Bit Server VM 21.0.11+10-LTS",
+    "os": "Mac OS X 15.7.7 aarch64",
+    "availableProcessors": 8,
+    "maxHeapBytes": 4294967296,
+    "jvmArgs": [
+     "-Dslabee.b4=true",
+     "-XX:+UseG1GC",
+     "-XX:StartFlightRecording=filename=~/Programming/MinecraftMod/Slabee/build/b4run/recording.jfr,settings=default,dumponexit=true",
+     "-Xms4G",
+     "-Xmx4G"
+    ],
+    "glRenderer": "Apple M3",
+    "glVersion": "4.1 Metal - 89.4",
+    "window": "2560x1440",
+    "worldSeed": 0,
+    "worldPreset": "minecraft:flat",
+    "baseY": -60,
+    "gameRules": {
+     "announceAdvancements": "true",
+     "blockExplosionDropDecay": "true",
+     "commandBlockOutput": "true",
+     "commandModificationBlockLimit": "32768",
+     "disableElytraMovementCheck": "false",
+     "disableRaids": "false",
+     "doDaylightCycle": "false",
+     "doEntityDrops": "true",
+     "doFireTick": "false",
+     "doImmediateRespawn": "false",
+     "doInsomnia": "true",
+     "doLimitedCrafting": "false",
+     "doMobLoot": "true",
+     "doMobSpawning": "false",
+     "doPatrolSpawning": "true",
+     "doTileDrops": "true",
+     "doTraderSpawning": "true",
+     "doVinesSpread": "true",
+     "doWardenSpawning": "true",
+     "doWeatherCycle": "false",
+     "drowningDamage": "true",
+     "enderPearlsVanishOnDeath": "true",
+     "fallDamage": "true",
+     "fireDamage": "true",
+     "forgiveDeadPlayers": "true",
+     "freezeDamage": "true",
+     "globalSoundEvents": "true",
+     "keepInventory": "false",
+     "lavaSourceConversion": "false",
+     "logAdminCommands": "true",
+     "maxCommandChainLength": "65536",
+     "maxCommandForkCount": "65536",
+     "maxEntityCramming": "24",
+     "mobExplosionDropDecay": "true",
+     "mobGriefing": "true",
+     "naturalRegeneration": "true",
+     "playersNetherPortalCreativeDelay": "1",
+     "playersNetherPortalDefaultDelay": "80",
+     "playersSleepingPercentage": "100",
+     "projectilesCanBreakBlocks": "true",
+     "randomTickSpeed": "0",
+     "reducedDebugInfo": "false",
+     "sendCommandFeedback": "true",
+     "showDeathMessages": "true",
+     "snowAccumulationHeight": "1",
+     "spawnChunkRadius": "0",
+     "spawnRadius": "10",
+     "spectatorsGenerateChunks": "true",
+     "tntExplosionDropDecay": "false",
+     "universalAnger": "false",
+     "waterSourceConversion": "true"
+    },
+    "graphics": {
+     "viewDistance": 8,
+     "simulationDistance": 8,
+     "maxFps": 260,
+     "vsync": false,
+     "graphicsMode": "fancy",
+     "ao": true,
+     "clouds": "OFF",
+     "particles": "MINIMAL",
+     "fov": 70
+    }
+   },
+   "jfr": {
+    "cpuJvmMean": 0.06276874348596385,
+    "cpuMachineMean": 0.2169175791445783,
+    "gcCount": 69,
+    "gcPauseTotalMs": 1899.773916,
+    "gcLongestPauseMs": 117.216125
+   }
+  },
+  {
+   "scenario": "save",
+   "trial": 1,
+   "file": "save/trial-1/result.json",
+   "trialSeconds": 169.886214333,
+   "environment": {
+    "minecraft": "1.21.1",
+    "mods": {
+     "fabricloader": "0.16.14",
+     "fabric-api": "0.116.0+1.21.1",
+     "slabee": "1.0.0-beta.3",
+     "java": "21"
+    },
+    "javaVersion": "21.0.11",
+    "javaVm": "OpenJDK 64-Bit Server VM 21.0.11+10-LTS",
+    "os": "Mac OS X 15.7.7 aarch64",
+    "availableProcessors": 8,
+    "maxHeapBytes": 4294967296,
+    "jvmArgs": [
+     "-Dslabee.b4=true",
+     "-XX:+UseG1GC",
+     "-XX:StartFlightRecording=filename=~/Programming/MinecraftMod/Slabee/build/b4run/recording.jfr,settings=default,dumponexit=true",
+     "-Xms4G",
+     "-Xmx4G"
+    ],
+    "glRenderer": "Apple M3",
+    "glVersion": "4.1 Metal - 89.4",
+    "window": "2560x1440",
+    "worldSeed": 0,
+    "worldPreset": "minecraft:flat",
+    "baseY": -60,
+    "gameRules": {
+     "announceAdvancements": "true",
+     "blockExplosionDropDecay": "true",
+     "commandBlockOutput": "true",
+     "commandModificationBlockLimit": "32768",
+     "disableElytraMovementCheck": "false",
+     "disableRaids": "false",
+     "doDaylightCycle": "false",
+     "doEntityDrops": "true",
+     "doFireTick": "false",
+     "doImmediateRespawn": "false",
+     "doInsomnia": "true",
+     "doLimitedCrafting": "false",
+     "doMobLoot": "true",
+     "doMobSpawning": "false",
+     "doPatrolSpawning": "true",
+     "doTileDrops": "true",
+     "doTraderSpawning": "true",
+     "doVinesSpread": "true",
+     "doWardenSpawning": "true",
+     "doWeatherCycle": "false",
+     "drowningDamage": "true",
+     "enderPearlsVanishOnDeath": "true",
+     "fallDamage": "true",
+     "fireDamage": "true",
+     "forgiveDeadPlayers": "true",
+     "freezeDamage": "true",
+     "globalSoundEvents": "true",
+     "keepInventory": "false",
+     "lavaSourceConversion": "false",
+     "logAdminCommands": "true",
+     "maxCommandChainLength": "65536",
+     "maxCommandForkCount": "65536",
+     "maxEntityCramming": "24",
+     "mobExplosionDropDecay": "true",
+     "mobGriefing": "true",
+     "naturalRegeneration": "true",
+     "playersNetherPortalCreativeDelay": "1",
+     "playersNetherPortalDefaultDelay": "80",
+     "playersSleepingPercentage": "100",
+     "projectilesCanBreakBlocks": "true",
+     "randomTickSpeed": "0",
+     "reducedDebugInfo": "false",
+     "sendCommandFeedback": "true",
+     "showDeathMessages": "true",
+     "snowAccumulationHeight": "1",
+     "spawnChunkRadius": "0",
+     "spawnRadius": "10",
+     "spectatorsGenerateChunks": "true",
+     "tntExplosionDropDecay": "false",
+     "universalAnger": "false",
+     "waterSourceConversion": "true"
+    },
+    "graphics": {
+     "viewDistance": 8,
+     "simulationDistance": 8,
+     "maxFps": 60,
+     "vsync": false,
+     "graphicsMode": "fancy",
+     "ao": true,
+     "clouds": "OFF",
+     "particles": "MINIMAL",
+     "fov": 70
+    }
+   },
+   "jfr": {
+    "cpuJvmMean": 0.12130750912356322,
+    "cpuMachineMean": 0.2688362452988506,
+    "gcCount": 134,
+    "gcPauseTotalMs": 1531.631586,
+    "gcLongestPauseMs": 117.291833
+   }
+  },
+  {
+   "scenario": "save",
+   "trial": 2,
+   "file": "save/trial-2/result.json",
+   "trialSeconds": 169.770195333,
+   "environment": {
+    "minecraft": "1.21.1",
+    "mods": {
+     "fabricloader": "0.16.14",
+     "fabric-api": "0.116.0+1.21.1",
+     "slabee": "1.0.0-beta.3",
+     "java": "21"
+    },
+    "javaVersion": "21.0.11",
+    "javaVm": "OpenJDK 64-Bit Server VM 21.0.11+10-LTS",
+    "os": "Mac OS X 15.7.7 aarch64",
+    "availableProcessors": 8,
+    "maxHeapBytes": 4294967296,
+    "jvmArgs": [
+     "-Dslabee.b4=true",
+     "-XX:+UseG1GC",
+     "-XX:StartFlightRecording=filename=~/Programming/MinecraftMod/Slabee/build/b4run/recording.jfr,settings=default,dumponexit=true",
+     "-Xms4G",
+     "-Xmx4G"
+    ],
+    "glRenderer": "Apple M3",
+    "glVersion": "4.1 Metal - 89.4",
+    "window": "2560x1440",
+    "worldSeed": 0,
+    "worldPreset": "minecraft:flat",
+    "baseY": -60,
+    "gameRules": {
+     "announceAdvancements": "true",
+     "blockExplosionDropDecay": "true",
+     "commandBlockOutput": "true",
+     "commandModificationBlockLimit": "32768",
+     "disableElytraMovementCheck": "false",
+     "disableRaids": "false",
+     "doDaylightCycle": "false",
+     "doEntityDrops": "true",
+     "doFireTick": "false",
+     "doImmediateRespawn": "false",
+     "doInsomnia": "true",
+     "doLimitedCrafting": "false",
+     "doMobLoot": "true",
+     "doMobSpawning": "false",
+     "doPatrolSpawning": "true",
+     "doTileDrops": "true",
+     "doTraderSpawning": "true",
+     "doVinesSpread": "true",
+     "doWardenSpawning": "true",
+     "doWeatherCycle": "false",
+     "drowningDamage": "true",
+     "enderPearlsVanishOnDeath": "true",
+     "fallDamage": "true",
+     "fireDamage": "true",
+     "forgiveDeadPlayers": "true",
+     "freezeDamage": "true",
+     "globalSoundEvents": "true",
+     "keepInventory": "false",
+     "lavaSourceConversion": "false",
+     "logAdminCommands": "true",
+     "maxCommandChainLength": "65536",
+     "maxCommandForkCount": "65536",
+     "maxEntityCramming": "24",
+     "mobExplosionDropDecay": "true",
+     "mobGriefing": "true",
+     "naturalRegeneration": "true",
+     "playersNetherPortalCreativeDelay": "1",
+     "playersNetherPortalDefaultDelay": "80",
+     "playersSleepingPercentage": "100",
+     "projectilesCanBreakBlocks": "true",
+     "randomTickSpeed": "0",
+     "reducedDebugInfo": "false",
+     "sendCommandFeedback": "true",
+     "showDeathMessages": "true",
+     "snowAccumulationHeight": "1",
+     "spawnChunkRadius": "0",
+     "spawnRadius": "10",
+     "spectatorsGenerateChunks": "true",
+     "tntExplosionDropDecay": "false",
+     "universalAnger": "false",
+     "waterSourceConversion": "true"
+    },
+    "graphics": {
+     "viewDistance": 8,
+     "simulationDistance": 8,
+     "maxFps": 60,
+     "vsync": false,
+     "graphicsMode": "fancy",
+     "ao": true,
+     "clouds": "OFF",
+     "particles": "MINIMAL",
+     "fov": 70
+    }
+   },
+   "jfr": {
+    "cpuJvmMean": 0.12885949889252873,
+    "cpuMachineMean": 0.31021201175287355,
+    "gcCount": 158,
+    "gcPauseTotalMs": 1951.7795449999999,
+    "gcLongestPauseMs": 141.407833
+   }
+  },
+  {
+   "scenario": "save",
+   "trial": 3,
+   "file": "save/trial-3/result.json",
+   "trialSeconds": 167.130316,
+   "environment": {
+    "minecraft": "1.21.1",
+    "mods": {
+     "fabricloader": "0.16.14",
+     "fabric-api": "0.116.0+1.21.1",
+     "slabee": "1.0.0-beta.3",
+     "java": "21"
+    },
+    "javaVersion": "21.0.11",
+    "javaVm": "OpenJDK 64-Bit Server VM 21.0.11+10-LTS",
+    "os": "Mac OS X 15.7.7 aarch64",
+    "availableProcessors": 8,
+    "maxHeapBytes": 4294967296,
+    "jvmArgs": [
+     "-Dslabee.b4=true",
+     "-XX:+UseG1GC",
+     "-XX:StartFlightRecording=filename=~/Programming/MinecraftMod/Slabee/build/b4run/recording.jfr,settings=default,dumponexit=true",
+     "-Xms4G",
+     "-Xmx4G"
+    ],
+    "glRenderer": "Apple M3",
+    "glVersion": "4.1 Metal - 89.4",
+    "window": "2560x1440",
+    "worldSeed": 0,
+    "worldPreset": "minecraft:flat",
+    "baseY": -60,
+    "gameRules": {
+     "announceAdvancements": "true",
+     "blockExplosionDropDecay": "true",
+     "commandBlockOutput": "true",
+     "commandModificationBlockLimit": "32768",
+     "disableElytraMovementCheck": "false",
+     "disableRaids": "false",
+     "doDaylightCycle": "false",
+     "doEntityDrops": "true",
+     "doFireTick": "false",
+     "doImmediateRespawn": "false",
+     "doInsomnia": "true",
+     "doLimitedCrafting": "false",
+     "doMobLoot": "true",
+     "doMobSpawning": "false",
+     "doPatrolSpawning": "true",
+     "doTileDrops": "true",
+     "doTraderSpawning": "true",
+     "doVinesSpread": "true",
+     "doWardenSpawning": "true",
+     "doWeatherCycle": "false",
+     "drowningDamage": "true",
+     "enderPearlsVanishOnDeath": "true",
+     "fallDamage": "true",
+     "fireDamage": "true",
+     "forgiveDeadPlayers": "true",
+     "freezeDamage": "true",
+     "globalSoundEvents": "true",
+     "keepInventory": "false",
+     "lavaSourceConversion": "false",
+     "logAdminCommands": "true",
+     "maxCommandChainLength": "65536",
+     "maxCommandForkCount": "65536",
+     "maxEntityCramming": "24",
+     "mobExplosionDropDecay": "true",
+     "mobGriefing": "true",
+     "naturalRegeneration": "true",
+     "playersNetherPortalCreativeDelay": "1",
+     "playersNetherPortalDefaultDelay": "80",
+     "playersSleepingPercentage": "100",
+     "projectilesCanBreakBlocks": "true",
+     "randomTickSpeed": "0",
+     "reducedDebugInfo": "false",
+     "sendCommandFeedback": "true",
+     "showDeathMessages": "true",
+     "snowAccumulationHeight": "1",
+     "spawnChunkRadius": "0",
+     "spawnRadius": "10",
+     "spectatorsGenerateChunks": "true",
+     "tntExplosionDropDecay": "false",
+     "universalAnger": "false",
+     "waterSourceConversion": "true"
+    },
+    "graphics": {
+     "viewDistance": 8,
+     "simulationDistance": 8,
+     "maxFps": 60,
+     "vsync": false,
+     "graphicsMode": "fancy",
+     "ao": true,
+     "clouds": "OFF",
+     "particles": "MINIMAL",
+     "fov": 70
+    }
+   },
+   "jfr": {
+    "cpuJvmMean": 0.11556641626860466,
+    "cpuMachineMean": 0.24688760359302328,
+    "gcCount": 136,
+    "gcPauseTotalMs": 1558.25704,
+    "gcLongestPauseMs": 108.975125
+   }
+  },
+  {
+   "scenario": "save",
+   "trial": 4,
+   "file": "save/trial-4/result.json",
+   "trialSeconds": 166.694165459,
+   "environment": {
+    "minecraft": "1.21.1",
+    "mods": {
+     "fabricloader": "0.16.14",
+     "fabric-api": "0.116.0+1.21.1",
+     "slabee": "1.0.0-beta.3",
+     "java": "21"
+    },
+    "javaVersion": "21.0.11",
+    "javaVm": "OpenJDK 64-Bit Server VM 21.0.11+10-LTS",
+    "os": "Mac OS X 15.7.7 aarch64",
+    "availableProcessors": 8,
+    "maxHeapBytes": 4294967296,
+    "jvmArgs": [
+     "-Dslabee.b4=true",
+     "-XX:+UseG1GC",
+     "-XX:StartFlightRecording=filename=~/Programming/MinecraftMod/Slabee/build/b4run/recording.jfr,settings=default,dumponexit=true",
+     "-Xms4G",
+     "-Xmx4G"
+    ],
+    "glRenderer": "Apple M3",
+    "glVersion": "4.1 Metal - 89.4",
+    "window": "2560x1440",
+    "worldSeed": 0,
+    "worldPreset": "minecraft:flat",
+    "baseY": -60,
+    "gameRules": {
+     "announceAdvancements": "true",
+     "blockExplosionDropDecay": "true",
+     "commandBlockOutput": "true",
+     "commandModificationBlockLimit": "32768",
+     "disableElytraMovementCheck": "false",
+     "disableRaids": "false",
+     "doDaylightCycle": "false",
+     "doEntityDrops": "true",
+     "doFireTick": "false",
+     "doImmediateRespawn": "false",
+     "doInsomnia": "true",
+     "doLimitedCrafting": "false",
+     "doMobLoot": "true",
+     "doMobSpawning": "false",
+     "doPatrolSpawning": "true",
+     "doTileDrops": "true",
+     "doTraderSpawning": "true",
+     "doVinesSpread": "true",
+     "doWardenSpawning": "true",
+     "doWeatherCycle": "false",
+     "drowningDamage": "true",
+     "enderPearlsVanishOnDeath": "true",
+     "fallDamage": "true",
+     "fireDamage": "true",
+     "forgiveDeadPlayers": "true",
+     "freezeDamage": "true",
+     "globalSoundEvents": "true",
+     "keepInventory": "false",
+     "lavaSourceConversion": "false",
+     "logAdminCommands": "true",
+     "maxCommandChainLength": "65536",
+     "maxCommandForkCount": "65536",
+     "maxEntityCramming": "24",
+     "mobExplosionDropDecay": "true",
+     "mobGriefing": "true",
+     "naturalRegeneration": "true",
+     "playersNetherPortalCreativeDelay": "1",
+     "playersNetherPortalDefaultDelay": "80",
+     "playersSleepingPercentage": "100",
+     "projectilesCanBreakBlocks": "true",
+     "randomTickSpeed": "0",
+     "reducedDebugInfo": "false",
+     "sendCommandFeedback": "true",
+     "showDeathMessages": "true",
+     "snowAccumulationHeight": "1",
+     "spawnChunkRadius": "0",
+     "spawnRadius": "10",
+     "spectatorsGenerateChunks": "true",
+     "tntExplosionDropDecay": "false",
+     "universalAnger": "false",
+     "waterSourceConversion": "true"
+    },
+    "graphics": {
+     "viewDistance": 8,
+     "simulationDistance": 8,
+     "maxFps": 60,
+     "vsync": false,
+     "graphicsMode": "fancy",
+     "ao": true,
+     "clouds": "OFF",
+     "particles": "MINIMAL",
+     "fov": 70
+    }
+   },
+   "jfr": {
+    "cpuJvmMean": 0.12381557527134503,
+    "cpuMachineMean": 0.2515464300233918,
+    "gcCount": 160,
+    "gcPauseTotalMs": 1844.05833,
+    "gcLongestPauseMs": 104.810875
+   }
+  },
+  {
+   "scenario": "save",
+   "trial": 5,
+   "file": "save/trial-5/result.json",
+   "trialSeconds": 167.25751025,
+   "environment": {
+    "minecraft": "1.21.1",
+    "mods": {
+     "fabricloader": "0.16.14",
+     "fabric-api": "0.116.0+1.21.1",
+     "slabee": "1.0.0-beta.3",
+     "java": "21"
+    },
+    "javaVersion": "21.0.11",
+    "javaVm": "OpenJDK 64-Bit Server VM 21.0.11+10-LTS",
+    "os": "Mac OS X 15.7.7 aarch64",
+    "availableProcessors": 8,
+    "maxHeapBytes": 4294967296,
+    "jvmArgs": [
+     "-Dslabee.b4=true",
+     "-XX:+UseG1GC",
+     "-XX:StartFlightRecording=filename=~/Programming/MinecraftMod/Slabee/build/b4run/recording.jfr,settings=default,dumponexit=true",
+     "-Xms4G",
+     "-Xmx4G"
+    ],
+    "glRenderer": "Apple M3",
+    "glVersion": "4.1 Metal - 89.4",
+    "window": "2560x1440",
+    "worldSeed": 0,
+    "worldPreset": "minecraft:flat",
+    "baseY": -60,
+    "gameRules": {
+     "announceAdvancements": "true",
+     "blockExplosionDropDecay": "true",
+     "commandBlockOutput": "true",
+     "commandModificationBlockLimit": "32768",
+     "disableElytraMovementCheck": "false",
+     "disableRaids": "false",
+     "doDaylightCycle": "false",
+     "doEntityDrops": "true",
+     "doFireTick": "false",
+     "doImmediateRespawn": "false",
+     "doInsomnia": "true",
+     "doLimitedCrafting": "false",
+     "doMobLoot": "true",
+     "doMobSpawning": "false",
+     "doPatrolSpawning": "true",
+     "doTileDrops": "true",
+     "doTraderSpawning": "true",
+     "doVinesSpread": "true",
+     "doWardenSpawning": "true",
+     "doWeatherCycle": "false",
+     "drowningDamage": "true",
+     "enderPearlsVanishOnDeath": "true",
+     "fallDamage": "true",
+     "fireDamage": "true",
+     "forgiveDeadPlayers": "true",
+     "freezeDamage": "true",
+     "globalSoundEvents": "true",
+     "keepInventory": "false",
+     "lavaSourceConversion": "false",
+     "logAdminCommands": "true",
+     "maxCommandChainLength": "65536",
+     "maxCommandForkCount": "65536",
+     "maxEntityCramming": "24",
+     "mobExplosionDropDecay": "true",
+     "mobGriefing": "true",
+     "naturalRegeneration": "true",
+     "playersNetherPortalCreativeDelay": "1",
+     "playersNetherPortalDefaultDelay": "80",
+     "playersSleepingPercentage": "100",
+     "projectilesCanBreakBlocks": "true",
+     "randomTickSpeed": "0",
+     "reducedDebugInfo": "false",
+     "sendCommandFeedback": "true",
+     "showDeathMessages": "true",
+     "snowAccumulationHeight": "1",
+     "spawnChunkRadius": "0",
+     "spawnRadius": "10",
+     "spectatorsGenerateChunks": "true",
+     "tntExplosionDropDecay": "false",
+     "universalAnger": "false",
+     "waterSourceConversion": "true"
+    },
+    "graphics": {
+     "viewDistance": 8,
+     "simulationDistance": 8,
+     "maxFps": 60,
+     "vsync": false,
+     "graphicsMode": "fancy",
+     "ao": true,
+     "clouds": "OFF",
+     "particles": "MINIMAL",
+     "fov": 70
+    }
+   },
+   "jfr": {
+    "cpuJvmMean": 0.10888738662151162,
+    "cpuMachineMean": 0.23819159140116278,
+    "gcCount": 123,
+    "gcPauseTotalMs": 1487.047549,
+    "gcLongestPauseMs": 166.263834
+   }
+  }
+ ],
+ "scenarios": {
+  "idle": {
+   "empty": {
+    "mspt_mean": {
+     "n": 5,
+     "median": 0.20148466666666665,
+     "mad": 0.01221116666666669,
+     "min": 0.17019516666666668,
+     "max": 0.21369583333333333,
+     "values": [
+      0.20148466666666665,
+      0.20426433333333333,
+      0.17872816666666666,
+      0.21369583333333333,
+      0.17019516666666668
+     ]
+    },
+    "mspt_p50": {
+     "n": 5,
+     "median": 0.153,
+     "mad": 0.010000000000000009,
+     "min": 0.143,
+     "max": 0.174,
+     "values": [
+      0.153,
+      0.163,
+      0.147,
+      0.174,
+      0.143
+     ]
+    },
+    "mspt_p95": {
+     "n": 5,
+     "median": 0.319,
+     "mad": 0.019000000000000017,
+     "min": 0.299,
+     "max": 0.369,
+     "values": [
+      0.329,
+      0.319,
+      0.299,
+      0.369,
+      0.3
+     ]
+    },
+    "mspt_p99": {
+     "n": 5,
+     "median": 0.516,
+     "mad": 0.05399999999999999,
+     "min": 0.462,
+     "max": 0.638,
+     "values": [
+      0.575,
+      0.516,
+      0.499,
+      0.638,
+      0.462
+     ]
+    },
+    "be_tick_mean": {
+     "n": 5,
+     "median": 1.3333333333333332e-06,
+     "mad": 6.666666666666666e-07,
+     "min": 6.666666666666666e-07,
+     "max": 5.5e-06,
+     "values": [
+      6.666666666666666e-07,
+      1.3333333333333332e-06,
+      1.1666666666666668e-06,
+      5.5e-06,
+      4e-06
+     ]
+    },
+    "be_tickers": {
+     "n": 5,
+     "median": 0,
+     "mad": 0,
+     "min": 0,
+     "max": 0,
+     "values": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "server_alloc_mb_s": {
+     "n": 5,
+     "median": 1.1068698510288213,
+     "mad": 0.0006082968854128623,
+     "min": 1.1040407745920127,
+     "max": 1.1089000840336867,
+     "values": [
+      1.1066181683462442,
+      1.1068698510288213,
+      1.1089000840336867,
+      1.1040407745920127,
+      1.1074781479142342
+     ]
+    },
+    "client_alloc_mb_s": {
+     "n": 5,
+     "median": 3.456456540717829,
+     "mad": 0.005082517239512807,
+     "min": 3.451374023478316,
+     "max": 4.717014681893387,
+     "values": [
+      3.456456540717829,
+      3.451374023478316,
+      4.717014681893387,
+      3.4556227183099923,
+      3.759377075798827
+     ]
+    },
+    "gc_ms_per_min": {
+     "n": 5,
+     "median": 12.199439344266336,
+     "mad": 1.8012097919106793,
+     "min": 0.0,
+     "max": 15.600017688652057,
+     "values": [
+      11.599946417914172,
+      12.199439344266336,
+      15.600017688652057,
+      0.0,
+      14.000649136177016
+     ]
+    },
+    "frame_p50": {
+     "n": 5,
+     "median": 18.201,
+     "mad": 0.004999999999999005,
+     "min": 18.194,
+     "max": 18.212,
+     "values": [
+      18.212,
+      18.206,
+      18.194,
+      18.197,
+      18.201
+     ]
+    },
+    "frame_p95": {
+     "n": 5,
+     "median": 19.196,
+     "mad": 0.006000000000000227,
+     "min": 19.19,
+     "max": 19.206,
+     "values": [
+      19.19,
+      19.192,
+      19.196,
+      19.206,
+      19.204
+     ]
+    },
+    "frame_p99": {
+     "n": 5,
+     "median": 19.365,
+     "mad": 0.0070000000000014495,
+     "min": 19.316,
+     "max": 19.372,
+     "values": [
+      19.351,
+      19.316,
+      19.365,
+      19.365,
+      19.372
+     ]
+    },
+    "fps_info": {
+     "n": 5,
+     "median": 55.28745912659719,
+     "mad": 0.01406311949710215,
+     "min": 55.27339600710009,
+     "max": 55.30641119713561,
+     "values": [
+      55.30641119713561,
+      55.28745912659719,
+      55.27339600710009,
+      55.30614040569648,
+      55.27589618478269
+     ]
+    }
+   },
+   "slabee_double_1k": {
+    "mspt_mean": {
+     "n": 5,
+     "median": 0.24291216666666665,
+     "mad": 0.023548499999999972,
+     "min": 0.21936366666666668,
+     "max": 0.30221983333333335,
+     "values": [
+      0.23972728788131356,
+      0.24291216666666665,
+      0.2712825,
+      0.30221983333333335,
+      0.21936366666666668
+     ]
+    },
+    "mspt_p50": {
+     "n": 5,
+     "median": 0.201,
+     "mad": 0.011999999999999983,
+     "min": 0.18,
+     "max": 0.253,
+     "values": [
+      0.192,
+      0.201,
+      0.213,
+      0.253,
+      0.18
+     ]
+    },
+    "mspt_p95": {
+     "n": 5,
+     "median": 0.444,
+     "mad": 0.0030000000000000027,
+     "min": 0.366,
+     "max": 0.559,
+     "values": [
+      0.447,
+      0.441,
+      0.444,
+      0.559,
+      0.366
+     ]
+    },
+    "mspt_p99": {
+     "n": 5,
+     "median": 0.68,
+     "mad": 0.006000000000000005,
+     "min": 0.58,
+     "max": 0.822,
+     "values": [
+      0.686,
+      0.674,
+      0.68,
+      0.822,
+      0.58
+     ]
+    },
+    "be_tick_mean": {
+     "n": 5,
+     "median": 0.05770366666666666,
+     "mad": 0.0026044834694671226,
+     "min": 0.05509918319719954,
+     "max": 0.07061983333333333,
+     "values": [
+      0.05509918319719954,
+      0.05770366666666666,
+      0.061891666666666664,
+      0.07061983333333333,
+      0.057466500000000004
+     ]
+    },
+    "be_tickers": {
+     "n": 5,
+     "median": 1000,
+     "mad": 0,
+     "min": 1000,
+     "max": 1000,
+     "values": [
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ]
+    },
+    "server_alloc_mb_s": {
+     "n": 5,
+     "median": 1.1077772495922331,
+     "mad": 0.0018480057998564448,
+     "min": 1.102931879280005,
+     "max": 1.1119714806866952,
+     "values": [
+      1.1119714806866952,
+      1.1096252553920896,
+      1.1077772495922331,
+      1.102931879280005,
+      1.1070827780571222
+     ]
+    },
+    "client_alloc_mb_s": {
+     "n": 5,
+     "median": 3.4577103599083703,
+     "mad": 0.006979319892104208,
+     "min": 3.450731040016266,
+     "max": 4.720366915430386,
+     "values": [
+      3.4577103599083703,
+      3.450731040016266,
+      4.720366915430386,
+      3.454291418554277,
+      3.7613119063804126
+     ]
+    },
+    "gc_ms_per_min": {
+     "n": 5,
+     "median": 13.799900627283582,
+     "mad": 8.599921770124583,
+     "min": 0.0,
+     "max": 22.399822397408165,
+     "values": [
+      0.0,
+      22.399822397408165,
+      13.799900627283582,
+      18.600704935715886,
+      0.0
+     ]
+    },
+    "frame_p50": {
+     "n": 5,
+     "median": 18.202,
+     "mad": 0.0009999999999976694,
+     "min": 18.194,
+     "max": 18.21,
+     "values": [
+      18.202,
+      18.202,
+      18.194,
+      18.21,
+      18.203
+     ]
+    },
+    "frame_p95": {
+     "n": 5,
+     "median": 19.203,
+     "mad": 0.0019999999999988916,
+     "min": 19.189,
+     "max": 19.205,
+     "values": [
+      19.189,
+      19.203,
+      19.194,
+      19.203,
+      19.205
+     ]
+    },
+    "frame_p99": {
+     "n": 5,
+     "median": 19.355,
+     "mad": 0.0030000000000001137,
+     "min": 19.348,
+     "max": 19.364,
+     "values": [
+      19.348,
+      19.364,
+      19.355,
+      19.352,
+      19.358
+     ]
+    },
+    "fps_info": {
+     "n": 5,
+     "median": 55.31672686214445,
+     "mad": 0.014883402988452588,
+     "min": 55.26956178146202,
+     "max": 55.3316102651329,
+     "values": [
+      55.3316102651329,
+      55.26956178146202,
+      55.32293495435401,
+      55.27876163960154,
+      55.31672686214445
+     ]
+    }
+   },
+   "slabee_double_10k": {
+    "mspt_mean": {
+     "n": 5,
+     "median": 1.0111565,
+     "mad": 0.07730950000000014,
+     "min": 0.8846491666666667,
+     "max": 1.1759531666666667,
+     "values": [
+      1.0031448333333333,
+      0.8846491666666667,
+      1.0111565,
+      1.1759531666666667,
+      1.0884660000000002
+     ]
+    },
+    "mspt_p50": {
+     "n": 5,
+     "median": 0.855,
+     "mad": 0.08699999999999997,
+     "min": 0.729,
+     "max": 1.009,
+     "values": [
+      0.831,
+      0.729,
+      0.855,
+      1.009,
+      0.942
+     ]
+    },
+    "mspt_p95": {
+     "n": 5,
+     "median": 1.873,
+     "mad": 0.20900000000000007,
+     "min": 1.585,
+     "max": 2.123,
+     "values": [
+      1.873,
+      1.585,
+      1.664,
+      2.123,
+      1.874
+     ]
+    },
+    "mspt_p99": {
+     "n": 5,
+     "median": 2.488,
+     "mad": 0.2280000000000002,
+     "min": 2.248,
+     "max": 2.805,
+     "values": [
+      2.488,
+      2.26,
+      2.248,
+      2.805,
+      2.566
+     ]
+    },
+    "be_tick_mean": {
+     "n": 5,
+     "median": 0.7797198333333333,
+     "mad": 0.08427499999999999,
+     "min": 0.6861386666666667,
+     "max": 0.9159935,
+     "values": [
+      0.7558615,
+      0.6861386666666667,
+      0.7797198333333333,
+      0.9159935,
+      0.8639948333333333
+     ]
+    },
+    "be_tickers": {
+     "n": 5,
+     "median": 10000,
+     "mad": 0,
+     "min": 10000,
+     "max": 10000,
+     "values": [
+      10000,
+      10000,
+      10000,
+      10000,
+      10000
+     ]
+    },
+    "server_alloc_mb_s": {
+     "n": 5,
+     "median": 1.1015541391975514,
+     "mad": 0.00396804934996231,
+     "min": 1.0912657566340114,
+     "max": 1.107692897906383,
+     "values": [
+      1.107692897906383,
+      1.1036677997903206,
+      1.0912657566340114,
+      1.097586089847589,
+      1.1015541391975514
+     ]
+    },
+    "client_alloc_mb_s": {
+     "n": 5,
+     "median": 3.457350382443443,
+     "mad": 0.0031982063240501013,
+     "min": 3.454152176119393,
+     "max": 4.719555076110821,
+     "values": [
+      3.457350382443443,
+      3.454152176119393,
+      4.719555076110821,
+      3.456006953288829,
+      3.762641379040827
+     ]
+    },
+    "gc_ms_per_min": {
+     "n": 5,
+     "median": 11.600136878405795,
+     "mad": 7.40032446071238,
+     "min": 0.0,
+     "max": 19.000461339118175,
+     "values": [
+      0.0,
+      0.0,
+      11.600136878405795,
+      19.000461339118175,
+      12.599705116165469
+     ]
+    },
+    "frame_p50": {
+     "n": 5,
+     "median": 18.19,
+     "mad": 0.004000000000001336,
+     "min": 18.168,
+     "max": 18.213,
+     "values": [
+      18.19,
+      18.194,
+      18.186,
+      18.213,
+      18.168
+     ]
+    },
+    "frame_p95": {
+     "n": 5,
+     "median": 19.203,
+     "mad": 0.010000000000001563,
+     "min": 19.183,
+     "max": 19.224,
+     "values": [
+      19.213,
+      19.198,
+      19.224,
+      19.183,
+      19.203
+     ]
+    },
+    "frame_p99": {
+     "n": 5,
+     "median": 19.342,
+     "mad": 0.037000000000002586,
+     "min": 19.299,
+     "max": 19.422,
+     "values": [
+      19.379,
+      19.342,
+      19.422,
+      19.299,
+      19.329
+     ]
+    },
+    "fps_info": {
+     "n": 5,
+     "median": 55.32750536248858,
+     "mad": 0.012828965764548173,
+     "min": 55.29731915973383,
+     "max": 55.34537136211943,
+     "values": [
+      55.32750536248858,
+      55.33083621787874,
+      55.29731915973383,
+      55.31467639672403,
+      55.34537136211943
+     ]
+    }
+   },
+   "vanilla_double_10k": {
+    "mspt_mean": {
+     "n": 5,
+     "median": 0.18054199999999998,
+     "mad": 0.009342166666666624,
+     "min": 0.17119983333333336,
+     "max": 0.20817233333333335,
+     "values": [
+      0.20817233333333335,
+      0.17119983333333336,
+      0.18054199999999998,
+      0.17530700000000002,
+      0.1930595
+     ]
+    },
+    "mspt_p50": {
+     "n": 5,
+     "median": 0.156,
+     "mad": 0.007000000000000006,
+     "min": 0.137,
+     "max": 0.163,
+     "values": [
+      0.161,
+      0.137,
+      0.156,
+      0.144,
+      0.163
+     ]
+    },
+    "mspt_p95": {
+     "n": 5,
+     "median": 0.312,
+     "mad": 0.018000000000000016,
+     "min": 0.263,
+     "max": 0.375,
+     "values": [
+      0.375,
+      0.263,
+      0.294,
+      0.312,
+      0.317
+     ]
+    },
+    "mspt_p99": {
+     "n": 5,
+     "median": 0.477,
+     "mad": 0.038000000000000034,
+     "min": 0.437,
+     "max": 0.649,
+     "values": [
+      0.649,
+      0.437,
+      0.45,
+      0.515,
+      0.477
+     ]
+    },
+    "be_tick_mean": {
+     "n": 5,
+     "median": 1.6666666666666669e-06,
+     "mad": 5.000000000000001e-07,
+     "min": 1.1666666666666668e-06,
+     "max": 4e-06,
+     "values": [
+      1.1666666666666668e-06,
+      4e-06,
+      1.1666666666666668e-06,
+      1.6666666666666669e-06,
+      2.5e-06
+     ]
+    },
+    "be_tickers": {
+     "n": 5,
+     "median": 0,
+     "mad": 0,
+     "min": 0,
+     "max": 0,
+     "values": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "server_alloc_mb_s": {
+     "n": 5,
+     "median": 1.1073014444762546,
+     "mad": 0.00027990123595578176,
+     "min": 1.1070215432402988,
+     "max": 1.1121456173625912,
+     "values": [
+      1.1121456173625912,
+      1.107132989640942,
+      1.1117200787442565,
+      1.1073014444762546,
+      1.1070215432402988
+     ]
+    },
+    "client_alloc_mb_s": {
+     "n": 5,
+     "median": 3.456606448713936,
+     "mad": 0.004629027928791274,
+     "min": 3.451977420785145,
+     "max": 4.717023455131456,
+     "values": [
+      3.456606448713936,
+      3.451977420785145,
+      4.717023455131456,
+      3.45651733559772,
+      3.75978607350625
+     ]
+    },
+    "gc_ms_per_min": {
+     "n": 5,
+     "median": 0.0,
+     "mad": 0.0,
+     "min": 0.0,
+     "max": 14.800348274790105,
+     "values": [
+      0.0,
+      0.0,
+      0.0,
+      11.199621903863088,
+      14.800348274790105
+     ]
+    },
+    "frame_p50": {
+     "n": 5,
+     "median": 18.211,
+     "mad": 0.0020000000000024443,
+     "min": 18.195,
+     "max": 18.217,
+     "values": [
+      18.213,
+      18.21,
+      18.217,
+      18.195,
+      18.211
+     ]
+    },
+    "frame_p95": {
+     "n": 5,
+     "median": 19.183,
+     "mad": 0.0010000000000012221,
+     "min": 19.182,
+     "max": 19.195,
+     "values": [
+      19.195,
+      19.182,
+      19.183,
+      19.183,
+      19.184
+     ]
+    },
+    "frame_p99": {
+     "n": 5,
+     "median": 19.338,
+     "mad": 0.013999999999999346,
+     "min": 19.312,
+     "max": 19.389,
+     "values": [
+      19.389,
+      19.339,
+      19.312,
+      19.338,
+      19.324
+     ]
+    },
+    "fps_info": {
+     "n": 5,
+     "median": 55.30154660766234,
+     "mad": 0.008635946545062723,
+     "min": 55.266899923749584,
+     "max": 55.314799254347605,
+     "values": [
+      55.3101825542074,
+      55.30154660766234,
+      55.266899923749584,
+      55.314799254347605,
+      55.294634500499605
+     ]
+    }
+   },
+   "single_slab_10k": {
+    "mspt_mean": {
+     "n": 5,
+     "median": 0.18838416666666669,
+     "mad": 0.008875666666666643,
+     "min": 0.1750595,
+     "max": 0.20837483333333334,
+     "values": [
+      0.20837483333333334,
+      0.19725983333333333,
+      0.18838416666666669,
+      0.1750595,
+      0.1845281666666667
+     ]
+    },
+    "mspt_p50": {
+     "n": 5,
+     "median": 0.162,
+     "mad": 0.006000000000000005,
+     "min": 0.143,
+     "max": 0.168,
+     "values": [
+      0.167,
+      0.168,
+      0.162,
+      0.143,
+      0.147
+     ]
+    },
+    "mspt_p95": {
+     "n": 5,
+     "median": 0.313,
+     "mad": 0.035999999999999976,
+     "min": 0.276,
+     "max": 0.378,
+     "values": [
+      0.378,
+      0.327,
+      0.313,
+      0.276,
+      0.277
+     ]
+    },
+    "mspt_p99": {
+     "n": 5,
+     "median": 0.489,
+     "mad": 0.03799999999999998,
+     "min": 0.451,
+     "max": 0.626,
+     "values": [
+      0.626,
+      0.535,
+      0.489,
+      0.453,
+      0.451
+     ]
+    },
+    "be_tick_mean": {
+     "n": 5,
+     "median": 1.8333333333333333e-06,
+     "mad": 1.666666666666664e-07,
+     "min": 6.666666666666666e-07,
+     "max": 2.6666666666666664e-06,
+     "values": [
+      1.6666666666666669e-06,
+      2.6666666666666664e-06,
+      1.8333333333333333e-06,
+      1.8333333333333333e-06,
+      6.666666666666666e-07
+     ]
+    },
+    "be_tickers": {
+     "n": 5,
+     "median": 0,
+     "mad": 0,
+     "min": 0,
+     "max": 0,
+     "values": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "server_alloc_mb_s": {
+     "n": 5,
+     "median": 1.1085402280931416,
+     "mad": 0.0022502575570981787,
+     "min": 1.103950205249466,
+     "max": 1.1121185414669357,
+     "values": [
+      1.1121185414669357,
+      1.1070501754123796,
+      1.1085402280931416,
+      1.103950205249466,
+      1.1107904856502397
+     ]
+    },
+    "client_alloc_mb_s": {
+     "n": 5,
+     "median": 3.455671818362124,
+     "mad": 0.0031330988486169,
+     "min": 3.452538719513507,
+     "max": 4.721130586585172,
+     "values": [
+      3.455671818362124,
+      3.452538719513507,
+      4.721130586585172,
+      3.455586317319325,
+      3.7598533965663905
+     ]
+    },
+    "gc_ms_per_min": {
+     "n": 5,
+     "median": 11.999744405444163,
+     "mad": 8.999495477510065,
+     "min": 0.0,
+     "max": 20.999239882954228,
+     "values": [
+      17.200177883264992,
+      0.0,
+      11.999744405444163,
+      0.0,
+      20.999239882954228
+     ]
+    },
+    "frame_p50": {
+     "n": 5,
+     "median": 18.204,
+     "mad": 0.012000000000000455,
+     "min": 18.183,
+     "max": 18.216,
+     "values": [
+      18.216,
+      18.201,
+      18.183,
+      18.216,
+      18.204
+     ]
+    },
+    "frame_p95": {
+     "n": 5,
+     "median": 19.186,
+     "mad": 0.0030000000000001137,
+     "min": 19.183,
+     "max": 19.209,
+     "values": [
+      19.184,
+      19.193,
+      19.209,
+      19.183,
+      19.186
+     ]
+    },
+    "frame_p99": {
+     "n": 5,
+     "median": 19.34,
+     "mad": 0.007999999999999119,
+     "min": 19.332,
+     "max": 19.365,
+     "values": [
+      19.351,
+      19.34,
+      19.365,
+      19.332,
+      19.336
+     ]
+    },
+    "fps_info": {
+     "n": 5,
+     "median": 55.302459270406565,
+     "mad": 0.015220826252857478,
+     "min": 55.28133229504697,
+     "max": 55.32215497143244,
+     "values": [
+      55.28723844415371,
+      55.31091208468381,
+      55.32215497143244,
+      55.302459270406565,
+      55.28133229504697
+     ]
+    }
+   }
+  },
+  "render": {
+   "empty": {
+    "mspt_mean": {
+     "n": 5,
+     "median": 0.4960202777777778,
+     "mad": 0.025814166666666694,
+     "min": 0.4331008333333333,
+     "max": 0.5276763888888889,
+     "values": [
+      0.5144225,
+      0.5276763888888889,
+      0.4702061111111111,
+      0.4960202777777778,
+      0.4331008333333333
+     ]
+    },
+    "mspt_p50": {
+     "n": 5,
+     "median": 0.438,
+     "mad": 0.015000000000000013,
+     "min": 0.403,
+     "max": 0.458,
+     "values": [
+      0.438,
+      0.458,
+      0.429,
+      0.453,
+      0.403
+     ]
+    },
+    "mspt_p95": {
+     "n": 5,
+     "median": 0.685,
+     "mad": 0.039000000000000035,
+     "min": 0.593,
+     "max": 0.742,
+     "values": [
+      0.742,
+      0.702,
+      0.646,
+      0.685,
+      0.593
+     ]
+    },
+    "mspt_p99": {
+     "n": 5,
+     "median": 1.527,
+     "mad": 0.2729999999999999,
+     "min": 0.9,
+     "max": 1.986,
+     "values": [
+      1.986,
+      1.731,
+      1.254,
+      1.527,
+      0.9
+     ]
+    },
+    "be_tick_mean": {
+     "n": 5,
+     "median": 3.4166666666666666e-05,
+     "mad": 1.5277777777777777e-05,
+     "min": 1.888888888888889e-05,
+     "max": 0.00010861111111111111,
+     "values": [
+      6.694444444444445e-05,
+      0.00010861111111111111,
+      1.888888888888889e-05,
+      3.4166666666666666e-05,
+      1.888888888888889e-05
+     ]
+    },
+    "be_tickers": {
+     "n": 5,
+     "median": 0,
+     "mad": 0,
+     "min": 0,
+     "max": 0,
+     "values": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "server_alloc_mb_s": {
+     "n": 5,
+     "median": 1.2415370423841008,
+     "mad": 0.0027305494562117616,
+     "min": 1.2315799341793447,
+     "max": 1.2695074281638565,
+     "values": [
+      1.2415370423841008,
+      1.2695074281638565,
+      1.2315799341793447,
+      1.2432440862853567,
+      1.238806492927889
+     ]
+    },
+    "client_alloc_mb_s": {
+     "n": 5,
+     "median": 26.30211142530103,
+     "mad": 0.0979856203074263,
+     "min": 26.204125804993605,
+     "max": 34.117757128022305,
+     "values": [
+      26.20546488988301,
+      26.204125804993605,
+      34.07192334871798,
+      34.117757128022305,
+      26.30211142530103
+     ]
+    },
+    "gc_ms_per_min": {
+     "n": 5,
+     "median": 50.33355275015279,
+     "mad": 8.66947910312458,
+     "min": 37.33400450726606,
+     "max": 61.33335440236279,
+     "values": [
+      41.66407364702821,
+      52.33341602507325,
+      61.33335440236279,
+      50.33355275015279,
+      37.33400450726606
+     ]
+    },
+    "frame_p50": {
+     "n": 5,
+     "median": 2.064,
+     "mad": 0.0009999999999998899,
+     "min": 2.062,
+     "max": 2.069,
+     "values": [
+      2.064,
+      2.065,
+      2.069,
+      2.062,
+      2.064
+     ]
+    },
+    "frame_p95": {
+     "n": 5,
+     "median": 4.834,
+     "mad": 0.06099999999999994,
+     "min": 4.744,
+     "max": 5.018,
+     "values": [
+      4.834,
+      4.744,
+      4.773,
+      4.846,
+      5.018
+     ]
+    },
+    "frame_p99": {
+     "n": 5,
+     "median": 5.638,
+     "mad": 0.13600000000000012,
+     "min": 5.307,
+     "max": 5.774,
+     "values": [
+      5.685,
+      5.307,
+      5.342,
+      5.638,
+      5.774
+     ]
+    },
+    "fps_info": {
+     "n": 5,
+     "median": 455.8896092375277,
+     "mad": 0.4894527999839511,
+     "min": 455.4001564375437,
+     "max": 458.3193505701519,
+     "values": [
+      455.57164688606525,
+      455.8896092375277,
+      455.4001564375437,
+      456.613101604311,
+      458.3193505701519
+     ]
+    }
+   },
+   "slabee_double_1k": {
+    "mspt_mean": {
+     "n": 5,
+     "median": 0.6717277777777777,
+     "mad": 0.012490833333333229,
+     "min": 0.6592369444444445,
+     "max": 0.7048472222222222,
+     "values": [
+      0.6717277777777777,
+      0.7012602777777778,
+      0.6693386111111111,
+      0.7048472222222222,
+      0.6592369444444445
+     ]
+    },
+    "mspt_p50": {
+     "n": 5,
+     "median": 0.619,
+     "mad": 0.014000000000000012,
+     "min": 0.605,
+     "max": 0.655,
+     "values": [
+      0.619,
+      0.655,
+      0.613,
+      0.652,
+      0.605
+     ]
+    },
+    "mspt_p95": {
+     "n": 5,
+     "median": 0.929,
+     "mad": 0.009999999999999898,
+     "min": 0.919,
+     "max": 0.965,
+     "values": [
+      0.927,
+      0.965,
+      0.919,
+      0.939,
+      0.929
+     ]
+    },
+    "mspt_p99": {
+     "n": 5,
+     "median": 1.708,
+     "mad": 0.22599999999999998,
+     "min": 1.48,
+     "max": 1.99,
+     "values": [
+      1.831,
+      1.708,
+      1.48,
+      1.99,
+      1.482
+     ]
+    },
+    "be_tick_mean": {
+     "n": 5,
+     "median": 0.2107313888888889,
+     "mad": 0.005044444444444435,
+     "min": 0.18935166666666667,
+     "max": 0.21577583333333333,
+     "values": [
+      0.21577583333333333,
+      0.21093694444444444,
+      0.1954636111111111,
+      0.2107313888888889,
+      0.18935166666666667
+     ]
+    },
+    "be_tickers": {
+     "n": 5,
+     "median": 1000,
+     "mad": 0,
+     "min": 1000,
+     "max": 1000,
+     "values": [
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ]
+    },
+    "server_alloc_mb_s": {
+     "n": 5,
+     "median": 1.1322705585127935,
+     "mad": 0.0018084620934191165,
+     "min": 1.1277663462202874,
+     "max": 1.1594006702783075,
+     "values": [
+      1.131454114850897,
+      1.1594006702783075,
+      1.1277663462202874,
+      1.1340790206062126,
+      1.1322705585127935
+     ]
+    },
+    "client_alloc_mb_s": {
+     "n": 5,
+     "median": 25.80518297725594,
+     "mad": 0.32088437461239394,
+     "min": 25.484298602643545,
+     "max": 33.160225359720016,
+     "values": [
+      25.484298602643545,
+      25.80518297725594,
+      33.109132450996626,
+      33.160225359720016,
+      25.55433957968352
+     ]
+    },
+    "gc_ms_per_min": {
+     "n": 5,
+     "median": 41.33350460904306,
+     "mad": 4.333349508298454,
+     "min": 30.999382165091568,
+     "max": 58.667223380808785,
+     "values": [
+      42.33322122861354,
+      30.999382165091568,
+      58.667223380808785,
+      37.00015510074461,
+      41.33350460904306
+     ]
+    },
+    "frame_p50": {
+     "n": 5,
+     "median": 2.094,
+     "mad": 0.0019999999999997797,
+     "min": 2.091,
+     "max": 2.103,
+     "values": [
+      2.094,
+      2.095,
+      2.103,
+      2.092,
+      2.091
+     ]
+    },
+    "frame_p95": {
+     "n": 5,
+     "median": 5.341,
+     "mad": 0.11799999999999944,
+     "min": 5.069,
+     "max": 5.459,
+     "values": [
+      5.069,
+      5.341,
+      5.459,
+      5.218,
+      5.348
+     ]
+    },
+    "frame_p99": {
+     "n": 5,
+     "median": 6.351,
+     "mad": 0.09600000000000009,
+     "min": 5.86,
+     "max": 6.447,
+     "values": [
+      6.366,
+      5.86,
+      5.936,
+      6.351,
+      6.447
+     ]
+    },
+    "fps_info": {
+     "n": 5,
+     "median": 444.1907508896298,
+     "mad": 1.2698811893475295,
+     "min": 442.92086970028225,
+     "max": 449.4965968386602,
+     "values": [
+      443.6543806922074,
+      449.4965968386602,
+      442.92086970028225,
+      444.1907508896298,
+      445.8518474985931
+     ]
+    }
+   },
+   "slabee_double_10k": {
+    "mspt_mean": {
+     "n": 5,
+     "median": 2.7504780555555555,
+     "mad": 0.08386305555555529,
+     "min": 2.4279475,
+     "max": 2.930496111111111,
+     "values": [
+      2.930496111111111,
+      2.8107544444444446,
+      2.4279475,
+      2.7504780555555555,
+      2.666615
+     ]
+    },
+    "mspt_p50": {
+     "n": 5,
+     "median": 2.635,
+     "mad": 0.13100000000000023,
+     "min": 2.3,
+     "max": 2.766,
+     "values": [
+      2.766,
+      2.682,
+      2.3,
+      2.635,
+      2.49
+     ]
+    },
+    "mspt_p95": {
+     "n": 5,
+     "median": 3.355,
+     "mad": 0.17200000000000015,
+     "min": 2.982,
+     "max": 3.761,
+     "values": [
+      3.761,
+      3.347,
+      2.982,
+      3.355,
+      3.527
+     ]
+    },
+    "mspt_p99": {
+     "n": 5,
+     "median": 4.708,
+     "mad": 0.2679999999999998,
+     "min": 4.44,
+     "max": 5.842,
+     "values": [
+      5.842,
+      4.98,
+      4.708,
+      4.44,
+      4.6
+     ]
+    },
+    "be_tick_mean": {
+     "n": 5,
+     "median": 2.2427683333333333,
+     "mad": 0.06991472222222228,
+     "min": 1.8885355555555554,
+     "max": 2.404382222222222,
+     "values": [
+      2.404382222222222,
+      2.2771494444444444,
+      1.8885355555555554,
+      2.2427683333333333,
+      2.172853611111111
+     ]
+    },
+    "be_tickers": {
+     "n": 5,
+     "median": 10000,
+     "mad": 0,
+     "min": 10000,
+     "max": 10000,
+     "values": [
+      10000,
+      10000,
+      10000,
+      10000,
+      10000
+     ]
+    },
+    "server_alloc_mb_s": {
+     "n": 5,
+     "median": 1.2223564157714042,
+     "mad": 0.005698653308772839,
+     "min": 1.2142316352394418,
+     "max": 1.2581945085765351,
+     "values": [
+      1.2183933277475592,
+      1.2581945085765351,
+      1.2142316352394418,
+      1.228055069080177,
+      1.2223564157714042
+     ]
+    },
+    "client_alloc_mb_s": {
+     "n": 5,
+     "median": 24.950899885088827,
+     "mad": 0.5612328702400227,
+     "min": 24.389667014848804,
+     "max": 32.2646374570884,
+     "values": [
+      24.389667014848804,
+      24.950899885088827,
+      32.2646374570884,
+      32.15677564512578,
+      24.780484461100734
+     ]
+    },
+    "gc_ms_per_min": {
+     "n": 5,
+     "median": 42.333464714065144,
+     "mad": 6.999746161539441,
+     "min": 35.00058264614361,
+     "max": 57.99997282604607,
+     "values": [
+      35.3337185525257,
+      45.66668996505077,
+      35.00058264614361,
+      57.99997282604607,
+      42.333464714065144
+     ]
+    },
+    "frame_p50": {
+     "n": 5,
+     "median": 2.163,
+     "mad": 0.001000000000000334,
+     "min": 2.159,
+     "max": 2.176,
+     "values": [
+      2.176,
+      2.163,
+      2.159,
+      2.164,
+      2.162
+     ]
+    },
+    "frame_p95": {
+     "n": 5,
+     "median": 5.563,
+     "mad": 0.24400000000000066,
+     "min": 5.152,
+     "max": 5.807,
+     "values": [
+      5.152,
+      5.563,
+      5.602,
+      5.233,
+      5.807
+     ]
+    },
+    "frame_p99": {
+     "n": 5,
+     "median": 6.518,
+     "mad": 0.11300000000000043,
+     "min": 6.059,
+     "max": 6.631,
+     "values": [
+      6.518,
+      6.059,
+      6.109,
+      6.521,
+      6.631
+     ]
+    },
+    "fps_info": {
+     "n": 5,
+     "median": 430.69022552404016,
+     "mad": 1.201537857759547,
+     "min": 422.8101651635171,
+     "max": 433.00577646788594,
+     "values": [
+      422.8101651635171,
+      433.00577646788594,
+      430.86272802206696,
+      429.4886876662806,
+      430.69022552404016
+     ]
+    }
+   },
+   "vanilla_double_10k": {
+    "mspt_mean": {
+     "n": 5,
+     "median": 0.5205388888888889,
+     "mad": 0.03589333333333333,
+     "min": 0.476195,
+     "max": 0.5564322222222222,
+     "values": [
+      0.476195,
+      0.5564322222222222,
+      0.5205388888888889,
+      0.5399072222222222,
+      0.4766491666666666
+     ]
+    },
+    "mspt_p50": {
+     "n": 5,
+     "median": 0.469,
+     "mad": 0.018000000000000016,
+     "min": 0.423,
+     "max": 0.487,
+     "values": [
+      0.423,
+      0.475,
+      0.469,
+      0.487,
+      0.43
+     ]
+    },
+    "mspt_p95": {
+     "n": 5,
+     "median": 0.707,
+     "mad": 0.020000000000000018,
+     "min": 0.616,
+     "max": 0.727,
+     "values": [
+      0.707,
+      0.684,
+      0.721,
+      0.727,
+      0.616
+     ]
+    },
+    "mspt_p99": {
+     "n": 5,
+     "median": 1.438,
+     "mad": 0.02200000000000002,
+     "min": 1.297,
+     "max": 1.479,
+     "values": [
+      1.416,
+      1.479,
+      1.297,
+      1.445,
+      1.438
+     ]
+    },
+    "be_tick_mean": {
+     "n": 5,
+     "median": 5.6666666666666664e-05,
+     "mad": 6.6666666666666616e-06,
+     "min": 3.0555555555555554e-05,
+     "max": 6.500000000000001e-05,
+     "values": [
+      5.6666666666666664e-05,
+      6.500000000000001e-05,
+      3.0555555555555554e-05,
+      5.6666666666666664e-05,
+      5e-05
+     ]
+    },
+    "be_tickers": {
+     "n": 5,
+     "median": 0,
+     "mad": 0,
+     "min": 0,
+     "max": 0,
+     "values": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "server_alloc_mb_s": {
+     "n": 5,
+     "median": 1.2386879106406854,
+     "mad": 0.006960294042955395,
+     "min": 1.23172761659773,
+     "max": 1.2691820217539795,
+     "values": [
+      1.23172761659773,
+      1.2691820217539795,
+      1.2386879106406854,
+      1.2469860284895065,
+      1.235702315800758
+     ]
+    },
+    "client_alloc_mb_s": {
+     "n": 5,
+     "median": 25.353599285589983,
+     "mad": 0.2619298401549308,
+     "min": 25.091669445435052,
+     "max": 32.847787772002484,
+     "values": [
+      25.091669445435052,
+      25.353599285589983,
+      32.847787772002484,
+      32.492367674314664,
+      25.25834505616507
+     ]
+    },
+    "gc_ms_per_min": {
+     "n": 5,
+     "median": 51.000337452232806,
+     "mad": 10.99937485187997,
+     "min": 34.333040803046174,
+     "max": 79.99962968704749,
+     "values": [
+      51.000337452232806,
+      61.99971230411278,
+      79.99962968704749,
+      48.66538250888571,
+      34.333040803046174
+     ]
+    },
+    "frame_p50": {
+     "n": 5,
+     "median": 2.116,
+     "mad": 0.0019999999999997797,
+     "min": 2.109,
+     "max": 2.118,
+     "values": [
+      2.116,
+      2.112,
+      2.116,
+      2.118,
+      2.109
+     ]
+    },
+    "frame_p95": {
+     "n": 5,
+     "median": 5.392,
+     "mad": 0.040000000000000036,
+     "min": 4.741,
+     "max": 5.505,
+     "values": [
+      4.741,
+      5.392,
+      5.427,
+      5.505,
+      5.352
+     ]
+    },
+    "frame_p99": {
+     "n": 5,
+     "median": 6.236,
+     "mad": 0.2919999999999998,
+     "min": 5.894,
+     "max": 6.561,
+     "values": [
+      6.236,
+      5.944,
+      5.894,
+      6.311,
+      6.561
+     ]
+    },
+    "fps_info": {
+     "n": 5,
+     "median": 438.6201918785954,
+     "mad": 1.9388749160683005,
+     "min": 434.23298612152314,
+     "max": 440.5590667946637,
+     "values": [
+      435.7473276392623,
+      440.5590667946637,
+      438.6201918785954,
+      434.23298612152314,
+      439.6240320173872
+     ]
+    }
+   },
+   "single_slab_10k": {
+    "mspt_mean": {
+     "n": 5,
+     "median": 0.5143047222222222,
+     "mad": 0.020944722222222212,
+     "min": 0.49336,
+     "max": 0.5631480555555556,
+     "values": [
+      0.5631480555555556,
+      0.5143047222222222,
+      0.5375552777777778,
+      0.49336,
+      0.4965361111111111
+     ]
+    },
+    "mspt_p50": {
+     "n": 5,
+     "median": 0.446,
+     "mad": 0.01200000000000001,
+     "min": 0.434,
+     "max": 0.476,
+     "values": [
+      0.434,
+      0.476,
+      0.47,
+      0.436,
+      0.446
+     ]
+    },
+    "mspt_p95": {
+     "n": 5,
+     "median": 0.703,
+     "mad": 0.06499999999999995,
+     "min": 0.628,
+     "max": 1.047,
+     "values": [
+      1.047,
+      0.703,
+      0.724,
+      0.628,
+      0.638
+     ]
+    },
+    "mspt_p99": {
+     "n": 5,
+     "median": 1.398,
+     "mad": 0.125,
+     "min": 1.273,
+     "max": 2.067,
+     "values": [
+      2.067,
+      1.34,
+      1.652,
+      1.273,
+      1.398
+     ]
+    },
+    "be_tick_mean": {
+     "n": 5,
+     "median": 3.444444444444445e-05,
+     "mad": 1.6111111111111104e-05,
+     "min": 1.7777777777777777e-05,
+     "max": 8.805555555555555e-05,
+     "values": [
+      8.805555555555555e-05,
+      5.055555555555555e-05,
+      2.75e-05,
+      3.444444444444445e-05,
+      1.7777777777777777e-05
+     ]
+    },
+    "be_tickers": {
+     "n": 5,
+     "median": 0,
+     "mad": 0,
+     "min": 0,
+     "max": 0,
+     "values": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "server_alloc_mb_s": {
+     "n": 5,
+     "median": 1.243279200138524,
+     "mad": 0.01320604836718764,
+     "min": 1.225314952438095,
+     "max": 1.2668833070621475,
+     "values": [
+      1.225314952438095,
+      1.2668833070621475,
+      1.2300731517713364,
+      1.243279200138524,
+      1.2442871921507594
+     ]
+    },
+    "client_alloc_mb_s": {
+     "n": 5,
+     "median": 25.00221255081819,
+     "mad": 0.7818573451446156,
+     "min": 24.220355205673574,
+     "max": 32.28914269612116,
+     "values": [
+      24.220355205673574,
+      24.816494194756203,
+      31.75480673101063,
+      32.28914269612116,
+      25.00221255081819
+     ]
+    },
+    "gc_ms_per_min": {
+     "n": 5,
+     "median": 48.99982364609583,
+     "mad": 11.331978751841575,
+     "min": 32.666877655314586,
+     "max": 60.66687252689113,
+     "values": [
+      55.33350078111413,
+      48.99982364609583,
+      60.66687252689113,
+      37.66784489425425,
+      32.666877655314586
+     ]
+    },
+    "frame_p50": {
+     "n": 5,
+     "median": 2.155,
+     "mad": 0.010999999999999677,
+     "min": 2.144,
+     "max": 2.169,
+     "values": [
+      2.169,
+      2.155,
+      2.169,
+      2.144,
+      2.147
+     ]
+    },
+    "frame_p95": {
+     "n": 5,
+     "median": 5.499,
+     "mad": 0.09299999999999997,
+     "min": 4.886,
+     "max": 5.592,
+     "values": [
+      4.899,
+      5.499,
+      5.592,
+      5.588,
+      4.886
+     ]
+    },
+    "frame_p99": {
+     "n": 5,
+     "median": 6.49,
+     "mad": 0.17600000000000016,
+     "min": 6.048,
+     "max": 7.225,
+     "values": [
+      7.225,
+      6.048,
+      6.314,
+      6.49,
+      6.544
+     ]
+    },
+    "fps_info": {
+     "n": 5,
+     "median": 430.92622684316495,
+     "mad": 3.887692641673709,
+     "min": 420.0457155681202,
+     "max": 434.81391948483866,
+     "values": [
+      420.0457155681202,
+      430.92622684316495,
+      423.62365969967976,
+      431.51905321262865,
+      434.81391948483866
+     ]
+    }
+   }
+  },
+  "save": {
+   "empty": {
+    "save_ms": {
+     "n": 5,
+     "median": 16.062292,
+     "mad": 4.617374999999999,
+     "min": 11.444917,
+     "max": 38.448916,
+     "values": [
+      38.448916,
+      12.815542,
+      16.062292,
+      11.444917,
+      29.924834
+     ]
+    },
+    "join_ms": {
+     "n": 5,
+     "median": 1253.085792,
+     "mad": 74.08462500000019,
+     "min": 1167.842625,
+     "max": 1399.797792,
+     "values": [
+      1399.797792,
+      1253.085792,
+      1167.842625,
+      1291.797208,
+      1179.001167
+     ]
+    },
+    "ready_ms": {
+     "n": 5,
+     "median": 1793.4765,
+     "mad": 56.97662500000001,
+     "min": 1664.644375,
+     "max": 1942.378958,
+     "values": [
+      1942.378958,
+      1793.4765,
+      1664.644375,
+      1793.746667,
+      1736.499875
+     ]
+    },
+    "region_bytes": {
+     "n": 5,
+     "median": 9420719,
+     "mad": 4220,
+     "min": 9416493,
+     "max": 9433600,
+     "values": [
+      9420720,
+      9416493,
+      9433600,
+      9416499,
+      9420719
+     ]
+    },
+    "state_mismatches": {
+     "n": 5,
+     "median": 0,
+     "mad": 0,
+     "min": 0,
+     "max": 0,
+     "values": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   },
+   "slabee_double_10k": {
+    "save_ms": {
+     "n": 5,
+     "median": 12.517625,
+     "mad": 1.220084,
+     "min": 11.297541,
+     "max": 47.277167,
+     "values": [
+      11.297541,
+      47.277167,
+      12.368292,
+      15.372334,
+      12.517625
+     ]
+    },
+    "join_ms": {
+     "n": 5,
+     "median": 1295.168125,
+     "mad": 62.65087500000004,
+     "min": 1166.216917,
+     "max": 1366.182292,
+     "values": [
+      1357.819,
+      1269.634,
+      1295.168125,
+      1166.216917,
+      1366.182292
+     ]
+    },
+    "ready_ms": {
+     "n": 5,
+     "median": 1945.368584,
+     "mad": 34.18041599999992,
+     "min": 1763.663709,
+     "max": 1986.9495,
+     "values": [
+      1986.9495,
+      1927.286917,
+      1979.549,
+      1763.663709,
+      1945.368584
+     ]
+    },
+    "region_bytes": {
+     "n": 5,
+     "median": 10711042,
+     "mad": 382809,
+     "min": 10174830,
+     "max": 11093851,
+     "values": [
+      11093851,
+      10174830,
+      10711042,
+      10182659,
+      10936322
+     ]
+    },
+    "state_mismatches": {
+     "n": 5,
+     "median": 0,
+     "mad": 0,
+     "min": 0,
+     "max": 0,
+     "values": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   },
+   "vanilla_double_10k": {
+    "save_ms": {
+     "n": 5,
+     "median": 24.6495,
+     "mad": 4.313124999999999,
+     "min": 18.663791,
+     "max": 35.335625,
+     "values": [
+      21.241167,
+      28.962625,
+      35.335625,
+      18.663791,
+      24.6495
+     ]
+    },
+    "join_ms": {
+     "n": 5,
+     "median": 1208.645625,
+     "mad": 17.14650000000006,
+     "min": 1191.499125,
+     "max": 1768.882291,
+     "values": [
+      1768.882291,
+      1242.346833,
+      1191.499125,
+      1205.639167,
+      1208.645625
+     ]
+    },
+    "ready_ms": {
+     "n": 5,
+     "median": 1732.361708,
+     "mad": 35.503623999999945,
+     "min": 1696.858084,
+     "max": 2265.432166,
+     "values": [
+      2265.432166,
+      1732.361708,
+      1696.858084,
+      1800.356417,
+      1707.89275
+     ]
+    },
+    "region_bytes": {
+     "n": 5,
+     "median": 10592050,
+     "mad": 147464,
+     "min": 10359028,
+     "max": 10764294,
+     "values": [
+      10739514,
+      10592050,
+      10359028,
+      10497848,
+      10764294
+     ]
+    },
+    "state_mismatches": {
+     "n": 5,
+     "median": 0,
+     "mad": 0,
+     "min": 0,
+     "max": 0,
+     "values": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   },
+   "single_slab_10k": {
+    "save_ms": {
+     "n": 5,
+     "median": 23.494041,
+     "mad": 0.6222910000000006,
+     "min": 22.87175,
+     "max": 40.448625,
+     "values": [
+      22.87175,
+      26.950959,
+      23.171875,
+      40.448625,
+      23.494041
+     ]
+    },
+    "join_ms": {
+     "n": 5,
+     "median": 1221.823208,
+     "mad": 61.065417000000025,
+     "min": 1160.757791,
+     "max": 1319.793666,
+     "values": [
+      1160.757791,
+      1191.642,
+      1296.7595,
+      1319.793666,
+      1221.823208
+     ]
+    },
+    "ready_ms": {
+     "n": 5,
+     "median": 1773.630917,
+     "mad": 22.145833999999923,
+     "min": 1705.367791,
+     "max": 1914.770125,
+     "values": [
+      1705.367791,
+      1751.485083,
+      1773.630917,
+      1914.770125,
+      1778.918458
+     ]
+    },
+    "region_bytes": {
+     "n": 5,
+     "median": 10673970,
+     "mad": 171454,
+     "min": 10502516,
+     "max": 11018245,
+     "values": [
+      11018245,
+      10629125,
+      10673970,
+      10502516,
+      10907451
+     ]
+    },
+    "state_mismatches": {
+     "n": 5,
+     "median": 0,
+     "mad": 0,
+     "min": 0,
+     "max": 0,
+     "values": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   }
+  }
+ }
+}
