@@ -70,13 +70,14 @@ Five trials per scenario, with scenarios interleaved (`idle`, `render`, `save`,
 `idle`, …) so that drift over the night does not land on one scenario. A full run
 takes about 6 hours.
 
-**Deviation from the beta4.md starting values, to be confirmed by the pilot:** the
+**Deviation from the beta4.md starting values, confirmed by the pilot:** the
 starting values are a 10-minute warm-up and a 15-minute measurement per full
 scenario. Version 1 keeps the 10-minute warm-up and splits the measurement into
 per-fixture windows (25 minutes of measurement for `idle`, 15 minutes for
 `render`), because five fixtures × 15 minutes × 5 trials would not fit in one
 night. The pilot report records each window's MAD so that a later version can
-lengthen the windows if the variation is too large.
+lengthen the windows if the variation is too large. The pilot found the windows
+long enough (see [Pilot result](#pilot-result)).
 
 ## Running
 
@@ -122,6 +123,33 @@ The pilot writes `docs/perf/b4-thresholds-v1.json` with
 Changing a threshold or accepting a feature cost is recorded beside its evidence
 in a new version. It is never redefined at release time.
 
+## Pilot result
+
+Run `pilot-v1-2026-11-30` (commit `45d9a4f9`, 5 trials per scenario, 0 failures,
+00:30–06:14 local time). Summary, per-trial values, and environment:
+[runs/pilot-v1-2026-11-30](runs/pilot-v1-2026-11-30/report.md). Thresholds:
+[b4-thresholds-v1.json](b4-thresholds-v1.json).
+
+- **Windows are long enough.** For every judged time metric, `3 × MAD` is at or
+  below the fixed floor or close to it. The largest is idle `slabee_double_10k` MSPT
+  p95 (MAD 0.21 ms, so `3 × MAD` = 0.63 ms against the 0.5 ms floor). Render frame
+  time MADs are at most 0.29 ms. Version 1 keeps the 5- and 3-minute windows.
+- **Idle cost of Slabee Doubles.** 10,000 Slabee Doubles raise mean MSPT from
+  0.20 ms (empty) to 1.01 ms; 0.78 ms of that is block-entity ticking of 10,000
+  tickers (the always-ticking Block Entity, #38). The vanilla and Single Slab
+  controls are equal to `empty` (0.18 and 0.19 ms). 1,000 Doubles cost 0.04 ms.
+- **Rendering.** Frame time p50 is 2.16 ms for 10,000 Slabee Doubles, 2.12 ms for
+  vanilla doubles, and 2.16 ms for single slabs; p99 is 6.5, 6.2, and 6.5 ms. In
+  the `render` scenario MSPT is higher (2.75 ms for Slabee Doubles) because the
+  uncapped client competes for the CPU; it is informational only.
+- **Save and reload.** 0 state mismatches in every trial. Region size is 10.71 MB
+  for Slabee Doubles versus 10.59 MB vanilla. Reopening until the fixture is ready
+  takes 1.95 s versus 1.73 s vanilla. Forced-save times are small (12–25 ms) and
+  noisy, so their threshold comes from `3 × MAD` or the 2 ms floor.
+- **No server p99 above 50 ms** (the highest is 4.7 ms).
+- GC time per minute varies widely between trials (MAD up to 9 ms/min) and stays
+  informational. JFR CPU and GC tables cover whole trials including warm-up.
+
 ## Raw data
 
 Raw per-trial results and JFR recordings (hundreds of MB per full run) stay
@@ -133,4 +161,5 @@ so that `gradlew clean` cannot delete them. The run's `report.md`, `summary.json
 ## History
 
 - v1 (2026-11-30): Stage 1 pilot. Idle, render, and save/reload scenarios on
-  `main` before feature code.
+  `main` before feature code. Pilot `pilot-v1-2026-11-30` confirmed the
+  per-fixture windows and produced `b4-thresholds-v1.json`.
