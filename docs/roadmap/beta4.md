@@ -463,6 +463,11 @@ gate, not an unanswered design decision. The spike is not the Stage 6 implementa
   Slab controls cost nothing measurable. Rendering is within 0.1 ms of vanilla at
   p50, and save/reload has no state mismatches. Stage 1 is complete; Stage 2
   (development version) is next.
+- 2026-11-30: Stage 2. The owner chose `mod_version=1.0.0-beta.4` with a
+  `dev_build=true` flag in `gradle.properties` that only appends `-dev` to the jar
+  file names (`Slabee-1.0.0-beta.4+1.21.1-dev.jar`); the version inside
+  `fabric.mod.json` stays `1.0.0-beta.4`. Set `dev_build=false` only for the
+  release build. No dependency or Minecraft version changed. Stage 3 is next.
 - Dev-environment note: Sodium cannot load in the yarn dev runtime (`getColorIndex`
   name clash in `BakedQuad`). Check it in a production-mapped client instead
   (Loom 1.10+ `ClientProductionRunTask`).
