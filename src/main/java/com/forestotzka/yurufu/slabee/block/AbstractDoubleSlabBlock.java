@@ -1,5 +1,8 @@
 package com.forestotzka.yurufu.slabee.block;
 
+import com.forestotzka.yurufu.slabee.component.BreakTargeting;
+import com.forestotzka.yurufu.slabee.component.ComponentLocation;
+import com.forestotzka.yurufu.slabee.component.ComponentLookup;
 import com.forestotzka.yurufu.slabee.block.enums.DoubleSlabVariant;
 import com.forestotzka.yurufu.slabee.state.property.ModProperties;
 import com.mojang.serialization.MapCodec;
@@ -78,7 +81,7 @@ public abstract class AbstractDoubleSlabBlock extends BlockWithEntity implements
         BlockState negativeState = entity.getNegativeSlabState();
 
         if (player.isSneaking()) {
-            if (isLookingPositiveHalf(state)) {
+            if (isLookingPositiveHalf(player, view, pos, state)) {
                 return DoubleSlabUtils.getMiningSpeed(positiveState, positiveState, player, view, pos);
             } else {
                 return DoubleSlabUtils.getMiningSpeed(negativeState, negativeState, player, view, pos);
@@ -98,7 +101,14 @@ public abstract class AbstractDoubleSlabBlock extends BlockWithEntity implements
         return state;
     }
 
-    protected abstract boolean isLookingPositiveHalf(BlockState state);
+    /**
+     * スニーク中に壊すハーフが POSITIVE 側（上・東・南）か。サーバーとクライアントで同じ計算をする（{@link BreakTargeting}）。
+     */
+    private static boolean isLookingPositiveHalf(PlayerEntity player, BlockView view, BlockPos pos, BlockState state) {
+        return ComponentLookup.resolve(view, pos, state)
+                .map(container -> BreakTargeting.select(player, container).location() == ComponentLocation.POSITIVE)
+                .orElse(false);
+    }
 
     @Override
     protected BlockRenderType getRenderType(BlockState state) {
