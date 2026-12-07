@@ -1,5 +1,6 @@
 package com.forestotzka.yurufu.slabee.component;
 
+import net.minecraft.block.BlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
@@ -50,6 +51,18 @@ public record MutationCause(Kind kind, @Nullable Entity entity, ItemStack tool) 
     public MutationCause {
         Objects.requireNonNull(kind, "kind");
         tool = tool == null ? ItemStack.EMPTY : tool;
+    }
+
+    /**
+     * {@code state} のハーフで、通常の破壊のドロップを出すか。
+     * プレイヤーの破壊では、{@link #tool} が適正な道具のハーフだけ（バニラの {@code PlayerEntity.canHarvest} と同じ規則。
+     * 素手の石は出ない）。手に持っている物ではなく {@link #tool} で決めるのは、壊れる直前の道具で判定するため。
+     */
+    public boolean dropsLootFor(BlockState state) {
+        if (!kind.dropsLoot()) {
+            return false;
+        }
+        return !(entity instanceof PlayerEntity) || !state.isToolRequired() || tool.isSuitableFor(state);
     }
 
     public static MutationCause survivalBreak(PlayerEntity player, ItemStack tool) {

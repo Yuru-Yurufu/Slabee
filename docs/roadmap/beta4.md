@@ -524,6 +524,34 @@ gate, not an unanswered design decision. The spike is not the Stage 6 implementa
     everyone. This has not been reproduced on a real server yet. 4b selects the half
     from a server-side raycast. `ShovelItemMixin` has the same problem and moves to
     Stage 7.
+- 2026-12-01: Stage 4, second PR (4b). The player break path now goes through
+  the primitive: `BreakBlockHandler` calls `component.PlayerBreaks`, and the old
+  hand-written drop, effect, and singleization code is gone. Stage 4 is complete;
+  Stage 5 is next. Adopted rules, fixed by `HalfBreakGameTests` (rewritten) and
+  `PlayerBreakGameTests` (72 tests pass):
+  - The broken half is chosen from the player's eye position and look direction
+    (`component.BreakTargeting`): the look ray against the full cell, then
+    `selectByHit`; if the ray misses, the half nearer the eye. Server, client
+    prediction, and sneak mining speed all use it, so they agree. The server no
+    longer reads `LookingPositionTracker` for breaking, which fixes the dedicated
+    server and LAN bug found in 4a. The tracker stays only for the client outline
+    (`WorldRendererMixin`) and `ShovelItemMixin` (Stage 7).
+  - The client prediction shows `ComponentMutations.stateAfterRemoval`, the same
+    state the server writes.
+  - Survival: drops and `Stats.MINED` count only components the tool can harvest
+    (`MutationCause.dropsLootFor`, vanilla's `canHarvest` rule, judged with the
+    tool before durability loss). Approved policy change: breaking stone halves by
+    hand no longer drops them, matching vanilla.
+  - Tool durability (`postMine` with the hardest removed state) and exhaustion
+    (0.005) apply once per break action, as for one vanilla block. Previously
+    both were skipped.
+  - Piglins get angry when a removed half is guarded by piglins, also in creative.
+    Previously skipped. Not covered by a GameTest.
+  - A same-material full break plays one combined world event 2001 (vanilla
+    double slab state), so the sound does not stack. Mixed materials play one per
+    half. `BLOCK_DESTROY` is still emitted once per half.
+  - Test note: `TestContext.createMockCreativeServerPlayerInWorld` players always
+    report `isCreative()`; `PlayerBreakGameTests` connects its own survival player.
 - Dev-environment note: Sodium cannot load in the yarn dev runtime (`getColorIndex`
   name clash in `BakedQuad`). Check it in a production-mapped client instead
   (Loom 1.10+ `ClientProductionRunTask`).
