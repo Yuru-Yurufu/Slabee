@@ -624,9 +624,12 @@ not change gameplay behavior. The B2 Decision is answered; its readiness is
 
 The Decision Record must fix these rules:
 
-- deserialize only blocks validated as members of Slabee's known `BlockTriple`
-  mapping and the expected horizontal/vertical shape family;
-- persist only properties classified as component-owned for that mapped block;
+- resolve IDs in the block registry and accept every block of the saved shape
+  family, including other mods' slabs outside `BlockTriple`. A horizontal slot
+  accepts a `SlabBlock` excluding `VerticalSlabBlock`, and a vertical slot
+  accepts a `VerticalSlabBlock`. Unsupported means the block cannot represent
+  that slot's shape;
+- persist only properties classified as component-owned for that block;
 - never treat serialized slot-derived `TYPE` or `FACING` as authoritative;
 - never treat environment-derived values such as `SNOWY` or leaf `DISTANCE` as
   authoritative;
@@ -646,7 +649,7 @@ for Stage 6's complete persistence, synchronization, migration, and reload work.
 The state-persistence PR must use an additive, versioned schema. Its reader must:
 
 1. recognize the current unversioned layout;
-2. map legacy IDs through the existing Slab/VerticalSlab registry mapping;
+2. resolve legacy IDs in the block registry using the same slab-class check;
 3. preserve slot identity and the X/Z axis;
 4. synthesize missing or invalid component-owned properties from that block's
    default state;

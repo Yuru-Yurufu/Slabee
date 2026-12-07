@@ -1,5 +1,6 @@
 package com.forestotzka.yurufu.slabee.block;
 
+import com.forestotzka.yurufu.slabee.SlabeeUtils;
 import com.forestotzka.yurufu.slabee.component.BreakTargeting;
 import com.forestotzka.yurufu.slabee.component.ComponentLocation;
 import com.forestotzka.yurufu.slabee.component.ComponentLookup;
@@ -11,8 +12,6 @@ import com.forestotzka.yurufu.slabee.state.property.ModProperties;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.block.*;
 import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.block.entity.BlockEntityTicker;
-import net.minecraft.block.entity.BlockEntityType;
 import net.minecraft.entity.mob.PiglinBrain;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.registry.tag.BlockTags;
@@ -21,6 +20,7 @@ import net.minecraft.state.StateManager;
 import net.minecraft.state.property.EnumProperty;
 import net.minecraft.state.property.IntProperty;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.ChunkPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.random.Random;
 import net.minecraft.util.shape.VoxelShape;
@@ -67,13 +67,18 @@ public abstract class AbstractDoubleSlabBlock extends BlockWithEntity implements
     @Override
     public abstract @Nullable BlockEntity createBlockEntity(BlockPos pos, BlockState state);
 
-    @Override
-    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(World world, BlockState state, BlockEntityType<T> type) {
-        return world.isClient ? null : (world1, pos, blockState, blockEntity) -> {
-            if (blockEntity instanceof AbstractDoubleSlabBlockEntity entity) {
-                entity.serverTick(world1, pos, blockState);
-            }
-        };
+    /** 外側の設置通知は、両側の状態が揃ってから1回だけ出す。 */
+    public static @Nullable BlockState stack(World world, BlockPos pos, BlockState existing, BlockState added,
+                                            boolean existingPositive, BlockState outer) {
+        BlockState positive = existingPositive ? existing : added;
+        BlockState negative = existingPositive ? added : existing;
+        BlockState state = SlabeeUtils.getAbstractState(positive, negative, outer);
+        if (!world.setBlockState(pos, state, Block.FORCE_STATE)) return null;
+        if (world.getBlockEntity(pos) instanceof AbstractDoubleSlabBlockEntity entity && entity.setSlabs(positive, negative)) {
+            return entity.getCachedState();
+        }
+        world.setBlockState(pos, existing, Block.FORCE_STATE);
+        return null;
     }
 
     @Override
@@ -173,6 +178,11 @@ public abstract class AbstractDoubleSlabBlock extends BlockWithEntity implements
     private static final int SCHEDULED_TICK_DELAY = 20;
 
     protected void scheduledTick(BlockState state, ServerWorld world, BlockPos pos, Random random) {
+        if (world.getBlockEntity(pos) instanceof AbstractDoubleSlabBlockEntity slabs && slabs.hasPendingRead()) {
+            if (!slabs.finishLoading(world, world.getChunkManager().isTickingFutureReady(ChunkPos.toLong(pos)))) return;
+            state = world.getBlockState(pos);
+            if (!state.isOf(this)) return;
+        }
         List<ComponentReplacement> paths = blockedPaths(world, pos, state);
         if (!paths.isEmpty()) {
             ComponentMutations.replaceComponents(world, pos, paths, MutationCause.natural());
