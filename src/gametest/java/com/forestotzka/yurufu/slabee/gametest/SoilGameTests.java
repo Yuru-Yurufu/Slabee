@@ -285,7 +285,7 @@ public class SoilGameTests implements FabricGameTest {
         ctx.complete();
     }
 
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "soil", tickLimit = 500)
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "soil", tickLimit = SlabeeTestUtil.CHUNK_RELOAD_TICKS)
     public void naturalChangesSurviveChunkReload(TestContext ctx) {
         var world = ctx.getWorld();
         var chunk = new ChunkPos(ctx.getAbsolutePos(POS.south(1024)));

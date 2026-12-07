@@ -260,7 +260,7 @@ public class ComponentReplacementGameTests implements FabricGameTest {
         }).completeIfSuccessful();
     }
 
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 400)
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = SlabeeTestUtil.CHUNK_RELOAD_TICKS)
     public void blockedPathsRunFromSavedTick(TestContext ctx) {
         ServerWorld world = ctx.getWorld();
         // テスト場の強制ロード範囲の外に、ブロック tick がまだ動かないセルを用意する。

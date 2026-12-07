@@ -353,7 +353,7 @@ public class ComponentPersistenceGameTests implements FabricGameTest {
         });
     }
 
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 500)
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = SlabeeTestUtil.CHUNK_RELOAD_TICKS)
     public void foreignSlabSurvivesStackReloadAndPlayerBreak(TestContext ctx) {
         var world = ctx.getWorld();
         var remote = POS.south(800);
@@ -390,7 +390,7 @@ public class ComponentPersistenceGameTests implements FabricGameTest {
         }).completeIfSuccessful();
     }
 
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 500)
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = SlabeeTestUtil.CHUNK_RELOAD_TICKS)
     public void legacyLoadAtChunkEdgeDoesNotLoadNeighbor(TestContext ctx) {
         var world = ctx.getWorld();
         var manager = world.getChunkManager();
@@ -465,7 +465,7 @@ public class ComponentPersistenceGameTests implements FabricGameTest {
         }).completeIfSuccessful();
     }
 
-    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 500)
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = SlabeeTestUtil.CHUNK_RELOAD_TICKS)
     public void ownedStateSurvivesDoubleAndSingleChunkReload(TestContext ctx) {
         var world = ctx.getWorld();
         BlockPos remote = POS.west(512);
