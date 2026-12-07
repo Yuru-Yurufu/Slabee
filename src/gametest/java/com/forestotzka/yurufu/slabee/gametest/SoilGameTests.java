@@ -104,7 +104,8 @@ public class SoilGameTests implements FabricGameTest {
                 boolean spreads = material != Blocks.PODZOL;
                 ctx.assertTrue(world.getBlockState(pos).hasRandomTicks() == spreads, "tick対象 " + material + half);
                 if (spreads) tick(world, pos);
-                boolean dies = spreads && (!half.exposed() || cover == Blocks.STONE || cover == Blocks.WATER);
+                boolean gapAbove = !half.paired && half.side == Direction.DOWN;
+                boolean dies = spreads && (!half.exposed() || cover == Blocks.STONE && !gapAbove || cover == Blocks.WATER);
                 var after = half.get(world, pos);
                 ctx.assertTrue(after.sourceBlock() == (dies ? Blocks.DIRT : material) && after.side() == half.side
                         && after.state().get(Properties.WATERLOGGED) == !half.paired && partner == half.partner(world, pos),
