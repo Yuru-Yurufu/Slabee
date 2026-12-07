@@ -552,6 +552,27 @@ gate, not an unanswered design decision. The spike is not the Stage 6 implementa
     half. `BLOCK_DESTROY` is still emitted once per half.
   - Test note: `TestContext.createMockCreativeServerPlayerInWorld` players always
     report `isCreative()`; `PlayerBreakGameTests` connects its own survival player.
+- 2026-12-08: Stage 5. Added `ComponentMutations.replaceComponent` for Singles
+  and Double slots, and `replaceComponents` for an atomic batch in one cell.
+  Grass, sponge, copper, coral, concrete powder, and log transitions use the
+  same operation in the tests. Stage 6 (persistence and migration) is next.
+  - A material change carries compatible component-owned properties forward.
+    An explicit state of the same half can change them. The slot supplies geometry,
+    a Single keeps its water, and only changed halves acquire new state.
+  - Both Double states and their outer summary are ready before listeners or
+    neighbors run. One dirty mark and one update reach clients even when only
+    the contents changed. Update packets and initial chunk data carry both
+    render states. Disk NBT keeps the legacy layout.
+  - Invalid batches and rejected writes leave the cell intact. `REPLACED` lists
+    the changed halves in slot order. Each emits one `BLOCK_CHANGE`. Item sounds
+    and durability stay with the interaction.
+  - Blocked paths use a vanilla scheduled tick. It checks the current cover and
+    materials and reverts all obstructed paths together. An existing later bubble
+    tick cannot delay the check. The Block Entity ticker only handles initialization.
+  - 82 GameTests pass, including notification-time reads, rejected writes, light
+    propagation, packet-to-render-data checks, and path reversion after a chunk
+    unload and reload. For a visual check, cover two vertical paths, then repeat
+    with a cover over only one side and inspect the partner and the raised surface.
 - Dev-environment note: Sodium cannot load in the yarn dev runtime (`getColorIndex`
   name clash in `BakedQuad`). Check it in a production-mapped client instead
   (Loom 1.10+ `ClientProductionRunTask`).
@@ -722,7 +743,7 @@ of the virtual-component foundation, not around apparent feature difficulty.
   expressiveness, compatibility, stability, or B4 performance criteria prevent a
   safe primary implementation. Record failed conditions, attempted approaches,
   measured performance, and remaining constraints; report them in Japanese and
-  obtain explicit owner approval before adopting fallback. Codex must not adopt it
+  obtain explicit owner approval before adopting fallback. Do not adopt it
   automatically.
 - Only after that approval, validate the fallback
   using fixed exposed-top-area fractions, never entity AABBs: horizontal Slab 1.0,

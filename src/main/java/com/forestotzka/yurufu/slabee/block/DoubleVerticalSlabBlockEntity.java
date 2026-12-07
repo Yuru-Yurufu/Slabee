@@ -1,6 +1,5 @@
 package com.forestotzka.yurufu.slabee.block;
 
-import com.forestotzka.yurufu.slabee.Slabee;
 import net.minecraft.block.BlockState;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.registry.Registries;
@@ -70,8 +69,7 @@ public class DoubleVerticalSlabBlockEntity extends AbstractDoubleSlabBlockEntity
             }
         }
 
-        updateSlabState();
-        updateBlockProperties();
+        finishReadingSlabs(nbt);
     }
 
     public String getAxis() {
@@ -142,12 +140,4 @@ public class DoubleVerticalSlabBlockEntity extends AbstractDoubleSlabBlockEntity
         }
     }
 
-    @Override
-    protected void convertToDirt(boolean isPositive) {
-        if (isPositive) {
-            setPositiveSlabId(Identifier.of(Slabee.MOD_ID, "dirt_vertical_slab"));
-        } else {
-            setNegativeSlabId(Identifier.of(Slabee.MOD_ID, "dirt_vertical_slab"));
-        }
-    }
 }

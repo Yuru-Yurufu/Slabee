@@ -1,5 +1,7 @@
 package com.forestotzka.yurufu.slabee.component;
 
+import com.forestotzka.yurufu.slabee.SlabeeUtils;
+import com.forestotzka.yurufu.slabee.block.AbstractDoubleSlabBlockEntity;
 import com.forestotzka.yurufu.slabee.block.VerticalSlabBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
@@ -20,26 +22,79 @@ import net.minecraft.world.WorldAccess;
 import net.minecraft.world.event.GameEvent;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
- * ハーフを取り除く操作（beta.4 Stage 4）。
- *
- * <p>1回の操作（トランザクション）では、world への書き込み・Block Entity の片付け・クライアントへの同期・隣への通知を
- * {@code setBlockState} 1回でまとめて行う。ドロップと音・パーティクル・ゲームイベントは、取り除いたハーフごとに1回ずつ、
- * {@link MutationCause} に従って出す。
- *
- * <ul>
- *   <li>ダブルハーフの片側 → 残った側を、元のスロットの TYPE／FACING を持つ単体のハーフにする（{@code SINGLEIZED}）。
- *       周りから決まる状態（雪の SNOWY など）は計算し直す。ダブルハーフは水を持たないので、単体は水なしになる</li>
- *   <li>単体のハーフ → 空気にする（{@code CELL_CLEARED}）。水入りなら、バニラの破壊と同じく水を戻す（{@code FLUID_RESTORED}）</li>
- * </ul>
- *
- * <p>どの結果でも、ダブルハーフのブロックと Block Entity は残らない（外側のブロックが変わると Block Entity も消える）。
+ * ハーフの削除と置き換え。セル単位で確定してから、変更したハーフごとの効果を出す。
  */
 public final class ComponentMutations {
     private ComponentMutations() {}
+
+    public static MutationResult replaceComponent(ServerWorld world, ComponentRef ref, Block material, MutationCause cause) {
+        return replaceComponents(world, ref.pos(), List.of(new ComponentReplacement(ref, material)), cause);
+    }
+
+    public static MutationResult replaceComponent(ServerWorld world, ComponentRef ref, BlockState target, MutationCause cause) {
+        return replaceComponents(world, ref.pos(), List.of(new ComponentReplacement(ref, target)), cause);
+    }
+
+    /** 同じセルの変更をすべて検証してから、スロット順にまとめて反映する。 */
+    public static MutationResult replaceComponents(ServerWorld world, BlockPos pos, List<ComponentReplacement> requests, MutationCause cause) {
+        Objects.requireNonNull(cause, "cause");
+        BlockState current = world.getBlockState(pos);
+        ComponentContainer container = ComponentLookup.resolve(world, pos, current).orElse(null);
+        if (container == null || requests.isEmpty() || requests.size() > container.components().size()) {
+            return MutationResult.noChange(cause, current);
+        }
+        var targets = new EnumMap<ComponentLocation, BlockState>(ComponentLocation.class);
+        for (ComponentReplacement request : requests) {
+            ComponentRef ref = request.ref();
+            if (!container.components().contains(ref) || targets.containsKey(ref.location())) {
+                return MutationResult.noChange(cause, current);
+            }
+            BlockState target = request.resolve(world);
+            if (target == null) {
+                return MutationResult.noChange(cause, current);
+            }
+            targets.put(ref.location(), target);
+        }
+        List<ComponentRef> changed = new ArrayList<>();
+        for (ComponentRef ref : container.components()) {
+            BlockState target = targets.get(ref.location());
+            if (target != null && target != ref.state()) {
+                changed.add(new ComponentRef(pos, ref.kind(), ref.location(), ref.axis(), ref.side(), target));
+            } else {
+                targets.remove(ref.location());
+            }
+        }
+        if (changed.isEmpty()) {
+            return MutationResult.noChange(cause, current);
+        }
+        BlockState result;
+        if (container.isDouble()) {
+            if (!(world.getBlockEntity(pos) instanceof AbstractDoubleSlabBlockEntity entity)) {
+                return MutationResult.noChange(cause, current);
+            }
+            BlockState positive = targets.getOrDefault(ComponentLocation.POSITIVE, entity.getPositiveSlabState());
+            BlockState negative = targets.getOrDefault(ComponentLocation.NEGATIVE, entity.getNegativeSlabState());
+            result = SlabeeUtils.getAbstractState(positive, negative, current);
+            if (!entity.replaceSlabStates(world, positive, negative, result)) {
+                return MutationResult.noChange(cause, current);
+            }
+        } else {
+            result = changed.getFirst().state();
+            if (!world.setBlockState(pos, result, Block.NOTIFY_ALL)) {
+                return MutationResult.noChange(cause, current);
+            }
+        }
+        for (ComponentRef ref : changed) {
+            world.emitGameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Emitter.of(cause.entity(), ref.state()));
+        }
+        return new MutationResult(MutationResult.Outcome.REPLACED, cause, List.of(), changed, null, result, List.of());
+    }
 
     /**
      * {@code ref} のハーフだけを取り除く。
