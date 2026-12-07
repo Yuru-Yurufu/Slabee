@@ -1,8 +1,11 @@
 package com.forestotzka.yurufu.slabee.component;
 
+import com.forestotzka.yurufu.slabee.block.VerticalSlabBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
+import net.minecraft.block.SlabBlock;
+import net.minecraft.block.enums.SlabType;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.ItemEntity;
 import net.minecraft.fluid.FluidState;
@@ -57,7 +60,7 @@ public final class ComponentMutations {
         }
 
         List<ItemStack> drops = new ArrayList<>();
-        emitRemoved(world, ref, cause, drops);
+        emitRemoved(world, ref, cause, drops, true);
 
         if (partner.isPresent()) {
             ComponentRef remaining = singleRef(partner.get(), finalState);
@@ -70,7 +73,8 @@ public final class ComponentMutations {
 
     /**
      * セルのハーフをすべて（ダブルハーフなら両側を）1回の書き込みで取り除く。
-     * ドロップと効果は、ハーフごとに1回ずつ出す（POSITIVE、NEGATIVE の順）。
+     * ドロップとゲームイベントは、ハーフごとに1回ずつ出す（POSITIVE、NEGATIVE の順）。
+     * 音・パーティクルは、両側が同じ素材ならバニラのダブルハーフとして1回、違えばハーフごとに1回。
      */
     public static MutationResult removeAll(ServerWorld world, BlockPos pos, MutationCause cause) {
         BlockState current = world.getBlockState(pos);
@@ -88,8 +92,12 @@ public final class ComponentMutations {
             return MutationResult.noChange(cause, current);
         }
         List<ItemStack> drops = new ArrayList<>();
+        Optional<BlockState> combined = combinedBreakState(container);
+        if (combined.isPresent() && cause.kind().breakEffects()) {
+            world.syncWorldEvent(2001, pos, Block.getRawIdFromState(combined.get()));
+        }
         for (ComponentRef ref : container.components()) {
-            emitRemoved(world, ref, cause, drops);
+            emitRemoved(world, ref, cause, drops, combined.isEmpty());
         }
         return new MutationResult(MutationResult.Outcome.CELL_CLEARED, cause, container.components(), null, finalState, drops);
     }
@@ -113,15 +121,41 @@ public final class ComponentMutations {
         return new ComponentRef(former.pos(), kind, ComponentLocation.SINGLE, former.axis(), former.side(), state);
     }
 
-    /** 取り除いた1つのハーフの、音・パーティクル・ゲームイベントとドロップ */
-    private static void emitRemoved(ServerWorld world, ComponentRef ref, MutationCause cause, List<ItemStack> drops) {
+    /**
+     * 両側が同じ素材のダブルハーフを丸ごと壊すときの、音・パーティクル用の state（バニラのダブルハーフ）。
+     * 2回鳴らすと音が重なって大きくなるので、バニラのダブルハーフと同じく1回にまとめる。素材が違えば空。
+     */
+    private static Optional<BlockState> combinedBreakState(ComponentContainer container) {
+        ComponentRef positive = container.components().get(0);
+        ComponentRef negative = container.components().get(1);
+        if (positive.block() != negative.block()) {
+            return Optional.empty();
+        }
+        BlockState state = positive.state();
+        if (state.contains(SlabBlock.TYPE)) {
+            return Optional.of(state.with(SlabBlock.TYPE, SlabType.DOUBLE));
+        }
+        if (state.contains(VerticalSlabBlock.IS_DOUBLE)) {
+            return Optional.of(state.with(VerticalSlabBlock.IS_DOUBLE, true));
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * 取り除いた1つのハーフの、音・パーティクル・ゲームイベントとドロップ。
+     * {@code worldEvent} が false なら、音・パーティクル（2001）は呼び出し側がまとめて出している。
+     */
+    private static void emitRemoved(ServerWorld world, ComponentRef ref, MutationCause cause, List<ItemStack> drops,
+                                    boolean worldEvent) {
         BlockPos pos = ref.pos();
         BlockState state = ref.state();
         if (cause.kind().breakEffects()) {
-            world.syncWorldEvent(2001, pos, Block.getRawIdFromState(state));
+            if (worldEvent) {
+                world.syncWorldEvent(2001, pos, Block.getRawIdFromState(state));
+            }
             world.emitGameEvent(GameEvent.BLOCK_DESTROY, pos, GameEvent.Emitter.of(cause.entity(), state));
         }
-        if (cause.kind().dropsLoot()) {
+        if (cause.dropsLootFor(state)) {
             List<ItemStack> stacks = Block.getDroppedStacks(state, world, pos, null, cause.entity(), cause.tool());
             for (ItemStack stack : stacks) {
                 drops.add(stack.copy());
