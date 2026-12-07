@@ -301,7 +301,7 @@ public class AquaticGameTests implements FabricGameTest {
         ctx.waitAndRun(102, ctx::complete);
     }
 
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "aquatic", tickLimit = 500)
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "aquatic", tickLimit = SlabeeTestUtil.CHUNK_RELOAD_TICKS)
     public void reloadOnlyResumesScheduledCoral(TestContext ctx) {
         var world = ctx.getWorld();
         var chunk = new ChunkPos(ctx.getAbsolutePos(POS.east(2048)));
@@ -364,7 +364,7 @@ public class AquaticGameTests implements FabricGameTest {
         ctx.complete();
     }
 
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "aquatic", tickLimit = 500)
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "aquatic", tickLimit = SlabeeTestUtil.CHUNK_RELOAD_TICKS)
     public void netherStackAndReload(TestContext ctx) {
         var world = ctx.getWorld().getServer().getWorld(World.NETHER);
         var chunk = new ChunkPos(ctx.getAbsolutePos(POS.south(2048)));
