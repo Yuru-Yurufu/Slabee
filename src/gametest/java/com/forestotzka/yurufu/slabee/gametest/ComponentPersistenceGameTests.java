@@ -364,7 +364,7 @@ public class ComponentPersistenceGameTests implements FabricGameTest {
         var expected = original.getNegativeSlabState();
         ctx.assertFalse(expected.get(Properties.PERSISTENT), "固有状態を保持して設置する");
         ctx.createTimedTaskRunner().createAndAdd(() -> {
-            ctx.assertFalse(world.getChunkManager().isChunkLoaded(chunk.x, chunk.z), "他 MOD のハーフのアンロード待ち");
+            ctx.assertTrue(original.isRemoved() && !world.getChunkManager().isChunkLoaded(chunk.x, chunk.z), "他 MOD のハーフのアンロード待ち");
         }).createAndAddReported(() -> world.setChunkForced(chunk.x, chunk.z, true)).createAndAdd(() -> {
             ctx.assertTrue(world.getChunkManager().isTickingFutureReady(chunk.toLong())
                     && ComponentLookup.resolve(world, pos).isPresent(), "ブロック tick と読込待ち");
@@ -487,7 +487,7 @@ public class ComponentPersistenceGameTests implements FabricGameTest {
         ctx.assertTrue(saved.getCompound("slabee_components").getCompound("positive").getCompound("Properties").getKeys()
                 .equals(java.util.Set.of("persistent")), "保存する property " + saved);
         ctx.createTimedTaskRunner().createAndAdd(() -> {
-            ctx.assertFalse(world.getChunkManager().isChunkLoaded(chunk.x, chunk.z), "1回目のアンロード待ち");
+            ctx.assertTrue(original.isRemoved() && !world.getChunkManager().isChunkLoaded(chunk.x, chunk.z), "1回目のアンロード待ち");
         }).createAndAddReported(() -> {
             ctx.assertTrue(be(ctx, remote) != original, "元の BE が残っている");
         }).createAndAdd(() -> {
