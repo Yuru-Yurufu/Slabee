@@ -11,6 +11,7 @@
         "fabric-gametest": [
             "com.forestotzka.yurufu.slabee.gametest.StackingGameTests",
             "com.forestotzka.yurufu.slabee.gametest.SoilGameTests",
+            "com.forestotzka.yurufu.slabee.gametest.AquaticGameTests",
             "com.forestotzka.yurufu.slabee.gametest.HalfBreakGameTests",
             "com.forestotzka.yurufu.slabee.gametest.PlayerBreakGameTests",
             "com.forestotzka.yurufu.slabee.gametest.MixinGameTests",
