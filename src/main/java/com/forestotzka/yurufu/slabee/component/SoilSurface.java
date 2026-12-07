@@ -2,6 +2,7 @@ package com.forestotzka.yurufu.slabee.component;
 
 import com.forestotzka.yurufu.slabee.block.VerticalSlabBlock;
 import net.minecraft.block.*;
+import net.minecraft.block.enums.SlabType;
 import net.minecraft.registry.tag.BlockTags;
 import net.minecraft.state.property.Properties;
 import net.minecraft.util.function.BooleanBiFunction;
@@ -67,6 +68,8 @@ public final class SoilSurface {
         BlockState above = world.getBlockState(up);
         if (above.isOf(Blocks.SNOW) && above.get(SnowBlock.LAYERS) == 1) return true;
         if (above.getFluidState().getLevel() == 8) return false;
+        // 単体の下付きハーフは上に半マスの空気があるので、真上のブロックでは枯れない（横ダブルの下側は exposed で除く）
+        if (soil.getBlock() instanceof SlabBlock && soil.get(SlabBlock.TYPE) == SlabType.BOTTOM) return true;
         var cover = ComponentLookup.resolve(world, up, above);
         if (cover.isPresent()) {
             return VoxelShapes.matchesAnywhere(footprint(soil), underside(world, up, cover.get(), true), BooleanBiFunction.ONLY_FIRST);
