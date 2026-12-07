@@ -1036,13 +1036,13 @@ public class ModBlocks {
                     .sounds(BlockSoundGroup.GRASS)));
 
     public static final Block PODZOL_SLAB = registerBlock("podzol_slab",
-            new SlabBlock(AbstractBlock.Settings.create()
+            new SnowySlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.PODZOL.getDefaultMapColor())
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.GRAVEL)));
 
     public static final Block MYCELIUM_SLAB = registerBlock("mycelium_slab",
-            new SlabBlock(AbstractBlock.Settings.create()
+            new SpreadableSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.MYCELIUM.getDefaultMapColor())
                     .strength(0.6F)
                     .sounds(BlockSoundGroup.GRASS)));
@@ -2874,13 +2874,13 @@ public class ModBlocks {
                     .sounds(BlockSoundGroup.GRASS)));
 
     public static final Block PODZOL_VERTICAL_SLAB = registerBlock("podzol_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new SnowyVerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.PODZOL.getDefaultMapColor())
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.GRAVEL)));
 
     public static final Block MYCELIUM_VERTICAL_SLAB = registerBlock("mycelium_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new SpreadableVerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.MYCELIUM.getDefaultMapColor())
                     .strength(0.6F)
                     .sounds(BlockSoundGroup.GRASS)));

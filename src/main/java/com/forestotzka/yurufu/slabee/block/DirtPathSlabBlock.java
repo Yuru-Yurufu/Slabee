@@ -4,6 +4,7 @@ import com.forestotzka.yurufu.slabee.component.ComponentLocation;
 import com.forestotzka.yurufu.slabee.component.ComponentLookup;
 import com.forestotzka.yurufu.slabee.component.ComponentMutations;
 import com.forestotzka.yurufu.slabee.component.MutationCause;
+import com.forestotzka.yurufu.slabee.component.SoilSurface;
 import net.minecraft.block.*;
 import net.minecraft.block.enums.SlabType;
 import net.minecraft.entity.Entity;
@@ -73,8 +74,7 @@ public class DirtPathSlabBlock extends SlabBlock {
 
     @Override
     protected boolean canPlaceAt(BlockState state, WorldView world, BlockPos pos) {
-        BlockState blockState = world.getBlockState(pos.up());
-        return !blockState.isSolid() || blockState.getBlock() instanceof FenceGateBlock;
+        return SoilSurface.pathSpace(world, pos, state, false);
     }
 
     public static void setToDirtSlab(@Nullable Entity entity, BlockState state, World world, BlockPos pos) {

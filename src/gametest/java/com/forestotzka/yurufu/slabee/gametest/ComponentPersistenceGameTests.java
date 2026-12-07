@@ -71,8 +71,8 @@ public class ComponentPersistenceGameTests implements FabricGameTest {
     @GameTest(templateName = EMPTY_STRUCTURE)
     public void migrateBeta3WithoutResaving(TestContext ctx) {
         var world = ctx.getWorld();
-        placeDouble(ctx, POS, Blocks.OAK_SLAB, Blocks.STONE_SLAB);
-        ctx.setBlockState(POS.up(), Blocks.SNOW_BLOCK);
+        placeDouble(ctx, POS, ModBlocks.GRASS_SLAB, Blocks.STONE_SLAB);
+        world.setBlockState(ctx.getAbsolutePos(POS.up()), Blocks.SNOW_BLOCK.getDefaultState(), Block.FORCE_STATE);
         read(ctx, POS, fixture("beta3-horizontal"));
         BlockPos x = POS.east(2);
         BlockPos z = POS.south(2);
@@ -149,9 +149,12 @@ public class ComponentPersistenceGameTests implements FabricGameTest {
 
     /** 初回入場・再入場のチャンクデータと、更新パケットをそれぞれ新しい BE へ適用する。 */
     private static void checkNetwork(TestContext ctx, BlockPos rel) {
+        checkNetworkAt(ctx, ctx.getAbsolutePos(rel));
+    }
+
+    static void checkNetworkAt(TestContext ctx, BlockPos pos) {
         ServerWorld world = ctx.getWorld();
-        var pos = ctx.getAbsolutePos(rel);
-        var slabs = be(ctx, rel);
+        var slabs = (AbstractDoubleSlabBlockEntity)world.getBlockEntity(pos);
         NbtCompound update = ((BlockEntityUpdateS2CPacket)slabs.toUpdatePacket()).getNbt();
         var chunk = world.getWorldChunk(pos);
         var initial = new AtomicReference<NbtCompound>();
@@ -161,7 +164,7 @@ public class ComponentPersistenceGameTests implements FabricGameTest {
         for (var nbt : List.of(update, initial.get())) {
             ctx.assertTrue(!nbt.contains("positive_render_state") && !nbt.contains("negative_render_state")
                     && nbt.getCompound("slabee_components").getInt("version") == 1, "通信形式 " + nbt);
-            var mirror = (AbstractDoubleSlabBlockEntity)slabs.getType().instantiate(pos, ctx.getBlockState(rel));
+            var mirror = (AbstractDoubleSlabBlockEntity)slabs.getType().instantiate(pos, world.getBlockState(pos));
             mirror.read(nbt, world.getRegistryManager());
             ctx.assertTrue(slabs.getRenderData().equals(mirror.getRenderData()), "受信側の描画データ " + nbt);
         }
@@ -363,8 +366,10 @@ public class ComponentPersistenceGameTests implements FabricGameTest {
         expectHalves(ctx, original, Blocks.OAK_SLAB, ForeignSlabs.HORIZONTAL);
         var expected = original.getNegativeSlabState();
         ctx.assertFalse(expected.get(Properties.PERSISTENT), "固有状態を保持して設置する");
+        var unload = new ReplacementProbe(world, pos, () -> {});
         ctx.createTimedTaskRunner().createAndAdd(() -> {
-            ctx.assertFalse(world.getChunkManager().isChunkLoaded(chunk.x, chunk.z), "他 MOD のハーフのアンロード待ち");
+            ctx.assertTrue(unload.chunkUnloads > 0 && !world.getChunkManager().isChunkLoaded(chunk.x, chunk.z), "他 MOD のハーフのアンロード待ち");
+            unload.close();
         }).createAndAddReported(() -> world.setChunkForced(chunk.x, chunk.z, true)).createAndAdd(() -> {
             ctx.assertTrue(world.getChunkManager().isTickingFutureReady(chunk.toLong())
                     && ComponentLookup.resolve(world, pos).isPresent(), "ブロック tick と読込待ち");
@@ -486,8 +491,10 @@ public class ComponentPersistenceGameTests implements FabricGameTest {
         var saved = save(ctx, remote);
         ctx.assertTrue(saved.getCompound("slabee_components").getCompound("positive").getCompound("Properties").getKeys()
                 .equals(java.util.Set.of("persistent")), "保存する property " + saved);
+        var unload = new ReplacementProbe(world, pos, () -> {});
         ctx.createTimedTaskRunner().createAndAdd(() -> {
-            ctx.assertFalse(world.getChunkManager().isChunkLoaded(chunk.x, chunk.z), "1回目のアンロード待ち");
+            ctx.assertTrue(unload.chunkUnloads > 0 && !world.getChunkManager().isChunkLoaded(chunk.x, chunk.z), "1回目のアンロード待ち");
+            unload.close();
         }).createAndAddReported(() -> {
             ctx.assertTrue(be(ctx, remote) != original, "元の BE が残っている");
         }).createAndAdd(() -> {

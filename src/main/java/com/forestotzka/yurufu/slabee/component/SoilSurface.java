@@ -1,0 +1,90 @@
+package com.forestotzka.yurufu.slabee.component;
+
+import com.forestotzka.yurufu.slabee.block.VerticalSlabBlock;
+import net.minecraft.block.*;
+import net.minecraft.registry.tag.BlockTags;
+import net.minecraft.state.property.Properties;
+import net.minecraft.util.function.BooleanBiFunction;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+import net.minecraft.util.shape.VoxelShape;
+import net.minecraft.util.shape.VoxelShapes;
+import net.minecraft.world.BlockView;
+import net.minecraft.world.WorldView;
+import net.minecraft.world.chunk.light.ChunkLightProvider;
+
+/** 真上のセルと重なる範囲。横ダブルの内部の面は露出しない。 */
+public final class SoilSurface {
+    private SoilSurface() {}
+
+    public static boolean exposed(ComponentRef ref) {
+        return ref.isSingle() || ref.reachesCellFace(Direction.UP);
+    }
+
+    /** 設置に伴う隣更新で、未ロードのチャンクを読まない。 */
+    static boolean neighborsLoaded(WorldView world, BlockPos pos) {
+        int x = pos.getX();
+        int z = pos.getZ();
+        return world.isRegionLoaded(x - 1, z - 1, x + 1, z + 1);
+    }
+
+    private static VoxelShape footprint(BlockState state) {
+        return state.getBlock() instanceof VerticalSlabBlock
+                ? VoxelShapes.cuboid(ComponentGeometry.halfBox(state.get(Properties.HORIZONTAL_FACING))) : VoxelShapes.fullCube();
+    }
+
+    private static VoxelShape underside(BlockView world, BlockPos pos, ComponentContainer cover, boolean opaqueOnly) {
+        VoxelShape shape = VoxelShapes.empty();
+        for (var half : cover.components()) {
+            if (!opaqueOnly || blocksSoilLight(world, pos, half)) {
+                shape = VoxelShapes.union(shape, half.state().getCollisionShape(world, pos).getFace(Direction.DOWN));
+            }
+        }
+        return shape;
+    }
+
+    private static boolean blocksSoilLight(BlockView world, BlockPos pos, ComponentRef cover) {
+        Block source = cover.sourceBlock();
+        if (source == null && cover.state().isOpaque()) return true;
+        BlockState material = source == null ? cover.state() : source.getDefaultState();
+        return ChunkLightProvider.getRealisticOpacity(world, Blocks.GRASS_BLOCK.getDefaultState(), pos.down(), material, pos,
+                Direction.UP, material.getOpacity(world, pos)) >= world.getMaxLightLevel();
+    }
+
+    public static boolean pathSpace(BlockView world, BlockPos pos, BlockState half, boolean flatten) {
+        BlockPos up = pos.up();
+        BlockState above = world.getBlockState(up);
+        if (above.isAir()) return true;
+        var cover = ComponentLookup.resolve(world, up, above);
+        if (cover.isPresent()) {
+            return !VoxelShapes.matchesAnywhere(footprint(half), underside(world, up, cover.get(), false), BooleanBiFunction.AND);
+        }
+        return !flatten && (!above.isSolid() || above.getBlock() instanceof FenceGateBlock);
+    }
+
+    static boolean survives(WorldView world, BlockPos pos, BlockState soil, BlockState vanillaSoil) {
+        BlockPos up = pos.up();
+        BlockState above = world.getBlockState(up);
+        if (above.isOf(Blocks.SNOW) && above.get(SnowBlock.LAYERS) == 1) return true;
+        if (above.getFluidState().getLevel() == 8) return false;
+        var cover = ComponentLookup.resolve(world, up, above);
+        if (cover.isPresent()) {
+            return VoxelShapes.matchesAnywhere(footprint(soil), underside(world, up, cover.get(), true), BooleanBiFunction.ONLY_FIRST);
+        }
+        return ChunkLightProvider.getRealisticOpacity(world, vanillaSoil, pos, above, up, Direction.UP,
+                above.getOpacity(world, up)) < world.getMaxLightLevel();
+    }
+
+    public static boolean supportsSnow(BlockView world, ComponentContainer floor) {
+        VoxelShape top = VoxelShapes.empty();
+        for (var half : floor.components()) {
+            if (!half.reachesCellFace(Direction.UP)) continue;
+            BlockState material = half.sourceBlock() == null ? half.state() : half.sourceBlock().getDefaultState();
+            if (material.isIn(BlockTags.SNOW_LAYER_CANNOT_SURVIVE_ON)) continue;
+            VoxelShape support = material.isIn(BlockTags.SNOW_LAYER_CAN_SURVIVE_ON) ? footprint(half.state())
+                    : half.state().getCollisionShape(world, floor.pos()).getFace(Direction.UP);
+            top = VoxelShapes.union(top, support);
+        }
+        return !VoxelShapes.matchesAnywhere(VoxelShapes.fullCube(), top, BooleanBiFunction.ONLY_FIRST);
+    }
+}

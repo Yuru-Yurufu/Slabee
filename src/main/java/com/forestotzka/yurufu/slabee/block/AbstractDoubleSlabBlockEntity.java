@@ -2,6 +2,7 @@ package com.forestotzka.yurufu.slabee.block;
 
 import com.forestotzka.yurufu.slabee.Slabee;
 import com.forestotzka.yurufu.slabee.SlabeeUtils;
+import com.forestotzka.yurufu.slabee.block.enums.DoubleSlabVariant;
 import com.forestotzka.yurufu.slabee.block.enums.VerticalSlabAxis;
 import com.forestotzka.yurufu.slabee.component.ComponentReplacement;
 import com.forestotzka.yurufu.slabee.component.persistence.ComponentStateCodec.*;
@@ -234,6 +235,23 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
         if (world != null && world.isClient) world.updateListeners(pos, getCachedState(), getCachedState(), Block.NOTIFY_LISTENERS);
     }
 
+    void refreshSnow(ServerWorld server, boolean snow) {
+        if (pendingRead != null) return;
+        BlockState positive = positiveSlabState.withIfExists(Properties.SNOWY, snow);
+        BlockState negative = negativeSlabState.withIfExists(Properties.SNOWY, snow && family == Family.VERTICAL);
+        if (positive == positiveSlabState && negative == negativeSlabState) return;
+        BlockState outer = getCachedState();
+        BlockState summary = SlabeeUtils.getAbstractState(positive, negative, outer);
+        if (summary != outer) {
+            replaceSlabStates(server, positive, negative, summary);
+        } else {
+            positiveSlabState = positive;
+            negativeSlabState = negative;
+            server.markDirty(pos);
+            server.updateListeners(pos, outer, outer, Block.NOTIFY_LISTENERS);
+        }
+    }
+
     boolean hasPendingRead() {
         return pendingRead != null;
     }
@@ -271,7 +289,12 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
         }
         if (axis != null) outer = outer.with(DoubleVerticalSlabBlock.AXIS, axis);
         BlockState summary = SlabeeUtils.getAbstractState(positive, negative, outer);
-        if (summary != getCachedState()) return ticking && replaceSlabStates(server, positive, negative, summary);
+        if (summary != getCachedState()) {
+            if (!ticking) return false;
+            // 旧ワールドで草の tick 対象だけが変わったときは、隣の回路を動かさない。
+            boolean notifyNeighbors = pending.publish || beforeSoilTicks(summary) != getCachedState();
+            return replaceSlabStates(server, positive, negative, summary, notifyNeighbors);
+        }
 
         boolean redraw = pending.publish || positive != positiveSlabState || negative != negativeSlabState;
         positiveSlabState = positive;
@@ -281,6 +304,13 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
         if (pending.publish) server.markDirty(pos);
         if (redraw) server.updateListeners(pos, outer, outer, Block.NOTIFY_LISTENERS);
         return true;
+    }
+
+    private static BlockState beforeSoilTicks(BlockState state) {
+        for (var slot : List.of(AbstractDoubleSlabBlock.POSITIVE_SLAB, AbstractDoubleSlabBlock.NEGATIVE_SLAB)) {
+            if (state.get(slot) == DoubleSlabVariant.SPREADABLE) state = state.with(slot, DoubleSlabVariant.NORMAL);
+        }
+        return state;
     }
 
     private static boolean readsNeighbors(BlockState state) {
@@ -305,6 +335,11 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
 
     /** 通知より先に両側と外側を揃える。外側が同じ場合も描画と隣の状態を更新する。 */
     public boolean replaceSlabStates(ServerWorld world, BlockState positive, BlockState negative, BlockState outer) {
+        return replaceSlabStates(world, positive, negative, outer, true);
+    }
+
+    private boolean replaceSlabStates(ServerWorld world, BlockState positive, BlockState negative, BlockState outer,
+                                      boolean notifyNeighbors) {
         BlockState oldOuter = getCachedState();
         BlockState oldPositive = positiveSlabState;
         BlockState oldNegative = negativeSlabState;
@@ -322,10 +357,15 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
         }
         if (!committed) return false;
         pendingRead = null;
-        markDirty();
-        world.updateListeners(pos, oldOuter, outer, Block.NOTIFY_ALL);
-        world.updateNeighbors(pos, outer.getBlock());
-        outer.updateNeighbors(world, pos, Block.NOTIFY_LISTENERS);
+        if (notifyNeighbors) {
+            markDirty();
+            world.updateListeners(pos, oldOuter, outer, Block.NOTIFY_ALL);
+            world.updateNeighbors(pos, outer.getBlock());
+            outer.updateNeighbors(world, pos, Block.NOTIFY_LISTENERS);
+        } else {
+            world.markDirty(pos);
+            world.updateListeners(pos, oldOuter, outer, Block.NOTIFY_LISTENERS);
+        }
         return true;
     }
 
