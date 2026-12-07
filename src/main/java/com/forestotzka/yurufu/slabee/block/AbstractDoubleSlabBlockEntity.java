@@ -5,6 +5,7 @@ import com.forestotzka.yurufu.slabee.SlabeeUtils;
 import com.forestotzka.yurufu.slabee.block.enums.DoubleSlabVariant;
 import com.forestotzka.yurufu.slabee.block.enums.VerticalSlabAxis;
 import com.forestotzka.yurufu.slabee.component.ComponentReplacement;
+import com.forestotzka.yurufu.slabee.component.AquaticComponents;
 import com.forestotzka.yurufu.slabee.component.persistence.ComponentStateCodec.*;
 import com.forestotzka.yurufu.slabee.component.persistence.ComponentStateCodec;
 import com.forestotzka.yurufu.slabee.component.persistence.Diagnostics;
@@ -43,7 +44,14 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
     private Direction legacyNegativeFacing = Direction.SOUTH;
 
     // 移行確定前にチャンクが保存されても、元の入力をそのまま次回に渡す。
-    private record PendingRead(Decoded decoded, NbtCompound input, boolean publish) {}
+    private record PendingRead(Decoded decoded, NbtCompound input, boolean publish, Block oldPositive, Block oldNegative) {
+        boolean positivePlaced(BlockState state) {
+            return publish && state.getBlock() != oldPositive && AquaticComponents.reactive(state.getBlock());
+        }
+        boolean negativePlaced(BlockState state) {
+            return publish && state.getBlock() != oldNegative && AquaticComponents.reactive(state.getBlock());
+        }
+    }
     private @Nullable PendingRead pendingRead;
     private boolean installed;
 
@@ -96,6 +104,11 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
 
     /** 重ね置きでは既存のハーフの固有状態も引き継ぎ、両側を一緒に確定する。 */
     public boolean setSlabs(BlockState positive, BlockState negative) {
+        return setSlabs(positive, negative, positive.getBlock() != positiveSlabState.getBlock(),
+                negative.getBlock() != negativeSlabState.getBlock());
+    }
+
+    boolean setSlabs(BlockState positive, BlockState negative, boolean positivePlaced, boolean negativePlaced) {
         VerticalSlabAxis axis = restoreAxis();
         positive = inSlot(positive, Side.POSITIVE, axis);
         negative = inSlot(negative, Side.NEGATIVE, axis);
@@ -106,7 +119,9 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
         if (world instanceof ServerWorld server) {
             BlockState outer = getCachedState();
             if (axis != null) outer = outer.with(DoubleVerticalSlabBlock.AXIS, axis);
-            return replaceSlabStates(server, positive, negative, SlabeeUtils.getAbstractState(positive, negative, outer));
+            boolean changed = replaceSlabStates(server, positive, negative, SlabeeUtils.getAbstractState(positive, negative, outer));
+            if (changed && hasAquaticHalf()) AquaticComponents.placed(server, pos, positivePlaced, negativePlaced);
+            return changed;
         } else {
             positiveSlabState = positive;
             negativeSlabState = negative;
@@ -222,7 +237,9 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
         }
         boolean changed = positiveSlabState != oldPositive || negativeSlabState != oldNegative;
         boolean awaitingUpdate = pendingRead != null && (pendingRead.publish || pendingRead.decoded.outcome() != Outcome.DOUBLE);
-        pendingRead = new PendingRead(decoded, input, world instanceof ServerWorld && (changed || awaitingUpdate));
+        pendingRead = new PendingRead(decoded, input, world instanceof ServerWorld && (changed || awaitingUpdate),
+                pendingRead != null && pendingRead.publish ? pendingRead.oldPositive : oldPositive.getBlock(),
+                pendingRead != null && pendingRead.publish ? pendingRead.oldNegative : oldNegative.getBlock());
         if (installed && world instanceof ServerWorld server) DoubleSlabLoads.enqueue(server, this);
     }
 
@@ -252,6 +269,11 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
         }
     }
 
+    boolean hasAquaticHalf() {
+        return pendingRead == null && (AquaticComponents.reactive(positiveSlabState.getBlock())
+                || AquaticComponents.reactive(negativeSlabState.getBlock()));
+    }
+
     boolean hasPendingRead() {
         return pendingRead != null;
     }
@@ -276,11 +298,14 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
                 Side side = data.positive().isPresent() ? Side.POSITIVE : Side.NEGATIVE;
                 single = ComponentReplacement.refreshEnvironment(inSlot(single, side, axis), server, pos, true);
             }
-            return server.setBlockState(pos, single, Block.NOTIFY_ALL);
+            return AquaticComponents.installRemaining(server, pos, single);
         }
 
         BlockState positive = inSlot(data.positive().orElseThrow(), Side.POSITIVE, axis);
         BlockState negative = inSlot(data.negative().orElseThrow(), Side.NEGATIVE, axis);
+        boolean positivePlaced = pending.positivePlaced(positive);
+        boolean negativePlaced = pending.negativePlaced(negative);
+        if (!ticking && (positivePlaced || negativePlaced)) return false;
         if (ticking) {
             positive = ComponentReplacement.refreshEnvironment(positive, server, pos, true);
             negative = ComponentReplacement.refreshEnvironment(negative, server, pos, family == Family.VERTICAL);
@@ -293,7 +318,9 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
             if (!ticking) return false;
             // 旧ワールドで草の tick 対象だけが変わったときは、隣の回路を動かさない。
             boolean notifyNeighbors = pending.publish || beforeSoilTicks(summary) != getCachedState();
-            return replaceSlabStates(server, positive, negative, summary, notifyNeighbors);
+            boolean committed = replaceSlabStates(server, positive, negative, summary, notifyNeighbors, null);
+            if (committed && (positivePlaced || negativePlaced)) AquaticComponents.placed(server, pos, positivePlaced, negativePlaced);
+            return committed;
         }
 
         boolean redraw = pending.publish || positive != positiveSlabState || negative != negativeSlabState;
@@ -303,6 +330,7 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
         // 保存形式だけの移行は次の通常保存に任せる。外側が同じなら隣には通知しない。
         if (pending.publish) server.markDirty(pos);
         if (redraw) server.updateListeners(pos, outer, outer, Block.NOTIFY_LISTENERS);
+        if (positivePlaced || negativePlaced) AquaticComponents.placed(server, pos, positivePlaced, negativePlaced);
         return true;
     }
 
@@ -335,11 +363,16 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
 
     /** 通知より先に両側と外側を揃える。外側が同じ場合も描画と隣の状態を更新する。 */
     public boolean replaceSlabStates(ServerWorld world, BlockState positive, BlockState negative, BlockState outer) {
-        return replaceSlabStates(world, positive, negative, outer, true);
+        return replaceSlabStates(world, positive, negative, outer, true, null);
+    }
+
+    public boolean replaceSlabStates(ServerWorld world, BlockState positive, BlockState negative, BlockState outer,
+                                     @Nullable Runnable beforeNotify) {
+        return replaceSlabStates(world, positive, negative, outer, true, beforeNotify);
     }
 
     private boolean replaceSlabStates(ServerWorld world, BlockState positive, BlockState negative, BlockState outer,
-                                      boolean notifyNeighbors) {
+                                      boolean notifyNeighbors, @Nullable Runnable beforeNotify) {
         BlockState oldOuter = getCachedState();
         BlockState oldPositive = positiveSlabState;
         BlockState oldNegative = negativeSlabState;
@@ -357,6 +390,7 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
         }
         if (!committed) return false;
         pendingRead = null;
+        if (beforeNotify != null) beforeNotify.run();
         if (notifyNeighbors) {
             markDirty();
             world.updateListeners(pos, oldOuter, outer, Block.NOTIFY_ALL);

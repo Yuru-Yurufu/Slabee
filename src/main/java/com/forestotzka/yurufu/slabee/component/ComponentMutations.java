@@ -13,6 +13,7 @@ import net.minecraft.entity.ItemEntity;
 import net.minecraft.fluid.FluidState;
 import net.minecraft.item.ItemStack;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.state.property.Properties;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.MathHelper;
@@ -43,6 +44,16 @@ public final class ComponentMutations {
 
     /** 同じセルの変更をすべて検証してから、スロット順にまとめて反映する。 */
     public static MutationResult replaceComponents(ServerWorld world, BlockPos pos, List<ComponentReplacement> requests, MutationCause cause) {
+        return replaceComponents(world, pos, requests, cause, null);
+    }
+
+    /** 自身の水没を解消し、吸水先を更新してから濡れた状態を通知する。 */
+    static MutationResult wetSponges(ServerWorld world, BlockPos pos, List<ComponentReplacement> requests, Runnable drain) {
+        return replaceComponents(world, pos, requests, MutationCause.natural(), drain);
+    }
+
+    private static MutationResult replaceComponents(ServerWorld world, BlockPos pos, List<ComponentReplacement> requests,
+                                                     MutationCause cause, Runnable drain) {
         Objects.requireNonNull(cause, "cause");
         BlockState current = world.getBlockState(pos);
         ComponentContainer container = ComponentLookup.resolve(world, pos, current).orElse(null);
@@ -59,6 +70,7 @@ public final class ComponentMutations {
             if (target == null) {
                 return MutationResult.noChange(cause, current);
             }
+            if (drain != null && ref.isSingle()) target = target.with(Properties.WATERLOGGED, false);
             targets.put(ref.location(), target);
         }
         List<ComponentRef> changed = new ArrayList<>();
@@ -81,17 +93,34 @@ public final class ComponentMutations {
             BlockState positive = targets.getOrDefault(ComponentLocation.POSITIVE, entity.getPositiveSlabState());
             BlockState negative = targets.getOrDefault(ComponentLocation.NEGATIVE, entity.getNegativeSlabState());
             result = SlabeeUtils.getAbstractState(positive, negative, current);
-            if (!entity.replaceSlabStates(world, positive, negative, result)) {
+            if (!entity.replaceSlabStates(world, positive, negative, result, drain)) {
                 return MutationResult.noChange(cause, current);
             }
         } else {
             result = changed.getFirst().state();
-            if (!world.setBlockState(pos, result, Block.NOTIFY_ALL)) {
+            if (!world.setBlockState(pos, result, drain == null ? Block.NOTIFY_ALL : Block.FORCE_STATE)) {
                 return MutationResult.noChange(cause, current);
+            }
+            if (drain != null) {
+                drain.run();
+                world.updateListeners(pos, current, result, Block.NOTIFY_ALL);
+                world.updateNeighbors(pos, result.getBlock());
+                result.updateNeighbors(world, pos, Block.NOTIFY_LISTENERS);
             }
         }
         for (ComponentRef ref : changed) {
             world.emitGameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Emitter.of(cause.entity(), ref.state()));
+        }
+        if (drain == null && changed.stream().anyMatch(ref -> AquaticComponents.reactive(ref.block()))) {
+            if (container.isDouble()) {
+                AquaticComponents.placed(world, pos, targets.containsKey(ComponentLocation.POSITIVE), targets.containsKey(ComponentLocation.NEGATIVE));
+            }
+            // 吸水・超高温での乾燥が続いた場合も、確定後の参照を返す。
+            var actual = ComponentLookup.resolve(world, pos);
+            if (actual.isPresent() && actual.get().kind() == container.kind()) {
+                changed = actual.get().components().stream().filter(ref -> targets.containsKey(ref.location())).toList();
+                result = world.getBlockState(pos);
+            }
         }
         return new MutationResult(MutationResult.Outcome.REPLACED, cause, List.of(), changed, null, result, List.of());
     }
@@ -110,7 +139,7 @@ public final class ComponentMutations {
         Optional<ComponentRef> partner = container.partnerOf(ref);
 
         BlockState finalState = stateAfterRemoval(world, container, ref);
-        if (!world.setBlockState(ref.pos(), finalState, Block.NOTIFY_ALL)) {
+        if (!AquaticComponents.installRemaining(world, ref.pos(), finalState)) {
             return MutationResult.noChange(cause, current);
         }
 
@@ -118,6 +147,10 @@ public final class ComponentMutations {
         emitRemoved(world, ref, cause, drops, true);
 
         if (partner.isPresent()) {
+            if (AquaticComponents.reactive(finalState.getBlock())) {
+                AquaticComponents.neighborChanged(world, ref.pos());
+                finalState = world.getBlockState(ref.pos());
+            }
             ComponentRef remaining = singleRef(partner.get(), finalState);
             return new MutationResult(MutationResult.Outcome.SINGLEIZED, cause, List.of(ref), remaining, finalState, drops);
         }

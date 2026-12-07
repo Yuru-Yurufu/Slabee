@@ -81,8 +81,8 @@ public class ComponentReplacementGameTests implements FabricGameTest {
             for (boolean wet : List.of(false, true)) {
                 boolean horizontal = side.getAxis().isVertical();
                 BlockState initial = horizontal
-                        ? ModBlocks.SPONGE_SLAB.getDefaultState().with(SlabBlock.TYPE, side == Direction.UP ? SlabType.TOP : SlabType.BOTTOM)
-                        : ModBlocks.SPONGE_VERTICAL_SLAB.getDefaultState().with(VerticalSlabBlock.FACING, side);
+                        ? ModBlocks.DIRT_SLAB.getDefaultState().with(SlabBlock.TYPE, side == Direction.UP ? SlabType.TOP : SlabType.BOTTOM)
+                        : ModBlocks.DIRT_VERTICAL_SLAB.getDefaultState().with(VerticalSlabBlock.FACING, side);
                 ctx.setBlockState(POS, initial.with(Properties.WATERLOGGED, wet));
                 BlockState target = horizontal
                         ? ModBlocks.WET_SPONGE_SLAB.getDefaultState().with(SlabBlock.TYPE, SlabType.DOUBLE)
