@@ -31,6 +31,7 @@ public final class ReplacementProbe implements AutoCloseable {
     private final Cell cell;
     final Runnable checkState;
     public int writes, dirty, listeners, neighbors;
+    public int flattenSounds, boneMealEffects;
     int chunkLoads, chunkUnloads;
     public boolean rejectWrite;
 

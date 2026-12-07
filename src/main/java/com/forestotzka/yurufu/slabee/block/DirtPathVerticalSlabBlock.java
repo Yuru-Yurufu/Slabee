@@ -1,8 +1,8 @@
 package com.forestotzka.yurufu.slabee.block;
 
+import com.forestotzka.yurufu.slabee.component.SoilSurface;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
-import net.minecraft.block.FenceGateBlock;
 import net.minecraft.block.ShapeContext;
 import net.minecraft.entity.Entity;
 import net.minecraft.server.world.ServerWorld;
@@ -61,8 +61,7 @@ public class DirtPathVerticalSlabBlock extends VerticalSlabBlock {
 
     @Override
     protected boolean canPlaceAt(BlockState state, WorldView world, BlockPos pos) {
-        BlockState blockState = world.getBlockState(pos.up());
-        return !blockState.isSolid() || blockState.getBlock() instanceof FenceGateBlock || (blockState.getBlock() instanceof VerticalSlabBlock && blockState.get(VerticalSlabBlock.FACING).getOpposite() == state.get(VerticalSlabBlock.FACING));
+        return SoilSurface.pathSpace(world, pos, state, false);
     }
 
     public static void setToDirtVerticalSlab(@Nullable Entity entity, BlockState state, World world, BlockPos pos) {
