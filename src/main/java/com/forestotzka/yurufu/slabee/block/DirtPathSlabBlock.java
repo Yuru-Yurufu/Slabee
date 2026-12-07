@@ -1,5 +1,9 @@
 package com.forestotzka.yurufu.slabee.block;
 
+import com.forestotzka.yurufu.slabee.component.ComponentLocation;
+import com.forestotzka.yurufu.slabee.component.ComponentLookup;
+import com.forestotzka.yurufu.slabee.component.ComponentMutations;
+import com.forestotzka.yurufu.slabee.component.MutationCause;
 import net.minecraft.block.*;
 import net.minecraft.block.enums.SlabType;
 import net.minecraft.entity.Entity;
@@ -48,7 +52,23 @@ public class DirtPathSlabBlock extends SlabBlock {
 
     @Override
     protected void scheduledTick(BlockState state, ServerWorld world, BlockPos pos, Random random) {
-        setToDirtSlab(null, state, world, pos);
+        revertIfBlocked(state, world, pos);
+    }
+
+    static void revertIfBlocked(BlockState state, ServerWorld world, BlockPos pos) {
+        if (state.canPlaceAt(world, pos)) return;
+        var single = ComponentLookup.get(world, pos, ComponentLocation.SINGLE);
+        if (single.isPresent()) {
+            var result = ComponentMutations.replaceComponent(world, single.get(), Blocks.DIRT, MutationCause.natural());
+            if (result.changed()) pushEntitiesUpBeforeBlockChange(state, result.finalState(), world, pos);
+            return;
+        }
+        // ハーフとして扱わない既存のダブルは従来の処理で土に戻す。
+        if (state.getBlock() instanceof VerticalSlabBlock) {
+            DirtPathVerticalSlabBlock.setToDirtVerticalSlab(null, state, world, pos);
+        } else {
+            setToDirtSlab(null, state, world, pos);
+        }
     }
 
     @Override

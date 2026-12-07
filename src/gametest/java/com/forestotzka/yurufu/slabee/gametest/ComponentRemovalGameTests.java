@@ -35,18 +35,13 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.ChunkSerializer;
 import net.minecraft.world.GameMode;
 import net.minecraft.world.chunk.ProtoChunk;
 import net.minecraft.world.chunk.WorldChunk;
 import net.minecraft.world.storage.StorageKey;
 import net.minecraft.world.event.GameEvent;
-import net.minecraft.world.event.PositionSource;
-import net.minecraft.world.event.BlockPositionSource;
-import net.minecraft.world.event.listener.GameEventListener;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import static com.forestotzka.yurufu.slabee.gametest.ComponentRefGameTests.placeVerticalDouble;
@@ -313,34 +308,6 @@ public class ComponentRemovalGameTests implements FabricGameTest {
 
     private static int countEvent(List<RegistryEntry<GameEvent>> events, RegistryEntry<GameEvent> event) {
         return (int) events.stream().filter(e -> e.equals(event)).count();
-    }
-
-    /** {@code rel} のセルで出たゲームイベントを記録する（ほかのセルのイベントは数えない） */
-    private static List<RegistryEntry<GameEvent>> listen(TestContext context, BlockPos rel) {
-        BlockPos abs = context.getAbsolutePos(rel);
-        List<RegistryEntry<GameEvent>> events = new ArrayList<>();
-        GameEventListener listener = new GameEventListener() {
-            @Override
-            public PositionSource getPositionSource() {
-                return new BlockPositionSource(abs);
-            }
-
-            @Override
-            public int getRange() {
-                return 1;
-            }
-
-            @Override
-            public boolean listen(ServerWorld world, RegistryEntry<GameEvent> event, GameEvent.Emitter emitter, Vec3d emitterPos) {
-                if (BlockPos.ofFloored(emitterPos).equals(abs)) {
-                    events.add(event);
-                }
-                return false;
-            }
-        };
-        WorldChunk chunk = context.getWorld().getWorldChunk(abs);
-        chunk.getGameEventDispatcher(abs.getY() >> 4).addListener(listener);
-        return events;
     }
 
     private static void expect(TestContext context, boolean condition, String what, Object actual) {

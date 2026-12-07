@@ -249,13 +249,16 @@ public class SlabeeUtils {
     }
 
     public static BlockState getAbstractState(Block p, Block n, BlockState state) {
+        return getAbstractState(p.getDefaultState(), n.getDefaultState(), state);
+    }
+
+    public static BlockState getAbstractState(BlockState positive, BlockState negative, BlockState state) {
         if (!SlabeeUtils.isDoubleSlab(state)) {
             return ModBlocks.DOUBLE_SLAB_BLOCK.getDefaultState();
         }
-
-        return state.with(LIGHT_LEVEL, SlabeeUtils.getLuminance(p, n))
-                .with(POSITIVE_SLAB, DoubleSlabVariant.fromBlock(p))
-                .with(NEGATIVE_SLAB, DoubleSlabVariant.fromBlock(n));
+        return state.with(LIGHT_LEVEL, Math.max(DoubleSlabUtils.getLuminance(positive), DoubleSlabUtils.getLuminance(negative)))
+                .with(POSITIVE_SLAB, DoubleSlabVariant.fromBlock(positive.getBlock()))
+                .with(NEGATIVE_SLAB, DoubleSlabVariant.fromBlock(negative.getBlock()));
     }
 
     public static boolean isDoubleSlab(BlockState state) {

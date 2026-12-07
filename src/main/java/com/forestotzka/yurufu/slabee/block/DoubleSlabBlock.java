@@ -11,7 +11,6 @@ import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.util.shape.VoxelShapes;
 import net.minecraft.world.BlockView;
 import net.minecraft.world.World;
-import net.minecraft.world.WorldAccess;
 import org.jetbrains.annotations.Nullable;
 
 public class DoubleSlabBlock extends AbstractDoubleSlabBlock {
@@ -93,19 +92,6 @@ public class DoubleSlabBlock extends AbstractDoubleSlabBlock {
         }
 
         return VoxelShapes.fullCube();
-    }
-
-    @Override
-    protected BlockState getStateForNeighborUpdate(BlockState state, Direction direction, BlockState neighborState, WorldAccess world, BlockPos pos, BlockPos neighborPos) {
-        if (world.getBlockEntity(pos) instanceof DoubleSlabBlockEntity entity) {
-            if (entity.getPositiveSlabState().isOf(ModBlocks.DIRT_PATH_SLAB)) {
-                if (direction == Direction.UP && !canPlaceAt(world.getBlockState(pos.up()))) {
-                    entity.requestConversion(AbstractDoubleSlabBlockEntity.Conversion.TO_DIRT, true, 1, 1);
-                }
-            }
-        }
-
-        return super.getStateForNeighborUpdate(state, direction, neighborState, world, pos, neighborPos);
     }
 
     public static boolean canPlaceAt(BlockState state) {

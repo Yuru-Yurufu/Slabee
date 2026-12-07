@@ -3,6 +3,9 @@ package com.forestotzka.yurufu.slabee.block;
 import com.forestotzka.yurufu.slabee.component.BreakTargeting;
 import com.forestotzka.yurufu.slabee.component.ComponentLocation;
 import com.forestotzka.yurufu.slabee.component.ComponentLookup;
+import com.forestotzka.yurufu.slabee.component.ComponentMutations;
+import com.forestotzka.yurufu.slabee.component.ComponentReplacement;
+import com.forestotzka.yurufu.slabee.component.MutationCause;
 import com.forestotzka.yurufu.slabee.block.enums.DoubleSlabVariant;
 import com.forestotzka.yurufu.slabee.state.property.ModProperties;
 import com.mojang.serialization.MapCodec;
@@ -26,7 +29,10 @@ import net.minecraft.world.BlockView;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldAccess;
 import net.minecraft.world.event.GameEvent;
+import net.minecraft.world.tick.ChunkTickScheduler;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
 
 public abstract class AbstractDoubleSlabBlock extends BlockWithEntity implements BlockEntityProvider {
     public static final IntProperty LIGHT_LEVEL = ModProperties.LIGHT_LEVEL;
@@ -167,11 +173,39 @@ public abstract class AbstractDoubleSlabBlock extends BlockWithEntity implements
     private static final int SCHEDULED_TICK_DELAY = 20;
 
     protected void scheduledTick(BlockState state, ServerWorld world, BlockPos pos, Random random) {
-        BubbleColumnBlock.update(world, pos.up(), state);
+        List<ComponentReplacement> paths = blockedPaths(world, pos, state);
+        if (!paths.isEmpty()) {
+            ComponentMutations.replaceComponents(world, pos, paths, MutationCause.natural());
+        }
+        BubbleColumnBlock.update(world, pos.up(), world.getBlockState(pos));
+    }
+
+    private static List<ComponentReplacement> blockedPaths(WorldAccess world, BlockPos pos, BlockState state) {
+        if (DoubleSlabBlock.canPlaceAt(world.getBlockState(pos.up()))
+                || !(world.getBlockEntity(pos) instanceof AbstractDoubleSlabBlockEntity entity)
+                || !(isPath(entity.getPositiveSlabState()) || isPath(entity.getNegativeSlabState()))) {
+            return List.of();
+        }
+        return ComponentLookup.resolve(world, pos, state).stream()
+                .flatMap(container -> container.components().stream())
+                .filter(ref -> isPath(ref.state()) && !ref.state().canPlaceAt(world, pos))
+                .map(ref -> new ComponentReplacement(ref, Blocks.DIRT)).toList();
+    }
+
+    private static boolean isPath(BlockState state) {
+        return state.isOf(ModBlocks.DIRT_PATH_SLAB) || state.isOf(ModBlocks.DIRT_PATH_VERTICAL_SLAB);
     }
 
     protected BlockState getStateForNeighborUpdate(BlockState state, Direction direction, BlockState neighborState, WorldAccess world, BlockPos pos, BlockPos neighborPos) {
-        if (direction == Direction.UP && neighborState.isOf(Blocks.WATER)) {
+        if (direction == Direction.UP && world instanceof ServerWorld server
+                && !blockedPaths(world, pos, state).isEmpty()) {
+            // 同じ位置・ブロックの tick は重複登録できない。遅い泡の予定だけを前倒しする。
+            if (server.getBlockTickScheduler().isQueued(pos, this)
+                    && server.getWorldChunk(pos).getBlockTickScheduler() instanceof ChunkTickScheduler<Block> ticks) {
+                ticks.removeTicksIf(t -> t.pos().equals(pos) && t.type() == this && t.triggerTick() > server.getTime() + 1);
+            }
+            world.scheduleBlockTick(pos, this, 1);
+        } else if (direction == Direction.UP && neighborState.isOf(Blocks.WATER)) {
             world.scheduleBlockTick(pos, this, SCHEDULED_TICK_DELAY);
         }
 
