@@ -1,6 +1,5 @@
 package com.forestotzka.yurufu.slabee.block;
 
-import com.forestotzka.yurufu.slabee.SlabeeUtils;
 import com.forestotzka.yurufu.slabee.block.enums.VerticalSlabAxis;
 import com.forestotzka.yurufu.slabee.registry.tag.ModBlockTags;
 import com.forestotzka.yurufu.slabee.registry.tag.ModItemTags;
@@ -16,13 +15,11 @@ import net.minecraft.item.BlockItem;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemPlacementContext;
 import net.minecraft.item.ItemStack;
-import net.minecraft.registry.Registries;
 import net.minecraft.registry.tag.FluidTags;
 import net.minecraft.state.StateManager;
 import net.minecraft.state.property.BooleanProperty;
 import net.minecraft.state.property.DirectionProperty;
 import net.minecraft.state.property.Properties;
-import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.shape.VoxelShape;
@@ -87,46 +84,16 @@ public class VerticalSlabBlock extends Block implements Waterloggable {
         BlockPos pos = ctx.getBlockPos();
         World world = ctx.getWorld();
         BlockState oldState = world.getBlockState(pos);
-        BlockState newState;
 
         if (oldState.isIn(ModBlockTags.VERTICAL_SLABS)) {
-            String axis;
-            Block positiveSlab;
-            Block negativeSlab;
             Item placementItem = ctx.getStack().getItem();
 
             if (placementItem instanceof BlockItem blockItem) {
                 Direction facing = oldState.get(HorizontalFacingBlock.FACING);
-                if (facing  == Direction.SOUTH || facing == Direction.EAST) {
-                    positiveSlab = oldState.getBlock();
-                    negativeSlab = blockItem.getBlock();
-                } else {
-                    positiveSlab = blockItem.getBlock();
-                    negativeSlab = oldState.getBlock();
-                }
-
-                Identifier positiveId = Registries.BLOCK.getId(positiveSlab);
-                Identifier negativeId = Registries.BLOCK.getId(negativeSlab);
-
-                if (facing.getAxis() == Direction.Axis.X) {
-                    axis = "x";
-                } else {
-                    axis = "z";
-                }
-
-                newState = SlabeeUtils.getAbstractState(positiveSlab, negativeSlab, ModBlocks.DOUBLE_VERTICAL_SLAB_BLOCK.getDefaultState().with(AXIS, VerticalSlabAxis.fromString(axis)));
-
                 if (DoubleSlabUtils.canPlace(ctx, getCollisionShape(ctx.getStack(), oldState))) {
-                    world.setBlockState(pos, newState, 3);
-
-                    DoubleVerticalSlabBlockEntity blockEntity = (DoubleVerticalSlabBlockEntity) world.getBlockEntity(pos);
-                    if (blockEntity != null) {
-                        blockEntity.setAxis(axis);
-                        blockEntity.setPositiveSlabId(positiveId);
-                        blockEntity.setNegativeSlabId(negativeId);
-                    }
-
-                    return newState;
+                    VerticalSlabAxis axis = facing.getAxis() == Direction.Axis.X ? VerticalSlabAxis.X : VerticalSlabAxis.Z;
+                    return AbstractDoubleSlabBlock.stack(world, pos, oldState, blockItem.getBlock().getDefaultState(),
+                            facing == Direction.SOUTH || facing == Direction.EAST, ModBlocks.DOUBLE_VERTICAL_SLAB_BLOCK.getDefaultState().with(AXIS, axis));
                 }
             }
 

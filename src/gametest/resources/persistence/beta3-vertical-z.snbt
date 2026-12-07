@@ -1,0 +1,2 @@
+{id:"slabee:double_vertical_slab_block",x:16,y:64,z:32,axis:"Z",
+ positive_slab:{id:"slabee:oak_vertical_slab"},negative_slab:{id:"slabee:glass_vertical_slab"}}

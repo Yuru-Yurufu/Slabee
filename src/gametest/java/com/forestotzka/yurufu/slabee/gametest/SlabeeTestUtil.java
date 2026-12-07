@@ -38,8 +38,11 @@ final class SlabeeTestUtil {
      * {@code hitOffset}（ブロック内の相対座標 0〜1）をクリックしたときと同じ設置処理を行う。
      */
     static void placeItemOn(TestContext context, Block block, BlockPos relPos, Direction side, Vec3d hitOffset) {
+        placeItemOn(context, new ItemStack(block.asItem()), relPos, side, hitOffset);
+    }
+
+    static void placeItemOn(TestContext context, ItemStack stack, BlockPos relPos, Direction side, Vec3d hitOffset) {
         PlayerEntity player = context.createMockPlayer(GameMode.CREATIVE);
-        ItemStack stack = new ItemStack(block.asItem());
         player.setStackInHand(Hand.MAIN_HAND, stack);
 
         BlockPos absPos = context.getAbsolutePos(relPos);

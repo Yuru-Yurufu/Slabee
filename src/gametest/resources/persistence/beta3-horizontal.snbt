@@ -1,0 +1,3 @@
+{id:"slabee:double_slab_block",x:16,y:64,z:32,
+ positive_slab:{id:"slabee:grass_slab",facing:"west"},
+ negative_slab:{id:"slabee:dirt_path_slab",facing:"south"}}

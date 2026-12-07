@@ -407,8 +407,8 @@ spike`, not `Blocked by design decision`:
 - an additive versioned schema using validated `NbtHelper.fromBlockState` and
   `NbtHelper.toBlockState`, including registry lookup, malformed-data, and round-trip
   behavior;
-- validation that every decoded block belongs to the known Slabee `BlockTriple`
-  mapping and expected shape family;
+- validation of the registry ID and the expected horizontal or vertical slab class,
+  including slabs from other mods;
 - a filter that writes only component-owned properties, never treating slot-derived
   `TYPE`/`FACING` or environment-derived `SNOWY`/leaf `DISTANCE` as authoritative;
 - explicit container persistence for DoubleVertical `AXIS`;
@@ -573,6 +573,30 @@ gate, not an unanswered design decision. The spike is not the Stage 6 implementa
     propagation, packet-to-render-data checks, and path reversion after a chunk
     unload and reload. For a visual check, cover two vertical paths, then repeat
     with a cover over only one side and inspect the partner and the raised surface.
+- 2026-12-08: Stage 6. Both Double containers now save component-owned BlockState
+  properties with the B2 version 1 codec. They still write the beta.3 IDs, horizontal
+  facings, and vertical axis. Unknown versions read the legacy IDs. Stage 7 is next.
+  - A valid unversioned vertical axis repairs the outer state. Versioned cells
+    take their axis from the outer state. Slots supply geometry, and the server
+    recalculates environment properties after loading. Update packets and initial
+    chunk data use the same component format and include those render properties.
+  - Registered slabs from other mods restore under the same shape rule as beta.3,
+    including blocks outside `BlockTriple`. An unsupported block is one that
+    cannot represent a half in the saved container.
+  - Only explicit slot data can trigger recovery. An invalid half leaves its
+    partner as a Single; two invalid halves yield air. Pending reads retain their
+    original input until the server can commit. Changes to the outer block and
+    reads of neighboring cells wait for a block-ticking chunk. A format-only
+    migration uses the next ordinary save. An unchanged outer block needs no
+    neighbor notification. The initialization ticker has been removed.
+  - 94 GameTests pass. A beta.3 cell on a chunk edge loads without waking its
+    neighbor. A registered foreign slab survives stacking, reload and a sneak
+    break of its partner. Fixed beta.3 and version 1 fixtures cover both containers.
+    Tests also cover command and structure placement, notification-time reads,
+    rejected repairs, and a component-owned property across two real chunk
+    unloads, first as a Double and then as a Single. Packet and initial chunk
+    snapshots are decoded into fresh render data. For a visual check, open a
+    copy of a beta.3 world and compare both halves before and after re-entry.
 - Dev-environment note: Sodium cannot load in the yarn dev runtime (`getColorIndex`
   name clash in `BakedQuad`). Check it in a production-mapped client instead
   (Loom 1.10+ `ClientProductionRunTask`).
@@ -664,8 +688,8 @@ of the virtual-component foundation, not around apparent feature difficulty.
 
 - Implement the accepted Decision Record completely: write and restore the new
   versioned, filtered component BlockState NBT for both Double containers.
-- Validate decoded blocks through the known `BlockTriple`/shape mapping; restore
-  only component-owned properties. Derive `TYPE`/`FACING`, recalculate environment
+- Validate decoded blocks by registry ID and slab class, including other mods.
+  Restore only component-owned properties. Derive `TYPE`/`FACING`, recalculate environment
   state such as `SNOWY` and leaf `DISTANCE`, and persist container `AXIS` once.
 - Read the current unversioned `positive_slab`, `negative_slab`, legacy horizontal
   `facing`, and vertical `axis` layout without requiring a prior resave.

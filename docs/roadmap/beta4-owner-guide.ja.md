@@ -61,7 +61,9 @@ positive／negativeは保存スロット名であり、視点・設置順・素�
 
 旧NBTでは有効なBlock Entityの`axis`を移行入力として外側`AXIS`を初期化・修復します。欠損・不正なら既存BlockState、さらに取得不能ならXを安全な既定値とします。beta.4形式でBlockStateと重複NBTが矛盾した場合はBlockStateを維持し、診断後の保存で重複値を修正します。
 
-**【技術Decision】** バージョン付きschemaと、検査済みの`NbtHelper.fromBlockState`／`NbtHelper.toBlockState`を使用します。既知`BlockTriple`と形状を検証したうえでComponent固有propertyだけを保存し、`TYPE`／形状用`FACING`はslotから復元、`SNOWY`／葉の`DISTANCE`は配置後に再計算、DoubleVerticalの`AXIS`はcontainerへ1回だけ保存します。旧Block IDだけのNBTを読むlegacy readerを維持します。
+**【技術Decision】** バージョン付きschemaと、検査済みの`NbtHelper.fromBlockState`／`NbtHelper.toBlockState`を使用します。登録済みのIDと形状を検証したうえでComponent固有propertyだけを保存し、`TYPE`／形状用`FACING`はslotから復元、`SNOWY`／葉の`DISTANCE`は配置後に再計算、DoubleVerticalの`AXIS`はcontainerへ1回だけ保存します。旧Block IDだけのNBTを読むlegacy readerを維持します。
+
+横は `VerticalSlabBlock` を除く `SlabBlock`、縦は `VerticalSlabBlock` を復元します。他 MOD のハーフも `BlockTriple` 対応表の有無を問わず含みます。「非対応」はその系統のハーフとして表せないブロックを指します。
 
 propertyだけが不正ならそのBlockのdefault値を使います。Block IDが不正、削除済み、または非対応ならそのComponentを失われたものとして扱い、正常な相方だけをSingle化します。両方復元不能ならairとし、診断ログはrate-limitします。最初のPRは永続化spikeとテストだけに限定し、ゲーム内の新機能を変更しません。
 

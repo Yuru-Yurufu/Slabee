@@ -23,7 +23,6 @@ public enum PropertyOwnership {
 
     /**
      * {@code componentBlock}（単体のハーフのブロック）の {@code property} の区分。
-     * B2 spike の保存フィルター（gametest の ComponentStateCodec）と同じ分け方。
      */
     public static PropertyOwnership of(Block componentBlock, Property<?> property) {
         if (property == Properties.SLAB_TYPE && componentBlock instanceof SlabBlock) {

@@ -5,14 +5,14 @@ import com.forestotzka.yurufu.slabee.block.DoubleVerticalSlabBlock;
 import com.forestotzka.yurufu.slabee.block.ModBlocks;
 import com.forestotzka.yurufu.slabee.block.VerticalSlabBlock;
 import com.forestotzka.yurufu.slabee.block.enums.VerticalSlabAxis;
-import com.forestotzka.yurufu.slabee.gametest.persistence.ComponentStateCodec;
-import com.forestotzka.yurufu.slabee.gametest.persistence.ComponentStateCodec.Catalog;
-import com.forestotzka.yurufu.slabee.gametest.persistence.ComponentStateCodec.Decoded;
-import com.forestotzka.yurufu.slabee.gametest.persistence.ComponentStateCodec.Family;
-import com.forestotzka.yurufu.slabee.gametest.persistence.ComponentStateCodec.Issue;
-import com.forestotzka.yurufu.slabee.gametest.persistence.ComponentStateCodec.Outcome;
-import com.forestotzka.yurufu.slabee.gametest.persistence.ComponentStateCodec.Source;
-import com.forestotzka.yurufu.slabee.gametest.persistence.Diagnostics;
+import com.forestotzka.yurufu.slabee.component.persistence.ComponentStateCodec;
+import com.forestotzka.yurufu.slabee.component.persistence.ComponentStateCodec.Catalog;
+import com.forestotzka.yurufu.slabee.component.persistence.ComponentStateCodec.Decoded;
+import com.forestotzka.yurufu.slabee.component.persistence.ComponentStateCodec.Family;
+import com.forestotzka.yurufu.slabee.component.persistence.ComponentStateCodec.Issue;
+import com.forestotzka.yurufu.slabee.component.persistence.ComponentStateCodec.Outcome;
+import com.forestotzka.yurufu.slabee.component.persistence.ComponentStateCodec.Source;
+import com.forestotzka.yurufu.slabee.component.persistence.Diagnostics;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.block.Block;
@@ -41,8 +41,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import static com.forestotzka.yurufu.slabee.gametest.SlabeeTestUtil.*;
 
 /**
- * B2 永続化 spike のテスト。保存形式の変換だけを確かめ、ゲームの動きは変えない。
- * 実際の Block Entity とのやりとりは「今の Slabee が新形式を読める」「今の保存データを新しい読み手が読める」の2点だけ。
+ * B2 で固定した保存形式と、本体の codec・Block Entity の互換性。
  */
 public class PersistenceSpikeGameTests implements FabricGameTest {
     private static final BlockPos POS = new BlockPos(1, 1, 1);
@@ -341,7 +340,7 @@ public class PersistenceSpikeGameTests implements FabricGameTest {
         NbtCompound nbt = entity.createNbt(context.getWorld().getRegistryManager());
 
         Decoded decoded = read(context, nbt, Family.HORIZONTAL, null);
-        expectSource(context, decoded, Source.LEGACY);
+        expectSource(context, decoded, Source.V1);
         expectNoProblems(context, decoded);
         expectHalf(context, decoded.positive(), top(Blocks.OAK_SLAB));
         expectHalf(context, decoded.negative(), bottom(ModBlocks.GLASS_SLAB));
