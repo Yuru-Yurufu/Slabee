@@ -1,6 +1,5 @@
 package com.forestotzka.yurufu.slabee.gametest;
 
-import com.forestotzka.yurufu.slabee.LookingPositionTracker;
 import com.forestotzka.yurufu.slabee.block.ModBlocks;
 import com.forestotzka.yurufu.slabee.block.VerticalSlabBlock;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
@@ -62,22 +61,17 @@ public class HalfBreakGameTests implements FabricGameTest {
         context.complete();
     }
 
-    /**
-     * クライアントが書く {@link LookingPositionTracker} はサーバーで読まない。
-     * 「上を見ている」と書いてあっても、プレイヤーが下側を見ていれば下が壊れる（専用サーバー・LAN の不具合の回帰テスト）。
-     */
+    /** 同じセルの上を見ている別のプレイヤーがいても、採掘者が見ている下だけが壊れる。 */
     @GameTest(templateName = EMPTY_STRUCTURE)
-    public void serverIgnoresClientTracker(TestContext context) {
+    public void serverUsesMinersOwnAim(TestContext context) {
         placeStoneUnderOak(context);
+        ServerPlayerEntity miner = context.createMockCreativeServerPlayerInWorld();
+        miner.setSneaking(true);
+        aim(context, miner, new Vec3d(0.5, 1.2, -1.5), Vec3d.of(POS).add(0.5, 0.25, 0));
+        ServerPlayerEntity observer = context.createMockCreativeServerPlayerInWorld();
+        aim(context, observer, new Vec3d(0.5, 2.6, -0.8), Vec3d.of(POS).add(0.5, 1.0, 0.5));
 
-        boolean before = LookingPositionTracker.lookingAtUpperHalf;
-        try {
-            LookingPositionTracker.lookingAtUpperHalf = true;
-            sneakBreak(context, new Vec3d(0.5, 1.2, -1.5), new Vec3d(0.5, 0.25, 0.0));
-        } finally {
-            LookingPositionTracker.lookingAtUpperHalf = before;
-        }
-
+        miner.interactionManager.tryBreakBlock(context.getAbsolutePos(POS));
         expectState(context, POS, Blocks.OAK_SLAB.getDefaultState().with(SlabBlock.TYPE, SlabType.TOP));
         context.complete();
     }
