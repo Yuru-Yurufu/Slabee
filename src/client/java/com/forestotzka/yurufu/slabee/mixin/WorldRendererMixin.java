@@ -7,8 +7,10 @@ import com.forestotzka.yurufu.slabee.component.ComponentContainer;
 import com.forestotzka.yurufu.slabee.component.ComponentLocation;
 import com.forestotzka.yurufu.slabee.component.ComponentLookup;
 import com.forestotzka.yurufu.slabee.component.ComponentRef;
+import com.forestotzka.yurufu.slabee.component.LoweredPlants;
 import com.forestotzka.yurufu.slabee.handler.ClientBreakOverlays;
 import com.forestotzka.yurufu.slabee.network.BreakOverlay;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
@@ -26,6 +28,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.BlockBreakingInfo;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.ChunkSectionPos;
 import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.world.BlockRenderView;
 import org.jetbrains.annotations.Nullable;
@@ -70,6 +73,28 @@ public abstract class WorldRendererMixin {
             }
         }
         original.call(renderer, state, pos, view, matrices, vertices);
+    }
+
+    @ModifyExpressionValue(method = "drawBlockOutline", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/block/BlockState;getOutlineShape(Lnet/minecraft/world/BlockView;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/ShapeContext;)Lnet/minecraft/util/shape/VoxelShape;"))
+    private VoxelShape plantOutline(VoxelShape shape, MatrixStack matrices, VertexConsumer vertices, Entity entity,
+                                    double cameraX, double cameraY, double cameraZ, BlockPos pos, BlockState state) {
+        return LoweredPlants.outline(world, pos, state, shape);
+    }
+
+    @Shadow public abstract void scheduleBlockRender(int x, int y, int z);
+
+    @Inject(method = "scheduleBlockRerenderIfNeeded", at = @At("RETURN"))
+    private void redrawPlantSection(BlockPos pos, BlockState before, BlockState after, CallbackInfo ci) {
+        if (world == null) return;
+        int height = LoweredPlants.redrawHeight(world, pos, before, after);
+        if (height == 0) return;
+        int x = ChunkSectionPos.getSectionCoord(pos.getX());
+        int z = ChunkSectionPos.getSectionCoord(pos.getZ());
+        int root = ChunkSectionPos.getSectionCoord(pos.getY() + 1);
+        int top = ChunkSectionPos.getSectionCoord(pos.getY() + height);
+        scheduleBlockRender(x, root, z);
+        if (top != root) scheduleBlockRender(x, top, z);
     }
 
     @Inject(method = "drawBlockOutline", at = @At("HEAD"), cancellable = true)

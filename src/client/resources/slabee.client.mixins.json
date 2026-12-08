@@ -8,6 +8,9 @@
         "ClientPlayerInteractionManagerMixin",
         "MinecraftClientMixin",
         "ParticleManagerMixin",
+        "PlantModelsMixin",
+        "WitherRoseParticleMixin",
+        "ClientWorldPlantMixin",
         "WorldRendererAccessor",
         "WorldRendererMixin"
     ],
