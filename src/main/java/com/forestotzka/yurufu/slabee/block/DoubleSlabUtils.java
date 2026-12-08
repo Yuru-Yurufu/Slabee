@@ -60,7 +60,7 @@ public class DoubleSlabUtils {
     }
 
     private static boolean isSeeThrough(DoubleSlabVariant variant) {
-        return variant != DoubleSlabVariant.NORMAL;
+        return variant != DoubleSlabVariant.NORMAL && variant != DoubleSlabVariant.SPREADABLE;
     }
 
     public static boolean isPositiveOpaque(BlockState state) {
@@ -78,7 +78,7 @@ public class DoubleSlabUtils {
     }
 
     private static boolean isOpaque(DoubleSlabVariant variant) {
-        return variant == DoubleSlabVariant.NORMAL || variant == DoubleSlabVariant.TINTED_GLASS;
+        return variant == DoubleSlabVariant.NORMAL || variant == DoubleSlabVariant.SPREADABLE || variant == DoubleSlabVariant.TINTED_GLASS;
     }
 
     public static boolean isTrueSlabId(Identifier id) {

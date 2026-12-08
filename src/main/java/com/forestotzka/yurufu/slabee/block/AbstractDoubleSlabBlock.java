@@ -2,6 +2,8 @@ package com.forestotzka.yurufu.slabee.block;
 
 import com.forestotzka.yurufu.slabee.SlabeeUtils;
 import com.forestotzka.yurufu.slabee.component.BreakTargeting;
+import com.forestotzka.yurufu.slabee.component.SpreadingSoil;
+import com.forestotzka.yurufu.slabee.component.GrassVegetation;
 import com.forestotzka.yurufu.slabee.component.ComponentLocation;
 import com.forestotzka.yurufu.slabee.component.ComponentLookup;
 import com.forestotzka.yurufu.slabee.component.ComponentMutations;
@@ -34,7 +36,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-public abstract class AbstractDoubleSlabBlock extends BlockWithEntity implements BlockEntityProvider {
+public abstract class AbstractDoubleSlabBlock extends BlockWithEntity implements BlockEntityProvider, GrassVegetation {
     public static final IntProperty LIGHT_LEVEL = ModProperties.LIGHT_LEVEL;
     public static final EnumProperty<DoubleSlabVariant> POSITIVE_SLAB = EnumProperty.of("positive_slab", DoubleSlabVariant.class);
     public static final EnumProperty<DoubleSlabVariant> NEGATIVE_SLAB = EnumProperty.of("negative_slab", DoubleSlabVariant.class);
@@ -175,6 +177,16 @@ public abstract class AbstractDoubleSlabBlock extends BlockWithEntity implements
         }
     }
 
+    @Override
+    protected boolean hasRandomTicks(BlockState state) {
+        return state.get(POSITIVE_SLAB) == DoubleSlabVariant.SPREADABLE || state.get(NEGATIVE_SLAB) == DoubleSlabVariant.SPREADABLE;
+    }
+
+    @Override
+    protected void randomTick(BlockState state, ServerWorld world, BlockPos pos, Random random) {
+        SpreadingSoil.tick(world, pos, random);
+    }
+
     private static final int SCHEDULED_TICK_DELAY = 20;
 
     protected void scheduledTick(BlockState state, ServerWorld world, BlockPos pos, Random random) {
@@ -185,14 +197,16 @@ public abstract class AbstractDoubleSlabBlock extends BlockWithEntity implements
         }
         List<ComponentReplacement> paths = blockedPaths(world, pos, state);
         if (!paths.isEmpty()) {
-            ComponentMutations.replaceComponents(world, pos, paths, MutationCause.natural());
+            var result = ComponentMutations.replaceComponents(world, pos, paths, MutationCause.natural());
+            for (int i = 0; i < result.replaced().size(); i++) {
+                pushEntitiesUpBeforeBlockChange(paths.get(i).ref().state(), result.replaced().get(i).state(), world, pos);
+            }
         }
         BubbleColumnBlock.update(world, pos.up(), world.getBlockState(pos));
     }
 
     private static List<ComponentReplacement> blockedPaths(WorldAccess world, BlockPos pos, BlockState state) {
-        if (DoubleSlabBlock.canPlaceAt(world.getBlockState(pos.up()))
-                || !(world.getBlockEntity(pos) instanceof AbstractDoubleSlabBlockEntity entity)
+        if (!(world.getBlockEntity(pos) instanceof AbstractDoubleSlabBlockEntity entity)
                 || !(isPath(entity.getPositiveSlabState()) || isPath(entity.getNegativeSlabState()))) {
             return List.of();
         }
@@ -207,6 +221,10 @@ public abstract class AbstractDoubleSlabBlock extends BlockWithEntity implements
     }
 
     protected BlockState getStateForNeighborUpdate(BlockState state, Direction direction, BlockState neighborState, WorldAccess world, BlockPos pos, BlockPos neighborPos) {
+        if (direction == Direction.UP && world instanceof ServerWorld server
+                && world.getBlockEntity(pos) instanceof AbstractDoubleSlabBlockEntity entity) {
+            entity.refreshSnow(server, neighborState.isIn(BlockTags.SNOW));
+        }
         if (direction == Direction.UP && world instanceof ServerWorld server
                 && !blockedPaths(world, pos, state).isEmpty()) {
             // 同じ位置・ブロックの tick は重複登録できない。遅い泡の予定だけを前倒しする。
