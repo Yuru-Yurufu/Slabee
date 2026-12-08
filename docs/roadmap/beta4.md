@@ -625,6 +625,11 @@ gate, not an unanswered design decision. The spike is not the Stage 6 implementa
 - 2026-12-08: Horizontal stacking requires both blocks to be `SlabBlock`s in the
   `minecraft:slabs` block tag. Any other pair uses vanilla placement, so an
   untagged slab stays in place. 122 GameTests pass.
+- 2026-12-08: Sneak mining shows cracks and plays the hit sound on the targeted
+  half. Observers use the server's target and the vanilla mining stages, so two
+  players can show different stages on opposite halves. Connections without the
+  overlay channel keep whole-cell cracks. 127 GameTests pass. Windows visual
+  and sound checks, including Sodium and multiplayer, are pending.
 - Dev-environment note: Sodium cannot load in the yarn dev runtime (`getColorIndex`
   name clash in `BakedQuad`). Check it in a production-mapped client instead
   (Loom 1.10+ `ClientProductionRunTask`).

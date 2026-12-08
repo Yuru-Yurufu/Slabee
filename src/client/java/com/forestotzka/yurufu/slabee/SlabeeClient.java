@@ -5,6 +5,7 @@ import com.forestotzka.yurufu.slabee.block.ModBlocks;
 import com.forestotzka.yurufu.slabee.block.DoubleSlabBlockEntityRenderer;
 import com.forestotzka.yurufu.slabee.block.DoubleVerticalSlabBlockEntityRenderer;
 import com.forestotzka.yurufu.slabee.handler.ModClientHandlers;
+import com.forestotzka.yurufu.slabee.handler.ClientBreakOverlays;
 import com.forestotzka.yurufu.slabee.listener.ModClientListeners;
 import com.forestotzka.yurufu.slabee.model.ModModelLoaders;
 import net.fabricmc.api.ClientModInitializer;
@@ -92,6 +93,7 @@ public class SlabeeClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        ClientBreakOverlays.register();
         ModClientListeners.register();
         ModClientHandlers.register();
         ModModelLoaders.register();
