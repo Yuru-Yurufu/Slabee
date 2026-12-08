@@ -2,6 +2,7 @@ package com.forestotzka.yurufu.slabee.block;
 
 import com.forestotzka.yurufu.slabee.SlabeeUtils;
 import com.forestotzka.yurufu.slabee.component.BreakTargeting;
+import com.forestotzka.yurufu.slabee.component.AquaticComponents;
 import com.forestotzka.yurufu.slabee.component.SpreadingSoil;
 import com.forestotzka.yurufu.slabee.component.GrassVegetation;
 import com.forestotzka.yurufu.slabee.component.ComponentLocation;
@@ -76,7 +77,7 @@ public abstract class AbstractDoubleSlabBlock extends BlockWithEntity implements
         BlockState negative = existingPositive ? added : existing;
         BlockState state = SlabeeUtils.getAbstractState(positive, negative, outer);
         if (!world.setBlockState(pos, state, Block.FORCE_STATE)) return null;
-        if (world.getBlockEntity(pos) instanceof AbstractDoubleSlabBlockEntity entity && entity.setSlabs(positive, negative)) {
+        if (world.getBlockEntity(pos) instanceof AbstractDoubleSlabBlockEntity entity && entity.setSlabs(positive, negative, !existingPositive, existingPositive)) {
             return entity.getCachedState();
         }
         world.setBlockState(pos, existing, Block.FORCE_STATE);
@@ -220,7 +221,25 @@ public abstract class AbstractDoubleSlabBlock extends BlockWithEntity implements
         return state.isOf(ModBlocks.DIRT_PATH_SLAB) || state.isOf(ModBlocks.DIRT_PATH_VERTICAL_SLAB);
     }
 
+    public void scheduledCoralTick(ServerWorld world, BlockPos pos) {
+        if (world.getBlockEntity(pos) instanceof AbstractDoubleSlabBlockEntity entity
+                && (!entity.hasPendingRead() || entity.finishLoading(world, true)) && entity.hasAquaticHalf()) {
+            AquaticComponents.coralTick(world, pos);
+        }
+    }
+
+    @Override
+    protected void neighborUpdate(BlockState state, World world, BlockPos pos, Block block, BlockPos from, boolean notify) {
+        super.neighborUpdate(state, world, pos, block, from, notify);
+        if (world instanceof ServerWorld server && world.getBlockEntity(pos) instanceof AbstractDoubleSlabBlockEntity entity && entity.hasAquaticHalf()) {
+            AquaticComponents.neighborChanged(server, pos);
+        }
+    }
+
     protected BlockState getStateForNeighborUpdate(BlockState state, Direction direction, BlockState neighborState, WorldAccess world, BlockPos pos, BlockPos neighborPos) {
+        if (world instanceof ServerWorld server && world.getBlockEntity(pos) instanceof AbstractDoubleSlabBlockEntity entity && entity.hasAquaticHalf()) {
+            AquaticComponents.scheduleCoral(server, pos);
+        }
         if (direction == Direction.UP && world instanceof ServerWorld server
                 && world.getBlockEntity(pos) instanceof AbstractDoubleSlabBlockEntity entity) {
             entity.refreshSnow(server, neighborState.isIn(BlockTags.SNOW));

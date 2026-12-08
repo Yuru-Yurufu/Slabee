@@ -1337,35 +1337,35 @@ public class ModBlocks {
                     .instrument(NoteBlockInstrument.BASS)));
 
     public static final Block TUBE_CORAL_SLAB = registerBlock("tube_coral_slab",
-            new SlabBlock(AbstractBlock.Settings.create()
+            new AquaticSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.TUBE_CORAL_BLOCK.getDefaultMapColor())
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.CORAL)
                     .instrument(NoteBlockInstrument.BASS)));
 
     public static final Block BRAIN_CORAL_SLAB = registerBlock("brain_coral_slab",
-            new SlabBlock(AbstractBlock.Settings.create()
+            new AquaticSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.BRAIN_CORAL_BLOCK.getDefaultMapColor())
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.CORAL)
                     .instrument(NoteBlockInstrument.BASS)));
 
     public static final Block BUBBLE_CORAL_SLAB = registerBlock("bubble_coral_slab",
-            new SlabBlock(AbstractBlock.Settings.create()
+            new AquaticSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.BUBBLE_CORAL_BLOCK.getDefaultMapColor())
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.CORAL)
                     .instrument(NoteBlockInstrument.BASS)));
 
     public static final Block FIRE_CORAL_SLAB = registerBlock("fire_coral_slab",
-            new SlabBlock(AbstractBlock.Settings.create()
+            new AquaticSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.FIRE_CORAL_BLOCK.getDefaultMapColor())
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.CORAL)
                     .instrument(NoteBlockInstrument.BASS)));
 
     public static final Block HORN_CORAL_SLAB = registerBlock("horn_coral_slab",
-            new SlabBlock(AbstractBlock.Settings.create()
+            new AquaticSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.HORN_CORAL_BLOCK.getDefaultMapColor())
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.CORAL)
@@ -1402,13 +1402,13 @@ public class ModBlocks {
                     .sounds(BlockSoundGroup.CORAL)));
 
     public static final Block SPONGE_SLAB = registerBlock("sponge_slab",
-            new SlabBlock(AbstractBlock.Settings.create()
+            new AquaticSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.SPONGE.getDefaultMapColor())
                     .strength(0.6F)
                     .sounds(BlockSoundGroup.SPONGE)));
 
     public static final Block WET_SPONGE_SLAB = registerBlock("wet_sponge_slab",
-            new SlabBlock(AbstractBlock.Settings.create()
+            new AquaticSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.WET_SPONGE.getDefaultMapColor())
                     .strength(0.6F)
                     .sounds(BlockSoundGroup.WET_SPONGE)));
@@ -3175,35 +3175,35 @@ public class ModBlocks {
                     .instrument(NoteBlockInstrument.BASS)));
 
     public static final Block TUBE_CORAL_VERTICAL_SLAB = registerBlock("tube_coral_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new AquaticVerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.TUBE_CORAL_BLOCK.getDefaultMapColor())
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.CORAL)
                     .instrument(NoteBlockInstrument.BASS)));
 
     public static final Block BRAIN_CORAL_VERTICAL_SLAB = registerBlock("brain_coral_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new AquaticVerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.BRAIN_CORAL_BLOCK.getDefaultMapColor())
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.CORAL)
                     .instrument(NoteBlockInstrument.BASS)));
 
     public static final Block BUBBLE_CORAL_VERTICAL_SLAB = registerBlock("bubble_coral_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new AquaticVerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.BUBBLE_CORAL_BLOCK.getDefaultMapColor())
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.CORAL)
                     .instrument(NoteBlockInstrument.BASS)));
 
     public static final Block FIRE_CORAL_VERTICAL_SLAB = registerBlock("fire_coral_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new AquaticVerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.FIRE_CORAL_BLOCK.getDefaultMapColor())
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.CORAL)
                     .instrument(NoteBlockInstrument.BASS)));
 
     public static final Block HORN_CORAL_VERTICAL_SLAB = registerBlock("horn_coral_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new AquaticVerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.HORN_CORAL_BLOCK.getDefaultMapColor())
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.CORAL)
@@ -3240,13 +3240,13 @@ public class ModBlocks {
                     .sounds(BlockSoundGroup.CORAL)));
 
     public static final Block SPONGE_VERTICAL_SLAB = registerBlock("sponge_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new AquaticVerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.SPONGE.getDefaultMapColor())
                     .strength(0.6F)
                     .sounds(BlockSoundGroup.SPONGE)));
 
     public static final Block WET_SPONGE_VERTICAL_SLAB = registerBlock("wet_sponge_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new AquaticVerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.WET_SPONGE.getDefaultMapColor())
                     .strength(0.6F)
                     .sounds(BlockSoundGroup.WET_SPONGE)));

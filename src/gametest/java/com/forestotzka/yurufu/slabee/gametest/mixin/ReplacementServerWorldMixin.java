@@ -21,12 +21,16 @@ abstract class ReplacementServerWorldMixin {
     private void onSound(PlayerEntity player, double x, double y, double z, RegistryEntry<SoundEvent> sound, SoundCategory category,
                          float volume, float pitch, long seed, CallbackInfo ci) {
         var probe = ReplacementProbe.at((ServerWorld)(Object)this, BlockPos.ofFloored(x, y, z));
-        if (probe != null && sound.value() == SoundEvents.ITEM_SHOVEL_FLATTEN) probe.flattenSounds++;
+        if (probe == null) return;
+        if (sound.value() == SoundEvents.ITEM_SHOVEL_FLATTEN) probe.flattenSounds++;
+        if (sound.value() == SoundEvents.BLOCK_SPONGE_ABSORB) probe.absorbSounds++;
+        if (sound.value() == SoundEvents.BLOCK_WET_SPONGE_DRIES) probe.drySounds++;
     }
 
     @Inject(method = "syncWorldEvent", at = @At("HEAD"))
     private void onWorldEvent(PlayerEntity player, int event, BlockPos pos, int data, CallbackInfo ci) {
         var probe = ReplacementProbe.at((ServerWorld)(Object)this, pos);
+        if (probe != null && event == net.minecraft.world.WorldEvents.WET_SPONGE_DRIES_OUT) probe.dryEffects++;
         if (probe != null && event == 1505) probe.boneMealEffects++;
     }
 
