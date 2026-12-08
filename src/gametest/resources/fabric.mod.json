@@ -5,6 +5,7 @@
     "name": "Slabee GameTests",
     "description": "Slabee の自動テスト（開発用。配布しない）",
     "environment": "*",
+    "mixins": ["slabee-gametest.mixins.json"],
     "entrypoints": {
         "fabric-gametest": [
             "com.forestotzka.yurufu.slabee.gametest.StackingGameTests",
@@ -15,7 +16,9 @@
             "com.forestotzka.yurufu.slabee.gametest.InnerFaceGameTests",
             "com.forestotzka.yurufu.slabee.gametest.PersistenceSpikeGameTests",
             "com.forestotzka.yurufu.slabee.gametest.ComponentRefGameTests",
-            "com.forestotzka.yurufu.slabee.gametest.ComponentRemovalGameTests"
+            "com.forestotzka.yurufu.slabee.gametest.ComponentRemovalGameTests",
+            "com.forestotzka.yurufu.slabee.gametest.ComponentReplacementGameTests",
+            "com.forestotzka.yurufu.slabee.component.ReplacementPropertyGameTests"
         ]
     },
     "depends": {

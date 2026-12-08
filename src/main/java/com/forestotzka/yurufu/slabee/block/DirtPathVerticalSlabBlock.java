@@ -56,7 +56,7 @@ public class DirtPathVerticalSlabBlock extends VerticalSlabBlock {
 
     @Override
     protected void scheduledTick(BlockState state, ServerWorld world, BlockPos pos, Random random) {
-        setToDirtVerticalSlab(null, state, world, pos);
+        DirtPathSlabBlock.revertIfBlocked(state, world, pos);
     }
 
     @Override

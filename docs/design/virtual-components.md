@@ -342,7 +342,7 @@ The following decisions are part of the current beta.4 target.
   prevent a safe primary implementation. The spike record must list failed
   conditions, attempted approaches, measured performance, and remaining constraints.
   Before fallback is adopted, those results must be reported to the owner in Japanese
-  and receive explicit approval. Codex must not select fallback automatically.
+  and receive explicit approval. Do not select fallback automatically.
 - After that explicit approval, only the cell-wide fixed-area fallback described
   here may be implemented. This fallback never uses an entity AABB. It computes
   one force for the cell as

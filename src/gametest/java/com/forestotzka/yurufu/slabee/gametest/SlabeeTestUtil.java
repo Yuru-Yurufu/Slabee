@@ -8,6 +8,8 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.ItemUsageContext;
 import net.minecraft.registry.Registries;
+import net.minecraft.registry.entry.RegistryEntry;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.test.GameTestException;
 import net.minecraft.test.TestContext;
 import net.minecraft.util.Hand;
@@ -16,6 +18,14 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.GameMode;
+import net.minecraft.world.chunk.WorldChunk;
+import net.minecraft.world.event.BlockPositionSource;
+import net.minecraft.world.event.GameEvent;
+import net.minecraft.world.event.PositionSource;
+import net.minecraft.world.event.listener.GameEventListener;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * テスト共通の操作。実際のプレイヤー操作と同じ経路（アイテムをブロックに使う）でブロックを置く。
@@ -72,6 +82,34 @@ final class SlabeeTestUtil {
     static void expectState(TestContext context, BlockPos relPos, BlockState expected) {
         BlockState actual = context.getBlockState(relPos);
         context.assertTrue(actual.equals(expected), "ブロックの状態が違う: 期待=" + expected + " 実際=" + actual);
+    }
+
+    /** {@code rel} のセルで出たゲームイベントを記録する（ほかのセルのイベントは数えない） */
+    static List<RegistryEntry<GameEvent>> listen(TestContext context, BlockPos rel) {
+        BlockPos abs = context.getAbsolutePos(rel);
+        List<RegistryEntry<GameEvent>> events = new ArrayList<>();
+        GameEventListener listener = new GameEventListener() {
+            @Override
+            public PositionSource getPositionSource() {
+                return new BlockPositionSource(abs);
+            }
+
+            @Override
+            public int getRange() {
+                return 1;
+            }
+
+            @Override
+            public boolean listen(ServerWorld world, RegistryEntry<GameEvent> event, GameEvent.Emitter emitter, Vec3d emitterPos) {
+                if (BlockPos.ofFloored(emitterPos).equals(abs)) {
+                    events.add(event);
+                }
+                return false;
+            }
+        };
+        WorldChunk chunk = context.getWorld().getWorldChunk(abs);
+        chunk.getGameEventDispatcher(abs.getY() >> 4).addListener(listener);
+        return events;
     }
 
     static String id(Block block) {
