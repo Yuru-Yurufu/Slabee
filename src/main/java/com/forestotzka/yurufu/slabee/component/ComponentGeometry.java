@@ -10,14 +10,14 @@ import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 
 /** スロットと向き・範囲の対応（virtual-components.md「Canonical slot mapping」） */
-final class ComponentGeometry {
+public final class ComponentGeometry {
     /** ヒット位置を面の内側へずらす量。面ちょうどの座標で、隣のスロットと迷わないようにする */
     static final double HIT_INSET = 1.0E-4;
 
     private ComponentGeometry() {}
 
     /** ダブルハーフのスロットが占める側 */
-    static Direction doubleSide(Direction.Axis axis, ComponentLocation location) {
+    public static Direction doubleSide(Direction.Axis axis, ComponentLocation location) {
         boolean positive = location == ComponentLocation.POSITIVE;
         return switch (axis) {
             case Y -> positive ? Direction.UP : Direction.DOWN;
@@ -47,7 +47,7 @@ final class ComponentGeometry {
     }
 
     /** ダブルハーフの中身を、単体のハーフとしての状態に揃える */
-    static BlockState normalizeDoubleState(BlockState state, Direction side) {
+    public static BlockState normalizeDoubleState(BlockState state, Direction side) {
         BlockState result = state;
         if (result.getBlock() instanceof SlabBlock && result.contains(Properties.SLAB_TYPE)) {
             result = result.with(Properties.SLAB_TYPE, side == Direction.UP ? SlabType.TOP : SlabType.BOTTOM);

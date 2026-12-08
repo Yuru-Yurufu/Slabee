@@ -7,6 +7,7 @@
     "environment": "*",
     "mixins": ["slabee-gametest.mixins.json"],
     "entrypoints": {
+        "main": ["com.forestotzka.yurufu.slabee.gametest.ForeignSlabs"],
         "fabric-gametest": [
             "com.forestotzka.yurufu.slabee.gametest.StackingGameTests",
             "com.forestotzka.yurufu.slabee.gametest.HalfBreakGameTests",
@@ -15,6 +16,7 @@
             "com.forestotzka.yurufu.slabee.gametest.LightingGameTests",
             "com.forestotzka.yurufu.slabee.gametest.InnerFaceGameTests",
             "com.forestotzka.yurufu.slabee.gametest.PersistenceSpikeGameTests",
+            "com.forestotzka.yurufu.slabee.gametest.ComponentPersistenceGameTests",
             "com.forestotzka.yurufu.slabee.gametest.ComponentRefGameTests",
             "com.forestotzka.yurufu.slabee.gametest.ComponentRemovalGameTests",
             "com.forestotzka.yurufu.slabee.gametest.ComponentReplacementGameTests",

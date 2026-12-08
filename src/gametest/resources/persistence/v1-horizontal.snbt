@@ -1,0 +1,4 @@
+{positive_slab:{id:"slabee:dirt_path_slab",facing:"south"},negative_slab:{id:"slabee:grass_slab",facing:"south"},
+ slabee_components:{version:1,
+ positive:{Name:"slabee:dirt_path_slab",Properties:{persistent:"false",type:"bottom",waterlogged:"true"}},
+ negative:{Name:"slabee:grass_slab",Properties:{type:"top",snowy:"true"}}}}

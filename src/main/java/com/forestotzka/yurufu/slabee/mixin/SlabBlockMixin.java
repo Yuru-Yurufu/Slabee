@@ -1,8 +1,6 @@
 package com.forestotzka.yurufu.slabee.mixin;
 
-import com.forestotzka.yurufu.slabee.SlabeeUtils;
 import com.forestotzka.yurufu.slabee.block.AbstractDoubleSlabBlock;
-import com.forestotzka.yurufu.slabee.block.DoubleSlabBlockEntity;
 import com.forestotzka.yurufu.slabee.block.DoubleSlabUtils;
 import com.forestotzka.yurufu.slabee.block.ModBlocks;
 import net.minecraft.block.Block;
@@ -13,12 +11,10 @@ import net.minecraft.item.BlockItem;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemPlacementContext;
 import net.minecraft.item.ItemStack;
-import net.minecraft.registry.Registries;
 import net.minecraft.registry.tag.BlockTags;
 import net.minecraft.registry.tag.ItemTags;
 import net.minecraft.state.property.EnumProperty;
 import net.minecraft.state.property.Properties;
-import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.shape.VoxelShape;
@@ -39,37 +35,14 @@ public abstract class SlabBlockMixin extends BlockMixin {
         BlockPos pos = ctx.getBlockPos();
         World world = ctx.getWorld();
         BlockState oldState = world.getBlockState(pos);
-        BlockState newState;
 
         if (oldState.isIn(BlockTags.SLABS)) {
-            Block positiveSlab;
-            Block negativeSlab;
             Item placementItem = ctx.getStack().getItem();
 
             if (placementItem instanceof BlockItem blockItem) {
-                if (oldState.get(SlabBlock.TYPE) == SlabType.BOTTOM) {
-                    positiveSlab = blockItem.getBlock();
-                    negativeSlab = oldState.getBlock();
-                } else {
-                    positiveSlab = oldState.getBlock();
-                    negativeSlab = blockItem.getBlock();
-                }
-
-                Identifier positiveId = Registries.BLOCK.getId(positiveSlab);
-                Identifier negativeId = Registries.BLOCK.getId(negativeSlab);
-
-                newState = SlabeeUtils.getAbstractState(positiveSlab, negativeSlab, ModBlocks.DOUBLE_SLAB_BLOCK.getDefaultState());
-
                 if (DoubleSlabUtils.canPlace(ctx, getCollisionShape(ctx.getStack(), oldState))) {
-                    world.setBlockState(pos, newState, 3);
-
-                    DoubleSlabBlockEntity blockEntity = (DoubleSlabBlockEntity) world.getBlockEntity(pos);
-                    if (blockEntity != null) {
-                        blockEntity.setPositiveSlabId(positiveId);
-                        blockEntity.setNegativeSlabId(negativeId);
-                    }
-
-                    cir.setReturnValue(newState);
+                    cir.setReturnValue(AbstractDoubleSlabBlock.stack(world, pos, oldState, blockItem.getBlock().getDefaultState(),
+                            oldState.get(SlabBlock.TYPE) == SlabType.TOP, ModBlocks.DOUBLE_SLAB_BLOCK.getDefaultState()));
                     cir.cancel();
                     return;
                 }

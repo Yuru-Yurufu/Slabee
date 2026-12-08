@@ -1,4 +1,4 @@
-package com.forestotzka.yurufu.slabee.gametest.persistence;
+package com.forestotzka.yurufu.slabee.component.persistence;
 
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;

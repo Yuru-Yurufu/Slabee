@@ -2,9 +2,13 @@ package com.forestotzka.yurufu.slabee.block;
 
 import com.forestotzka.yurufu.slabee.Slabee;
 import com.forestotzka.yurufu.slabee.SlabeeUtils;
+import com.forestotzka.yurufu.slabee.block.enums.VerticalSlabAxis;
+import com.forestotzka.yurufu.slabee.component.ComponentReplacement;
+import com.forestotzka.yurufu.slabee.component.persistence.ComponentStateCodec.*;
+import com.forestotzka.yurufu.slabee.component.persistence.ComponentStateCodec;
+import com.forestotzka.yurufu.slabee.component.persistence.Diagnostics;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
-import net.minecraft.block.SlabBlock;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.block.entity.BlockEntityType;
 import net.minecraft.nbt.NbtCompound;
@@ -12,72 +16,108 @@ import net.minecraft.network.listener.ClientPlayPacketListener;
 import net.minecraft.network.packet.Packet;
 import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket;
 import net.minecraft.registry.Registries;
+import net.minecraft.registry.RegistryKeys;
 import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.state.property.Properties;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
 import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.world.World;
+import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
 import java.util.function.ToIntFunction;
 
 import static com.forestotzka.yurufu.slabee.block.AbstractDoubleSlabBlock.LIGHT_LEVEL;
 
 public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
-    protected final Identifier defaultPositiveSlabId;
-    protected final Identifier defaultNegativeSlabId;
-    protected final BlockState defaultPositiveSlabState;
-    protected final BlockState defaultNegativeSlabState;
-    protected Identifier positiveSlabId;
-    protected Identifier negativeSlabId;
+    public static ToIntFunction<BlockState> LUMINANCE = state -> state.get(LIGHT_LEVEL);
+    private static final Diagnostics DIAGNOSTICS = new Diagnostics(System::currentTimeMillis, 8, 60_000, Slabee.LOGGER::warn);
+    private final Family family;
     protected BlockState positiveSlabState;
     protected BlockState negativeSlabState;
-    protected final BlockState defaultBlockState = this.getCachedState();
-    protected BlockState blockState = defaultBlockState;
-    public static ToIntFunction<BlockState> LUMINANCE = (state) -> (Integer)state.get(LIGHT_LEVEL);
+    private Direction legacyPositiveFacing = Direction.SOUTH;
+    private Direction legacyNegativeFacing = Direction.SOUTH;
 
-    private boolean init = true;
+    // 移行確定前にチャンクが保存されても、元の入力をそのまま次回に渡す。
+    private record PendingRead(Decoded decoded, NbtCompound input, boolean publish) {}
+    private @Nullable PendingRead pendingRead;
+    private boolean installed;
 
-    public AbstractDoubleSlabBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state, Identifier defaultPositiveSlabId, Identifier defaultNegativeSlabId) {
+    void setInstalled(boolean installed) {
+        this.installed = installed;
+    }
+
+    protected AbstractDoubleSlabBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state, Family family,
+                                            Block defaultPositive, Block defaultNegative) {
         super(type, pos, state);
+        this.family = family;
+        positiveSlabState = inSlot(defaultPositive.getDefaultState(), Side.POSITIVE, axis());
+        negativeSlabState = inSlot(defaultNegative.getDefaultState(), Side.NEGATIVE, axis());
+    }
 
-        this.defaultPositiveSlabId = defaultPositiveSlabId;
-        this.defaultNegativeSlabId = defaultNegativeSlabId;
-        this.defaultPositiveSlabState = Registries.BLOCK.get(defaultPositiveSlabId).getDefaultState();
-        this.defaultNegativeSlabState = Registries.BLOCK.get(defaultNegativeSlabId).getDefaultState();
+    private @Nullable VerticalSlabAxis axis() {
+        return family == Family.VERTICAL ? getCachedState().getOrEmpty(DoubleVerticalSlabBlock.AXIS).orElse(VerticalSlabAxis.X) : null;
+    }
 
-        this.positiveSlabId = this.defaultPositiveSlabId;
-        this.negativeSlabId = this.defaultNegativeSlabId;
-        this.positiveSlabState = this.defaultPositiveSlabState;
-        this.negativeSlabState = this.defaultNegativeSlabState;
+    private @Nullable VerticalSlabAxis restoreAxis() {
+        if (pendingRead != null && !pendingRead.input.contains(ComponentStateCodec.COMPONENTS_KEY)
+                && pendingRead.input.contains(ComponentStateCodec.AXIS_KEY) && !pendingRead.decoded.has(Issue.INVALID_AXIS)) {
+            return pendingRead.decoded.axis();
+        }
+        return axis();
+    }
+
+    private BlockState inSlot(BlockState state, Side side, @Nullable VerticalSlabAxis axis) {
+        if (side == Side.NEGATIVE && state.isOf(ModBlocks.DIRT_PATH_SLAB)) state = ModBlocks.DIRT_SLAB.getDefaultState();
+        return ComponentStateCodec.applySlot(state, family, side, axis);
     }
 
     public Identifier getPositiveSlabId() {
-        return positiveSlabId;
+        return Registries.BLOCK.getId(positiveSlabState.getBlock());
     }
 
     public void setPositiveSlabId(Identifier id) {
-        this.positiveSlabId = id;
-        updatePositiveSlabState();
-        updateBlockProperties();
+        BlockState partner = pendingRead == null ? negativeSlabState : pendingRead.decoded.negative().orElse(null);
+        if (partner != null) setSlabs(Registries.BLOCK.get(id).getDefaultState(), partner);
     }
 
     public Identifier getNegativeSlabId() {
-        return negativeSlabId;
+        return Registries.BLOCK.getId(negativeSlabState.getBlock());
     }
 
     public void setNegativeSlabId(Identifier id) {
-        if (id.equals(Identifier.of(Slabee.MOD_ID, "dirt_path_slab"))) {
-            this.negativeSlabId = Identifier.of(Slabee.MOD_ID, "dirt_slab");
-        } else {
-            this.negativeSlabId = id;
+        BlockState partner = pendingRead == null ? positiveSlabState : pendingRead.decoded.positive().orElse(null);
+        if (partner != null) setSlabs(partner, Registries.BLOCK.get(id).getDefaultState());
+    }
+
+    /** 重ね置きでは既存のハーフの固有状態も引き継ぎ、両側を一緒に確定する。 */
+    public boolean setSlabs(BlockState positive, BlockState negative) {
+        VerticalSlabAxis axis = restoreAxis();
+        positive = inSlot(positive, Side.POSITIVE, axis);
+        negative = inSlot(negative, Side.NEGATIVE, axis);
+        if (world != null) {
+            positive = ComponentReplacement.refreshEnvironment(positive, world, pos, true);
+            negative = ComponentReplacement.refreshEnvironment(negative, world, pos, family == Family.VERTICAL);
         }
-        updateNegativeSlabState();
-        updateBlockProperties();
+        if (world instanceof ServerWorld server) {
+            BlockState outer = getCachedState();
+            if (axis != null) outer = outer.with(DoubleVerticalSlabBlock.AXIS, axis);
+            return replaceSlabStates(server, positive, negative, SlabeeUtils.getAbstractState(positive, negative, outer));
+        } else {
+            positiveSlabState = positive;
+            negativeSlabState = negative;
+            pendingRead = null;
+            redrawClient();
+            return true;
+        }
     }
 
     /** チャンクの描画を組み立てるときに、両側のハーフをモデルへ渡す（Fabric の RenderDataBlockEntity） */
     public Object getRenderData() {
+        if (pendingRead != null && world instanceof ServerWorld) return null;
         return new DoubleSlabRenderData(this.positiveSlabState, this.negativeSlabState, this.isRenderDataX());
     }
 
@@ -95,12 +135,12 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
     }
 
     public int getPositiveRenderLayerType() {
-        Block block = Registries.BLOCK.get(this.positiveSlabId);
+        Block block = positiveSlabState.getBlock();
         return getRenderLayerType(block);
     }
 
     public int getNegativeRenderLayerType() {
-        Block block = Registries.BLOCK.get(this.negativeSlabId);
+        Block block = negativeSlabState.getBlock();
         return getRenderLayerType(block);
     }
 
@@ -123,46 +163,165 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
 
     @Override
     public NbtCompound toInitialChunkDataNbt(RegistryWrapper.WrapperLookup registryLookup) {
-        NbtCompound nbt = this.createComponentlessNbt(registryLookup);
-        // 描画用の状態は通信だけに載せる。チャンクの保存形式は従来どおり。
-        nbt.putInt("positive_render_state", Block.getRawIdFromState(positiveSlabState));
-        nbt.putInt("negative_render_state", Block.getRawIdFromState(negativeSlabState));
+        NbtCompound nbt = new NbtCompound();
+        writeSlabs(nbt, true);
         return nbt;
     }
 
-    protected void finishReadingSlabs(NbtCompound nbt) {
-        updateSlabState();
-        positiveSlabState = readRenderState(nbt, "positive_render_state", positiveSlabState);
-        negativeSlabState = readRenderState(nbt, "negative_render_state", negativeSlabState);
-        updateBlockProperties();
+    @Override
+    protected void writeNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registries) {
+        super.writeNbt(nbt, registries);
+        writeSlabs(nbt, false);
     }
 
-    private static BlockState readRenderState(NbtCompound nbt, String key, BlockState fallback) {
-        if (nbt.contains(key, NbtCompound.INT_TYPE)) {
-            BlockState state = Block.getStateFromRawId(nbt.getInt(key));
-            if (state.isOf(fallback.getBlock())) return state;
+    private void writeSlabs(NbtCompound nbt, boolean sync) {
+        if (pendingRead != null) {
+            if (!sync) {
+                nbt.copyFrom(pendingRead.input);
+                return;
+            }
+            // 欠損時は仮の両側を送らず、単体化または空気化の確定を待つ。
+            if (pendingRead.decoded.outcome() != Outcome.DOUBLE) return;
         }
-        return fallback;
+        ComponentStateCodec.write(nbt, family, positiveSlabState, negativeSlabState, axis(), sync);
+        if (family == Family.HORIZONTAL) {
+            nbt.getCompound(ComponentStateCodec.LEGACY_POSITIVE_KEY).putString("facing", legacyPositiveFacing.getName());
+            nbt.getCompound(ComponentStateCodec.LEGACY_NEGATIVE_KEY).putString("facing", legacyNegativeFacing.getName());
+        }
+    }
+
+    @Override
+    public void readNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registries) {
+        super.readNbt(nbt, registries);
+        if (!ComponentStateCodec.hasSlotData(nbt)) return;
+
+        Decoded decoded = ComponentStateCodec.read(nbt, family, registries.getWrapperOrThrow(RegistryKeys.BLOCK),
+                Catalog.SLABEE, axis(), problem -> DIAGNOSTICS.report(problem.issue(), pos.toShortString() + " " + problem.detail()),
+                world == null || world.isClient);
+        if (family == Family.HORIZONTAL) {
+            legacyPositiveFacing = legacyFacing(nbt.getCompound(ComponentStateCodec.LEGACY_POSITIVE_KEY));
+            legacyNegativeFacing = legacyFacing(nbt.getCompound(ComponentStateCodec.LEGACY_NEGATIVE_KEY));
+        }
+        BlockState oldPositive = positiveSlabState;
+        BlockState oldNegative = negativeSlabState;
+        if (decoded.outcome() == Outcome.DOUBLE) {
+            positiveSlabState = inSlot(decoded.positive().orElseThrow(), Side.POSITIVE, decoded.axis());
+            negativeSlabState = inSlot(decoded.negative().orElseThrow(), Side.NEGATIVE, decoded.axis());
+        }
+
+        if (world != null && world.isClient) {
+            pendingRead = null;
+            redrawClient();
+            return;
+        }
+        NbtCompound input = new NbtCompound();
+        for (String key : List.of(ComponentStateCodec.COMPONENTS_KEY, ComponentStateCodec.LEGACY_POSITIVE_KEY,
+                ComponentStateCodec.LEGACY_NEGATIVE_KEY, ComponentStateCodec.AXIS_KEY)) {
+            if (nbt.contains(key)) input.put(key, nbt.get(key).copy());
+        }
+        boolean changed = positiveSlabState != oldPositive || negativeSlabState != oldNegative;
+        boolean awaitingUpdate = pendingRead != null && (pendingRead.publish || pendingRead.decoded.outcome() != Outcome.DOUBLE);
+        pendingRead = new PendingRead(decoded, input, world instanceof ServerWorld && (changed || awaitingUpdate));
+        if (installed && world instanceof ServerWorld server) DoubleSlabLoads.enqueue(server, this);
+    }
+
+    private static Direction legacyFacing(NbtCompound slot) {
+        Direction facing = Direction.byName(slot.getString("facing"));
+        return facing != null ? facing : Direction.SOUTH;
+    }
+
+    private void redrawClient() {
+        if (world != null && world.isClient) world.updateListeners(pos, getCachedState(), getCachedState(), Block.NOTIFY_LISTENERS);
+    }
+
+    boolean hasPendingRead() {
+        return pendingRead != null;
+    }
+
+    /** false は tick 可能なチャンクで再試行する。待機中は元の NBT を保存する。 */
+    boolean finishLoading(ServerWorld server, boolean ticking) {
+        BlockState outer = getCachedState();
+        if (!installed || isRemoved() || world != server || !getType().supports(outer)) return true;
+        PendingRead pending = pendingRead;
+        if (pending == null) {
+            // NBT がない設置直後のセルは、欠損として扱わない。
+            BlockState summary = SlabeeUtils.getAbstractState(positiveSlabState, negativeSlabState, outer);
+            return summary == outer || (ticking && replaceSlabStates(server, positiveSlabState, negativeSlabState, summary));
+        }
+
+        Decoded data = pending.decoded;
+        VerticalSlabAxis axis = restoreAxis();
+        if (data.outcome() != Outcome.DOUBLE) {
+            if (!ticking) return false;
+            BlockState single = data.singleizedState().orElseThrow();
+            if (!single.isAir()) {
+                Side side = data.positive().isPresent() ? Side.POSITIVE : Side.NEGATIVE;
+                single = ComponentReplacement.refreshEnvironment(inSlot(single, side, axis), server, pos, true);
+            }
+            return server.setBlockState(pos, single, Block.NOTIFY_ALL);
+        }
+
+        BlockState positive = inSlot(data.positive().orElseThrow(), Side.POSITIVE, axis);
+        BlockState negative = inSlot(data.negative().orElseThrow(), Side.NEGATIVE, axis);
+        if (ticking) {
+            positive = ComponentReplacement.refreshEnvironment(positive, server, pos, true);
+            negative = ComponentReplacement.refreshEnvironment(negative, server, pos, family == Family.VERTICAL);
+        } else if (readsNeighbors(positive) || readsNeighbors(negative)) {
+            return false;
+        }
+        if (axis != null) outer = outer.with(DoubleVerticalSlabBlock.AXIS, axis);
+        BlockState summary = SlabeeUtils.getAbstractState(positive, negative, outer);
+        if (summary != getCachedState()) return ticking && replaceSlabStates(server, positive, negative, summary);
+
+        boolean redraw = pending.publish || positive != positiveSlabState || negative != negativeSlabState;
+        positiveSlabState = positive;
+        negativeSlabState = negative;
+        pendingRead = null;
+        // 保存形式だけの移行は次の通常保存に任せる。外側が同じなら隣には通知しない。
+        if (pending.publish) server.markDirty(pos);
+        if (redraw) server.updateListeners(pos, outer, outer, Block.NOTIFY_LISTENERS);
+        return true;
+    }
+
+    private static boolean readsNeighbors(BlockState state) {
+        return state.contains(Properties.SNOWY) || state.contains(Properties.DISTANCE_1_7);
+    }
+
+    @Override
+    public void setWorld(World world) {
+        super.setWorld(world);
+        if (world.isClient) pendingRead = null;
+    }
+
+    @Override
+    public void setCachedState(BlockState state) {
+        VerticalSlabAxis previous = axis();
+        super.setCachedState(state);
+        if (family == Family.VERTICAL && previous != axis()) {
+            positiveSlabState = inSlot(positiveSlabState, Side.POSITIVE, axis());
+            negativeSlabState = inSlot(negativeSlabState, Side.NEGATIVE, axis());
+        }
     }
 
     /** 通知より先に両側と外側を揃える。外側が同じ場合も描画と隣の状態を更新する。 */
     public boolean replaceSlabStates(ServerWorld world, BlockState positive, BlockState negative, BlockState outer) {
         BlockState oldOuter = getCachedState();
-        BlockState oldSummary = blockState;
         BlockState oldPositive = positiveSlabState;
         BlockState oldNegative = negativeSlabState;
-        setSlabStates(positive, negative, outer);
+        positiveSlabState = positive;
+        negativeSlabState = negative;
         boolean committed = outer == oldOuter;
         try {
             if (!committed) committed = world.setBlockState(pos, outer, Block.FORCE_STATE);
         } finally {
             if (!committed) {
-                setSlabStates(oldPositive, oldNegative, oldSummary);
+                positiveSlabState = oldPositive;
+                negativeSlabState = oldNegative;
                 if (world.getBlockState(pos) == outer) world.setBlockState(pos, oldOuter, Block.FORCE_STATE);
             }
         }
         if (!committed) return false;
-        init = false;
+        pendingRead = null;
         markDirty();
         world.updateListeners(pos, oldOuter, outer, Block.NOTIFY_ALL);
         world.updateNeighbors(pos, outer.getBlock());
@@ -170,52 +329,8 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
         return true;
     }
 
-    private void setSlabStates(BlockState positive, BlockState negative, BlockState outer) {
-        positiveSlabState = positive;
-        negativeSlabState = negative;
-        positiveSlabId = Registries.BLOCK.getId(positive.getBlock());
-        negativeSlabId = Registries.BLOCK.getId(negative.getBlock());
-        blockState = outer;
-    }
-
-    public void updateBlockProperties() {
-        if (world != null) {
-            if (!this.world.isClient()) {
-                this.blockState = SlabeeUtils.getAbstractState(positiveSlabState, negativeSlabState, world.getBlockState(pos));
-                world.setBlockState(pos, this.blockState, 3);
-                this.markDirty();
-                world.updateListeners(this.pos, this.getCachedState(), this.blockState, 3);
-            } else {
-                // クライアント：両側のハーフが変わったら、チャンクの描画を組み立て直す
-                world.updateListeners(this.pos, this.getCachedState(), this.getCachedState(), 3);
-            }
-        } else {
-            this.blockState = this.defaultBlockState;
-        }
-    }
-
-    public void serverTick(World world, BlockPos pos, BlockState state) {
-        if (init) {
-            updateBlockProperties();
-            init = false;
-        }
-    }
-
     public BlockState getBlockState() {
-        return this.blockState;
-    }
-
-    protected void updateSlabState() {
-        updatePositiveSlabState();
-        updateNegativeSlabState();
-    }
-
-    protected abstract void updatePositiveSlabState();
-    protected abstract void updateNegativeSlabState();
-
-    protected boolean isTrueSlabId(Identifier i) {
-        Block block = Registries.BLOCK.get(i);
-        return DoubleSlabUtils.isTrueSlabId(i) && (block instanceof SlabBlock || block instanceof VerticalSlabBlock);
+        return getCachedState();
     }
 
     public abstract VoxelShape getPositiveOutlineShape();

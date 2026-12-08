@@ -247,7 +247,6 @@ final class SceneBuilder {
         world.setBlockState(pos, state, 3);
         BlockEntity blockEntity = world.getBlockEntity(pos);
         if (blockEntity instanceof DoubleVerticalSlabBlockEntity entity) {
-            entity.setAxis(axis);
             entity.setPositiveSlabId(Registries.BLOCK.getId(positive));
             entity.setNegativeSlabId(Registries.BLOCK.getId(negative));
         }
