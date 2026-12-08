@@ -622,6 +622,9 @@ gate, not an unanswered design decision. The spike is not the Stage 6 implementa
     plants and drops, exercise mixed partners and both dimensions, and reload
     scheduled and inactive cells after an actual chunk unload. All three rows
     await Windows manual checks.
+- 2026-12-08: Horizontal stacking requires both blocks to be `SlabBlock`s in the
+  `minecraft:slabs` block tag. Any other pair uses vanilla placement, so an
+  untagged slab stays in place. 122 GameTests pass.
 - Dev-environment note: Sodium cannot load in the yarn dev runtime (`getColorIndex`
   name clash in `BakedQuad`). Check it in a production-mapped client instead
   (Loom 1.10+ `ClientProductionRunTask`).
