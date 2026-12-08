@@ -2,6 +2,9 @@ package com.forestotzka.yurufu.slabee.mixin;
 
 import com.forestotzka.yurufu.slabee.SlabeeUtils;
 import com.forestotzka.yurufu.slabee.block.*;
+import com.forestotzka.yurufu.slabee.component.LoweredPlants;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.entity.BlockEntity;
@@ -42,6 +45,25 @@ public abstract class EntityMixin {
 
     @Unique
     private final Random random = new Random();
+
+    @WrapOperation(method = "checkBlockCollision", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/block/BlockState;onEntityCollision(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/entity/Entity;)V"))
+    private void plantContact(BlockState state, World world, BlockPos pos, Entity entity, Operation<Void> contact) {
+        if (state.isAir()) {
+            contact.call(state, world, pos, entity);
+            return;
+        }
+        if (!LoweredPlants.lowered(world, pos, state) || entity.getBoundingBox().minY + 1e-7 < pos.getY() + 1 - LoweredPlants.DROP) {
+            contact.call(state, world, pos, entity);
+        }
+        if (!LoweredPlants.mayContainPlantAbove(state)) return;
+        double top = entity.getBoundingBox().maxY - 1e-7;
+        // 上のセルにも入った場合は、そのセルの通常の走査で一度だけ呼ばれる。
+        if (top < pos.getY() + 1 - LoweredPlants.DROP || top >= pos.getY() + 1) return;
+        BlockPos above = pos.up();
+        BlockState flower = world.getBlockState(above);
+        if (LoweredPlants.lowered(world, above, flower)) contact.call(flower, world, above, entity);
+    }
 
     @Redirect(method = "getVelocityMultiplier", at = @At(value = "INVOKE", target = "Lnet/minecraft/block/Block;getVelocityMultiplier()F", ordinal = 0))
     private float modifyVelocityMultiplier(Block block) {
