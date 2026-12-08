@@ -1,0 +1,3 @@
+{axis:"X",positive_slab:{id:"slabee:grass_vertical_slab"},negative_slab:{id:"slabee:stone_vertical_slab"},
+ slabee_components:{version:1,unknown:"ignored",positive:{Name:"slabee:grass_vertical_slab",Properties:{snowy:"false",facing:"west"}},
+ negative:{Name:"slabee:stone_vertical_slab",Properties:{facing:"east"}}}}

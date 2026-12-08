@@ -6,7 +6,9 @@ import com.forestotzka.yurufu.slabee.block.VerticalSlabBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.SlabBlock;
+import net.minecraft.block.LeavesBlock;
 import net.minecraft.registry.tag.BlockTags;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.state.property.Properties;
 import net.minecraft.state.property.Property;
 import net.minecraft.util.math.Direction;
@@ -36,11 +38,22 @@ public record ComponentReplacement(ComponentRef ref, BlockState target) {
         if (ref.isSingle() && result.contains(Properties.WATERLOGGED)) {
             result = result.with(Properties.WATERLOGGED, ref.state().get(Properties.WATERLOGGED));
         }
-        if (result.contains(Properties.SNOWY)) {
-            boolean exposed = ref.isSingle() || ref.reachesCellFace(Direction.UP);
-            result = result.with(Properties.SNOWY, exposed && world.getBlockState(ref.pos().up()).isIn(BlockTags.SNOW));
+        return refreshEnvironment(result, world, ref.pos(), ref.isSingle() || ref.reachesCellFace(Direction.UP));
+    }
+
+    public static BlockState refreshEnvironment(BlockState state, BlockView world, BlockPos pos, boolean exposedTop) {
+        if (state.contains(Properties.SNOWY)) {
+            state = state.with(Properties.SNOWY, exposedTop && world.getBlockState(pos.up()).isIn(BlockTags.SNOW));
         }
-        return result;
+        if (state.contains(Properties.DISTANCE_1_7)) {
+            int distance = 7;
+            for (Direction direction : Direction.values()) {
+                int adjacent = LeavesBlock.getOptionalDistanceFromLog(world.getBlockState(pos.offset(direction))).orElse(7);
+                distance = Math.min(distance, adjacent + 1);
+            }
+            state = state.with(Properties.DISTANCE_1_7, distance);
+        }
+        return state;
     }
 
     BlockState componentState(Block half) {

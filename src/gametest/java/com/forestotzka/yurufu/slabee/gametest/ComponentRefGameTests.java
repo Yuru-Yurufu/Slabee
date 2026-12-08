@@ -180,9 +180,9 @@ public class ComponentRefGameTests implements FabricGameTest {
         placeVerticalDouble(context, POS, ModBlocks.OAK_VERTICAL_SLAB, ModBlocks.STONE_VERTICAL_SLAB, VerticalSlabAxis.X);
         BlockPos abs = context.getAbsolutePos(POS);
         BlockState zState = context.getBlockState(POS).with(DoubleVerticalSlabBlock.AXIS, VerticalSlabAxis.Z);
-        // Block Entity を作り直さずに外側だけ Z にする（Block Entity は X のまま）
+        // Block Entity を作り直さずに外側だけ Z にする
         context.getWorld().setBlockState(abs, zState, 2 | 16);
-        expect(context, ((DoubleVerticalSlabBlockEntity) context.getBlockEntity(POS)).isX(), "前提：Block EntityはX", null);
+        expect(context, !((DoubleVerticalSlabBlockEntity) context.getBlockEntity(POS)).isX(), "Block Entity も外側の Z に従う", null);
 
         ComponentContainer container = resolve(context, POS);
         expect(context, container.axis() == Direction.Axis.Z, "外側のAXISに合わせる", container);
@@ -421,7 +421,6 @@ public class ComponentRefGameTests implements FabricGameTest {
                 ModBlocks.DOUBLE_VERTICAL_SLAB_BLOCK.getDefaultState().with(DoubleVerticalSlabBlock.AXIS, axis));
         context.getWorld().setBlockState(abs, state, 3);
         if (context.getWorld().getBlockEntity(abs) instanceof DoubleVerticalSlabBlockEntity entity) {
-            entity.setAxis(axis.asString());
             entity.setPositiveSlabId(Registries.BLOCK.getId(positive));
             entity.setNegativeSlabId(Registries.BLOCK.getId(negative));
         } else {
