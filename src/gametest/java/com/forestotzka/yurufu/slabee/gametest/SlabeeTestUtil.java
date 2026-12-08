@@ -31,6 +31,9 @@ import java.util.List;
  * テスト共通の操作。実際のプレイヤー操作と同じ経路（アイテムをブロックに使う）でブロックを置く。
  */
 final class SlabeeTestUtil {
+    /** チャンクの読み込みは裏のスレッドで進む。テストの tick は実時間より速いので、遅い機械でも終わるだけ待つ。 */
+    static final int CHUNK_RELOAD_TICKS = 20000;
+
     private SlabeeTestUtil() {}
 
     /**

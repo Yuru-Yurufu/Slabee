@@ -20,6 +20,7 @@
         "LivingEntityMixin",
         "ServerPlayerInteractionManagerMixin",
         "BoneMealItemMixin",
+        "CoralTickMixin",
         "PlantBlockMixin",
         "SpreadableBlockMixin",
         "ShovelItemMixin",
