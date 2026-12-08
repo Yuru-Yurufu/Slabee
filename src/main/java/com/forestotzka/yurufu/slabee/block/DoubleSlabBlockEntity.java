@@ -66,8 +66,7 @@ public class DoubleSlabBlockEntity extends AbstractDoubleSlabBlockEntity {
             this.negativeSlabFacing = Direction.SOUTH;
         }
 
-        updateSlabState();
-        updateBlockProperties();
+        finishReadingSlabs(nbt);
     }
 
     protected void updatePositiveSlabState() {
@@ -92,10 +91,4 @@ public class DoubleSlabBlockEntity extends AbstractDoubleSlabBlockEntity {
         return Block.createCuboidShape(0.0, 0.0, 0.0, 16.0, 8.0, 16.0);
     }
 
-    @Override
-    protected void convertToDirt(boolean isPositive) {
-        if (isPositive) {
-            setPositiveSlabId(Identifier.of(Slabee.MOD_ID, "dirt_slab"));
-        }
-    }
 }

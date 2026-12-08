@@ -9,7 +9,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Objects;
 
 /**
- * ハーフを取り除く理由（virtual-components.md「Mutation causes and results」）。
+ * ハーフを変更する理由（virtual-components.md「Mutation causes and results」）。
  * 「ドロップするか」の真偽値ではなく理由そのものを渡し、ドロップ・音・パーティクル・ゲームイベントを理由から決める。
  *
  * @param kind   理由の種類
@@ -22,7 +22,9 @@ public record MutationCause(Kind kind, @Nullable Entity entity, ItemStack tool) 
         SURVIVAL_BREAK(true, true),
         /** クリエイティブのプレイヤーが壊した。ドロップなし、破壊の音とパーティクル、BLOCK_DESTROY */
         CREATIVE_BREAK(false, true),
-        /** 自然に消えた（葉の消滅など）。ドロップ・効果なし。素材ごとのドロップ（葉のドロップなど）は呼び出し側が出す */
+        /** 道具でハーフを変えた。使用音と耐久は機能側が扱う */
+        ITEM_USE(false, false),
+        /** 自然変化。取り除く場合の素材ごとのドロップは呼び出し側が出す */
         NATURAL(false, false),
         /** 燃えて消えた。ドロップ・効果なし（バニラの火と同じ） */
         COMBUSTION(false, false),
@@ -76,6 +78,10 @@ public record MutationCause(Kind kind, @Nullable Entity entity, ItemStack tool) 
     /** プレイヤーの破壊。クリエイティブならドロップしない理由を選ぶ */
     public static MutationCause playerBreak(PlayerEntity player, ItemStack tool) {
         return player.isCreative() ? creativeBreak(player) : survivalBreak(player, tool);
+    }
+
+    public static MutationCause itemUse(PlayerEntity player, ItemStack tool) {
+        return new MutationCause(Kind.ITEM_USE, player, tool);
     }
 
     public static MutationCause natural() {

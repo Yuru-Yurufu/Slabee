@@ -13,6 +13,7 @@ import net.minecraft.network.packet.Packet;
 import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.RegistryWrapper;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.shape.VoxelShape;
@@ -36,10 +37,6 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
     public static ToIntFunction<BlockState> LUMINANCE = (state) -> (Integer)state.get(LIGHT_LEVEL);
 
     private boolean init = true;
-
-    private ConversionRequest pendingPositive = null;
-    private ConversionRequest pendingNegative = null;
-    private boolean queued = false;
 
     public AbstractDoubleSlabBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state, Identifier defaultPositiveSlabId, Identifier defaultNegativeSlabId) {
         super(type, pos, state);
@@ -124,17 +121,67 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
         return BlockEntityUpdateS2CPacket.create(this);
     }
 
+    @Override
     public NbtCompound toInitialChunkDataNbt(RegistryWrapper.WrapperLookup registryLookup) {
-        return this.createComponentlessNbt(registryLookup);
+        NbtCompound nbt = this.createComponentlessNbt(registryLookup);
+        // 描画用の状態は通信だけに載せる。チャンクの保存形式は従来どおり。
+        nbt.putInt("positive_render_state", Block.getRawIdFromState(positiveSlabState));
+        nbt.putInt("negative_render_state", Block.getRawIdFromState(negativeSlabState));
+        return nbt;
+    }
+
+    protected void finishReadingSlabs(NbtCompound nbt) {
+        updateSlabState();
+        positiveSlabState = readRenderState(nbt, "positive_render_state", positiveSlabState);
+        negativeSlabState = readRenderState(nbt, "negative_render_state", negativeSlabState);
+        updateBlockProperties();
+    }
+
+    private static BlockState readRenderState(NbtCompound nbt, String key, BlockState fallback) {
+        if (nbt.contains(key, NbtCompound.INT_TYPE)) {
+            BlockState state = Block.getStateFromRawId(nbt.getInt(key));
+            if (state.isOf(fallback.getBlock())) return state;
+        }
+        return fallback;
+    }
+
+    /** 通知より先に両側と外側を揃える。外側が同じ場合も描画と隣の状態を更新する。 */
+    public boolean replaceSlabStates(ServerWorld world, BlockState positive, BlockState negative, BlockState outer) {
+        BlockState oldOuter = getCachedState();
+        BlockState oldSummary = blockState;
+        BlockState oldPositive = positiveSlabState;
+        BlockState oldNegative = negativeSlabState;
+        setSlabStates(positive, negative, outer);
+        boolean committed = outer == oldOuter;
+        try {
+            if (!committed) committed = world.setBlockState(pos, outer, Block.FORCE_STATE);
+        } finally {
+            if (!committed) {
+                setSlabStates(oldPositive, oldNegative, oldSummary);
+                if (world.getBlockState(pos) == outer) world.setBlockState(pos, oldOuter, Block.FORCE_STATE);
+            }
+        }
+        if (!committed) return false;
+        init = false;
+        markDirty();
+        world.updateListeners(pos, oldOuter, outer, Block.NOTIFY_ALL);
+        world.updateNeighbors(pos, outer.getBlock());
+        outer.updateNeighbors(world, pos, Block.NOTIFY_LISTENERS);
+        return true;
+    }
+
+    private void setSlabStates(BlockState positive, BlockState negative, BlockState outer) {
+        positiveSlabState = positive;
+        negativeSlabState = negative;
+        positiveSlabId = Registries.BLOCK.getId(positive.getBlock());
+        negativeSlabId = Registries.BLOCK.getId(negative.getBlock());
+        blockState = outer;
     }
 
     public void updateBlockProperties() {
         if (world != null) {
             if (!this.world.isClient()) {
-                Block positiveSlab = positiveSlabState.getBlock();
-                Block negativeSlab = negativeSlabState.getBlock();
-
-                this.blockState = SlabeeUtils.getAbstractState(positiveSlab, negativeSlab, world.getBlockState(pos));
+                this.blockState = SlabeeUtils.getAbstractState(positiveSlabState, negativeSlabState, world.getBlockState(pos));
                 world.setBlockState(pos, this.blockState, 3);
                 this.markDirty();
                 world.updateListeners(this.pos, this.getCachedState(), this.blockState, 3);
@@ -151,22 +198,6 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
         if (init) {
             updateBlockProperties();
             init = false;
-        }
-
-        if (!world.isClient && queued) {
-            if (pendingPositive != null) {
-                pendingPositive.delayTicks--;
-                if (pendingPositive.delayTicks <= 0) {
-                    convert(pendingPositive, true);
-                }
-            }
-
-            if (pendingNegative != null) {
-                pendingNegative.delayTicks--;
-                if (pendingNegative.delayTicks <= 0) {
-                    convert(pendingNegative, false);
-                }
-            }
         }
     }
 
@@ -190,60 +221,4 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
     public abstract VoxelShape getPositiveOutlineShape();
     public abstract VoxelShape getNegativeOutlineShape();
 
-    public enum Conversion {
-        NONE,
-        TO_DIRT,
-        TO_GRASS,
-        TO_SOMETHING
-    }
-
-    public static class ConversionRequest {
-        public Conversion conversion;
-        public int delayTicks;
-        public int priority;
-
-        public ConversionRequest(Conversion conversion, int delayTicks, int priority) {
-            this.conversion = conversion;
-            this.delayTicks = Math.max(1, delayTicks);
-            this.priority = priority;
-        }
-
-        public static ConversionRequest mergeOrCreate(ConversionRequest first, Conversion conversion, int delayTicks, int priority) {
-            if (first == null) return new ConversionRequest(conversion, delayTicks, priority);
-            if (priority >= first.priority) {
-                first.conversion = conversion;
-                first.delayTicks = delayTicks;
-                first.priority = priority;
-            }
-            return first;
-        }
-    }
-
-    public void requestConversion(Conversion conversion, boolean isPositive, int delayTicks, int priority) {
-        if (world == null || world.isClient || conversion == null) return;
-
-        if (isPositive) {
-            pendingPositive = ConversionRequest.mergeOrCreate(pendingPositive, conversion, delayTicks, priority);
-        } else {
-            pendingNegative = ConversionRequest.mergeOrCreate(pendingNegative, conversion, delayTicks, priority);
-        }
-
-        this.queued = true;
-    }
-
-    private void convert(ConversionRequest req, boolean isPositive) {
-        // 実行
-        switch (req.conversion) {
-            case TO_DIRT -> convertToDirt(isPositive);
-            default -> {
-            }
-        }
-
-        // リセット
-        req.conversion = Conversion.NONE;
-        req.delayTicks = 0;
-        queued = false;
-    }
-
-    protected abstract void convertToDirt(boolean isPositive);
 }
