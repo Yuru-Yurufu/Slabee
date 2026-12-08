@@ -8,11 +8,9 @@ import net.minecraft.block.BlockState;
 import net.minecraft.block.SlabBlock;
 import net.minecraft.block.enums.SlabType;
 import net.minecraft.item.BlockItem;
-import net.minecraft.item.Item;
 import net.minecraft.item.ItemPlacementContext;
 import net.minecraft.item.ItemStack;
 import net.minecraft.registry.tag.BlockTags;
-import net.minecraft.registry.tag.ItemTags;
 import net.minecraft.state.property.EnumProperty;
 import net.minecraft.state.property.Properties;
 import net.minecraft.util.math.BlockPos;
@@ -36,21 +34,27 @@ public abstract class SlabBlockMixin extends BlockMixin {
         World world = ctx.getWorld();
         BlockState oldState = world.getBlockState(pos);
 
-        if (oldState.isIn(BlockTags.SLABS)) {
-            Item placementItem = ctx.getStack().getItem();
-
-            if (placementItem instanceof BlockItem blockItem) {
-                if (DoubleSlabUtils.canPlace(ctx, getCollisionShape(ctx.getStack(), oldState))) {
-                    cir.setReturnValue(AbstractDoubleSlabBlock.stack(world, pos, oldState, blockItem.getBlock().getDefaultState(),
-                            oldState.get(SlabBlock.TYPE) == SlabType.TOP, ModBlocks.DOUBLE_SLAB_BLOCK.getDefaultState()));
-                    cir.cancel();
-                    return;
-                }
+        if (slabee$canStack(oldState, ctx.getStack())) {
+            if (DoubleSlabUtils.canPlace(ctx, getCollisionShape(ctx.getStack(), oldState))) {
+                BlockState added = ((BlockItem) ctx.getStack().getItem()).getBlock().getDefaultState();
+                cir.setReturnValue(AbstractDoubleSlabBlock.stack(world, pos, oldState, added,
+                        oldState.get(SlabBlock.TYPE) == SlabType.TOP, ModBlocks.DOUBLE_SLAB_BLOCK.getDefaultState()));
+            } else {
+                cir.setReturnValue(oldState);
             }
-
-            cir.setReturnValue(oldState);
-            cir.cancel();
         }
+    }
+
+    /** 重ねるのは、{@code minecraft:slabs} タグの付いたハーフどうしだけ。それ以外はバニラの処理に任せる */
+    @Unique
+    private static boolean slabee$canStack(BlockState existing, ItemStack stack) {
+        return slabee$isStackable(existing) && stack.getItem() instanceof BlockItem item
+                && slabee$isStackable(item.getBlock().getDefaultState());
+    }
+
+    @Unique
+    private static boolean slabee$isStackable(BlockState state) {
+        return state.getBlock() instanceof SlabBlock && state.isIn(BlockTags.SLABS);
     }
 
     @Unique
@@ -72,10 +76,10 @@ public abstract class SlabBlockMixin extends BlockMixin {
             cancellable = true
     )
     private void injectCanReplace(BlockState state, ItemPlacementContext ctx, CallbackInfoReturnable<Boolean> cir) {
-        ItemStack itemStack = ctx.getStack();
+        if (!slabee$canStack(state, ctx.getStack())) return;
         SlabType slabType = state.get(TYPE);
 
-        if (slabType == SlabType.DOUBLE || !itemStack.isIn(ItemTags.SLABS)) {
+        if (slabType == SlabType.DOUBLE) {
             cir.setReturnValue(false);
         } else if (ctx.canReplaceExisting()) {
             boolean bl = ctx.getHitPos().y - (double)ctx.getBlockPos().getY() > 0.5;

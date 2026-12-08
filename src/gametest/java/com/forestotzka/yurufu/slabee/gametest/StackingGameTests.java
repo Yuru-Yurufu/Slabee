@@ -122,4 +122,54 @@ public class StackingGameTests implements FabricGameTest {
         context.assertTrue(!restored.isX(), "Z軸のはず");
         context.complete();
     }
+
+    /** タグのないハーフに別のハーフを使っても、元のハーフは消えず、隣のセルに置かれる */
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void untaggedSlabIsNotReplaced(TestContext context) {
+        BlockState untagged = ForeignSlabs.UNTAGGED.getDefaultState().with(SlabBlock.TYPE, SlabType.BOTTOM);
+        context.setBlockState(POS, untagged);
+
+        placeItemOn(context, Blocks.OAK_SLAB, POS, Direction.UP, new Vec3d(0.5, 0.5, 0.5));
+
+        expectState(context, POS, untagged);
+        expectState(context, POS.up(), Blocks.OAK_SLAB.getDefaultState().with(SlabBlock.TYPE, SlabType.BOTTOM));
+        context.complete();
+    }
+
+    /** 隣のブロックの側面から、タグのないハーフのセルに置こうとしても、元のハーフは消えない */
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void untaggedSlabIsNotReplacedFromNeighbor(TestContext context) {
+        BlockState untagged = ForeignSlabs.UNTAGGED.getDefaultState().with(SlabBlock.TYPE, SlabType.BOTTOM);
+        context.setBlockState(POS, untagged);
+        context.setBlockState(POS.west(), Blocks.STONE);
+
+        placeItemOn(context, Blocks.OAK_SLAB, POS.west(), Direction.EAST, new Vec3d(1.0, 0.75, 0.5));
+
+        expectState(context, POS, untagged);
+        context.complete();
+    }
+
+    /** タグのないハーフを、タグのあるハーフに重ねることもできない */
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void untaggedSlabDoesNotStackOnTagged(TestContext context) {
+        BlockState oak = Blocks.OAK_SLAB.getDefaultState().with(SlabBlock.TYPE, SlabType.BOTTOM);
+        context.setBlockState(POS, oak);
+
+        placeItemOn(context, ForeignSlabs.UNTAGGED, POS, Direction.UP, new Vec3d(0.5, 0.5, 0.5));
+
+        expectState(context, POS, oak);
+        context.expectBlock(ForeignSlabs.UNTAGGED, POS.up());
+        context.complete();
+    }
+
+    /** タグのないハーフどうしは、Slabee がないときと同じように、そのブロック自身のダブルになる */
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void untaggedSlabDoublesLikeVanilla(TestContext context) {
+        context.setBlockState(POS, ForeignSlabs.UNTAGGED.getDefaultState().with(SlabBlock.TYPE, SlabType.BOTTOM));
+
+        placeItemOn(context, ForeignSlabs.UNTAGGED, POS, Direction.UP, new Vec3d(0.5, 0.5, 0.5));
+
+        expectState(context, POS, ForeignSlabs.UNTAGGED.getDefaultState().with(SlabBlock.TYPE, SlabType.DOUBLE));
+        context.complete();
+    }
 }
