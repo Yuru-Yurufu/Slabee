@@ -23,11 +23,14 @@ public final class ForeignSlabs implements ModInitializer {
             builder.add(Properties.PERSISTENT, Properties.DISTANCE_1_7);
         }
     };
+    /** {@code minecraft:slabs} タグに入れないハーフ */
+    static final Block UNTAGGED = new SlabBlock(AbstractBlock.Settings.create());
     static final Block VERTICAL = new VerticalSlabBlock(AbstractBlock.Settings.create());
 
     @Override
     public void onInitialize() {
         register("foreign_slab", HORIZONTAL);
+        register("untagged_slab", UNTAGGED);
         register("foreign_vertical_slab", VERTICAL);
     }
 
