@@ -4,8 +4,6 @@ import com.forestotzka.yurufu.slabee.SlabeeUtils;
 import com.forestotzka.yurufu.slabee.block.DoubleSlabRenderData;
 import com.forestotzka.yurufu.slabee.block.ModBlockMap;
 import com.forestotzka.yurufu.slabee.block.ModBlocks;
-import com.forestotzka.yurufu.slabee.block.SnowySlabBlock;
-import com.forestotzka.yurufu.slabee.block.SnowyVerticalSlabBlock;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.renderer.v1.Renderer;
@@ -22,7 +20,6 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.color.block.BlockColors;
 import net.minecraft.client.render.RenderLayers;
 import net.minecraft.client.render.model.BakedModel;
-import net.minecraft.registry.tag.BlockTags;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.random.Random;
@@ -44,11 +41,8 @@ import java.util.function.Supplier;
  */
 @Environment(EnvType.CLIENT)
 public class BakedHalvesModel extends ForwardingBakedModel {
-    private final boolean vertical;
-
-    public BakedHalvesModel(BakedModel wrapped, boolean vertical) {
+    public BakedHalvesModel(BakedModel wrapped) {
         this.wrapped = wrapped;
-        this.vertical = vertical;
     }
 
     @Override
@@ -66,13 +60,12 @@ public class BakedHalvesModel extends ForwardingBakedModel {
 
         BlockState positive = data.positive();
         BlockState negative = data.negative();
-        boolean snowAbove = blockView.getBlockState(pos.up()).isIn(BlockTags.SNOW);
 
         if (isBakedHalf(positive)) {
-            emitHalf(blockView, state, pos, withSnowy(positive, snowAbove, true), randomSupplier, context);
+            emitHalf(blockView, state, pos, positive, randomSupplier, context);
         }
         if (isBakedHalf(negative)) {
-            emitHalf(blockView, state, pos, withSnowy(negative, snowAbove, vertical), randomSupplier, context);
+            emitHalf(blockView, state, pos, negative, randomSupplier, context);
         }
     }
 
@@ -82,17 +75,6 @@ public class BakedHalvesModel extends ForwardingBakedModel {
         if (SlabeeUtils.isCutoutMippedSlabs(block)) return true;
         if (ModBlockMap.toSlab(block) == ModBlocks.GLASS_SLAB) return false;
         return !SlabeeUtils.isTranslucentSlabs(block);
-    }
-
-    private static BlockState withSnowy(BlockState half, boolean snowAbove, boolean apply) {
-        if (!apply) return half;
-        if (half.getBlock() instanceof SnowySlabBlock) {
-            return half.with(SnowySlabBlock.SNOWY, snowAbove);
-        }
-        if (half.getBlock() instanceof SnowyVerticalSlabBlock) {
-            return half.with(SnowyVerticalSlabBlock.SNOWY, snowAbove);
-        }
-        return half;
     }
 
     private static void emitHalf(BlockRenderView blockView, BlockState doubleState, BlockPos pos, BlockState half, Supplier<Random> randomSupplier, RenderContext context) {

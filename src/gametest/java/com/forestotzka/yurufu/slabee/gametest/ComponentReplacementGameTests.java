@@ -100,7 +100,7 @@ public class ComponentReplacementGameTests implements FabricGameTest {
 
     @GameTest(templateName = EMPTY_STRUCTURE)
     public void batchPublishesOnceAndSyncsRenderStates(TestContext ctx) {
-        placeVerticalDouble(ctx, POS, ModBlocks.SPONGE_VERTICAL_SLAB, ModBlocks.DIRT_VERTICAL_SLAB, VerticalSlabAxis.Z);
+        placeVerticalDouble(ctx, POS, ModBlocks.SPONGE_VERTICAL_SLAB, ModBlocks.MYCELIUM_VERTICAL_SLAB, VerticalSlabAxis.Z);
         ctx.setBlockState(POS.up(), Blocks.SNOW_BLOCK);
         // 外側が同じ、明るくなる、暗くなる場合のすべてで通知時の中身を検査する。
         checkBatch(ctx, Blocks.WET_SPONGE, Blocks.GRASS_BLOCK, 0, 0, 2);
@@ -143,13 +143,14 @@ public class ComponentReplacementGameTests implements FabricGameTest {
 
     @GameTest(templateName = EMPTY_STRUCTURE)
     public void refreshEnvironmentPreservesPartner(TestContext ctx) {
+        // 隣更新を送らず、置換自体の再計算を検証する。
         placeDouble(ctx, POS, ModBlocks.GRASS_SLAB, Blocks.STONE_SLAB);
-        ctx.setBlockState(POS.up(), Blocks.SNOW_BLOCK);
+        ctx.getWorld().setBlockState(ctx.getAbsolutePos(POS.up()), Blocks.SNOW_BLOCK.getDefaultState(), Block.FORCE_STATE);
         var top = cell(ctx).components().getFirst();
         var updated = ComponentMutations.replaceComponent(ctx.getWorld(), top, top.state(), NATURAL);
         var snowyTop = entity(ctx).getPositiveSlabState();
         ctx.assertTrue(updated.changed() && snowyTop.get(Properties.SNOWY), "同じブロックの状態更新");
-        ctx.setBlockState(POS.up(), Blocks.AIR);
+        ctx.getWorld().setBlockState(ctx.getAbsolutePos(POS.up()), Blocks.AIR.getDefaultState(), Block.FORCE_STATE);
         ComponentMutations.replaceComponent(ctx.getWorld(), cell(ctx).components().getLast(), Blocks.GRASS_BLOCK, NATURAL);
         ctx.assertTrue(entity(ctx).getPositiveSlabState() == snowyTop, "操作対象外の相方を再計算した");
         ctx.setBlockState(POS.up(), Blocks.SNOW_BLOCK);

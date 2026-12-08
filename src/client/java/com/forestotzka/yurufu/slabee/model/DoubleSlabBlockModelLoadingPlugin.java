@@ -32,10 +32,9 @@ public class DoubleSlabBlockModelLoadingPlugin implements ModelLoadingPlugin {
             ModelIdentifier topId = ctx.topLevelId();
             if (model == null || topId == null) return model;
             Identifier blockId = topId.id();
-            if (blockId.equals(Identifier.of(Slabee.MOD_ID, "double_slab_block"))) {
-                return new BakedHalvesModel(model, false);
-            } else if (blockId.equals(Identifier.of(Slabee.MOD_ID, "double_vertical_slab_block"))) {
-                return new BakedHalvesModel(model, true);
+            if (blockId.equals(Identifier.of(Slabee.MOD_ID, "double_slab_block"))
+                    || blockId.equals(Identifier.of(Slabee.MOD_ID, "double_vertical_slab_block"))) {
+                return new BakedHalvesModel(model);
             }
             return model;
         });
@@ -202,7 +201,7 @@ public class DoubleSlabBlockModelLoadingPlugin implements ModelLoadingPlugin {
     }
 
     private @Nullable Block variantStrToSlab(String block) {
-        if (block.equals("normal") || block.equals("non_opaque")) {
+        if (block.equals("normal") || block.equals("non_opaque") || block.equals("spreadable")) {
             return null;
         } else {
             return Registries.BLOCK.get(Identifier.of(Slabee.MOD_ID, block + "_slab"));
@@ -210,7 +209,7 @@ public class DoubleSlabBlockModelLoadingPlugin implements ModelLoadingPlugin {
     }
 
     private @Nullable Block variantStrToVerticalSlab(String block) {
-        if (block.equals("normal") || block.equals("non_opaque")) {
+        if (block.equals("normal") || block.equals("non_opaque") || block.equals("spreadable")) {
             return null;
         } else {
             return Registries.BLOCK.get(Identifier.of(Slabee.MOD_ID, block + "_vertical_slab"));

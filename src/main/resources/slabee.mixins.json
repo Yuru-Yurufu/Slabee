@@ -19,6 +19,9 @@
         "ItemEntityMixin",
         "LivingEntityMixin",
         "ServerPlayerInteractionManagerMixin",
+        "BoneMealItemMixin",
+        "PlantBlockMixin",
+        "SpreadableBlockMixin",
         "ShovelItemMixin",
         "SlabBlockMixin",
         "SnowBlockMixin"

@@ -1,6 +1,11 @@
 package com.forestotzka.yurufu.slabee.gametest.mixin;
 
 import com.forestotzka.yurufu.slabee.gametest.ReplacementProbe;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.registry.entry.RegistryEntry;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvent;
+import net.minecraft.sound.SoundEvents;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.server.world.ServerWorld;
@@ -12,6 +17,19 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ServerWorld.class)
 abstract class ReplacementServerWorldMixin {
+    @Inject(method = "playSound", at = @At("HEAD"))
+    private void onSound(PlayerEntity player, double x, double y, double z, RegistryEntry<SoundEvent> sound, SoundCategory category,
+                         float volume, float pitch, long seed, CallbackInfo ci) {
+        var probe = ReplacementProbe.at((ServerWorld)(Object)this, BlockPos.ofFloored(x, y, z));
+        if (probe != null && sound.value() == SoundEvents.ITEM_SHOVEL_FLATTEN) probe.flattenSounds++;
+    }
+
+    @Inject(method = "syncWorldEvent", at = @At("HEAD"))
+    private void onWorldEvent(PlayerEntity player, int event, BlockPos pos, int data, CallbackInfo ci) {
+        var probe = ReplacementProbe.at((ServerWorld)(Object)this, pos);
+        if (probe != null && event == 1505) probe.boneMealEffects++;
+    }
+
     @Inject(method = "updateListeners", at = @At("HEAD"))
     private void onListeners(BlockPos pos, BlockState oldState, BlockState state, int flags, CallbackInfo ci) {
         var probe = ReplacementProbe.at((ServerWorld)(Object)this, pos);
