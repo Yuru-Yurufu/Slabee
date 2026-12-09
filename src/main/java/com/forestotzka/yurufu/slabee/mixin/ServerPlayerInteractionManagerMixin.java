@@ -1,14 +1,21 @@
 package com.forestotzka.yurufu.slabee.mixin;
 
 import com.forestotzka.yurufu.slabee.SlabeeUtils;
+import com.forestotzka.yurufu.slabee.network.BreakOverlaySync;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
+import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.network.ServerPlayerInteractionManager;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.world.BlockView;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -17,6 +24,37 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ServerPlayerInteractionManager.class)
 public class ServerPlayerInteractionManagerMixin {
+
+    @Shadow @Final protected ServerPlayerEntity player;
+    @Shadow private boolean mining;
+    @Shadow private BlockPos miningPos;
+    @Shadow private boolean failedToMine;
+    @Shadow private BlockPos failedMiningPos;
+    @Shadow private int blockBreakingProgress;
+
+    // 採掘が受理されたときだけ、最初のバニラ進捗より先に側を届ける。
+    @WrapOperation(method = "processBlockBreakingAction", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/server/world/ServerWorld;setBlockBreakingInfo(ILnet/minecraft/util/math/BlockPos;I)V"))
+    private void syncBreakAction(ServerWorld world, int miner, BlockPos pos, int stage, Operation<Void> original) {
+        if (stage >= 0) {
+            BreakOverlaySync.start(player, pos);
+            BreakOverlaySync.update(player, pos, stage);
+        } else {
+            BreakOverlaySync.end(player);
+        }
+        original.call(world, miner, pos, stage);
+    }
+
+    @Inject(method = "update", at = @At("HEAD"))
+    private void syncBreakTick(CallbackInfo ci) {
+        BlockPos pos = failedToMine ? failedMiningPos : mining ? miningPos : null;
+        BreakOverlaySync.update(player, pos, blockBreakingProgress);
+    }
+
+    @Inject(method = "setWorld", at = @At("HEAD"))
+    private void endBreakOverlay(CallbackInfo ci) {
+        BreakOverlaySync.end(player);
+    }
 
     @Unique
     private PlayerActionC2SPacket.Action currentAction = null;
