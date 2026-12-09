@@ -1,6 +1,12 @@
 package com.forestotzka.yurufu.slabee.gametest;
 
+import com.forestotzka.yurufu.slabee.SlabeeUtils;
 import com.forestotzka.yurufu.slabee.block.AbstractDoubleSlabBlockEntity;
+import com.forestotzka.yurufu.slabee.block.DoubleVerticalSlabBlock;
+import com.forestotzka.yurufu.slabee.block.ModBlockMap;
+import com.forestotzka.yurufu.slabee.block.ModBlocks;
+import com.forestotzka.yurufu.slabee.block.enums.VerticalSlabAxis;
+import com.forestotzka.yurufu.slabee.component.ComponentGeometry;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.entity.BlockEntity;
@@ -33,6 +39,25 @@ import java.util.List;
 final class SlabeeTestUtil {
     /** チャンクの読み込みは裏のスレッドで進む。テストの tick は実時間より速いので、遅い機械でも終わるだけ待つ。 */
     static final int CHUNK_RELOAD_TICKS = 20000;
+
+    static BlockState half(Block material, Direction side) {
+        Block block = side.getAxis().isVertical() ? ModBlockMap.toSlab(material) : ModBlockMap.toVerticalSlab(material);
+        return ComponentGeometry.normalizeDoubleState(block.getDefaultState(), side);
+    }
+
+    // 保存済み建築と同じ初期状態を作り、設置・隣更新の起点はテスト側で選ぶ。
+    static void pair(ServerWorld world, BlockPos pos, Direction side, BlockState subject, BlockState partner) {
+        boolean positive = side.getDirection() == Direction.AxisDirection.POSITIVE;
+        BlockState outer = side.getAxis().isVertical() ? ModBlocks.DOUBLE_SLAB_BLOCK.getDefaultState()
+                : ModBlocks.DOUBLE_VERTICAL_SLAB_BLOCK.getDefaultState().with(DoubleVerticalSlabBlock.AXIS,
+                        side.getAxis() == Direction.Axis.X ? VerticalSlabAxis.X : VerticalSlabAxis.Z);
+        var first = positive ? subject : partner;
+        var second = positive ? partner : subject;
+        var summary = SlabeeUtils.getAbstractState(first, second, outer);
+        world.setBlockState(pos, summary, Block.FORCE_STATE);
+        var entity = (AbstractDoubleSlabBlockEntity)world.getBlockEntity(pos);
+        entity.replaceSlabStates(world, first, second, summary);
+    }
 
     private SlabeeTestUtil() {}
 

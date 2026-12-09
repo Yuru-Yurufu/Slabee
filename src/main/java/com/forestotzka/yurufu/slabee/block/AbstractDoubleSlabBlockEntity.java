@@ -4,13 +4,14 @@ import com.forestotzka.yurufu.slabee.Slabee;
 import com.forestotzka.yurufu.slabee.SlabeeUtils;
 import com.forestotzka.yurufu.slabee.block.enums.DoubleSlabVariant;
 import com.forestotzka.yurufu.slabee.block.enums.VerticalSlabAxis;
-import com.forestotzka.yurufu.slabee.component.ComponentReplacement;
 import com.forestotzka.yurufu.slabee.component.AquaticComponents;
+import com.forestotzka.yurufu.slabee.component.ComponentReplacement;
 import com.forestotzka.yurufu.slabee.component.persistence.ComponentStateCodec.*;
 import com.forestotzka.yurufu.slabee.component.persistence.ComponentStateCodec;
 import com.forestotzka.yurufu.slabee.component.persistence.Diagnostics;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
+import net.minecraft.block.ShapeContext;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.block.entity.BlockEntityType;
 import net.minecraft.nbt.NbtCompound;
@@ -26,6 +27,8 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.shape.VoxelShape;
+import net.minecraft.util.shape.VoxelShapes;
+import net.minecraft.world.BlockView;
 import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 
@@ -38,6 +41,9 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
     public static ToIntFunction<BlockState> LUMINANCE = state -> state.get(LIGHT_LEVEL);
     private static final Diagnostics DIAGNOSTICS = new Diagnostics(System::currentTimeMillis, 8, 60_000, Slabee.LOGGER::warn);
     private final Family family;
+    private record Collision(VoxelShape positive, VoxelShape negative, VoxelShape combined) {}
+    private volatile Collision collision;
+
     protected BlockState positiveSlabState;
     protected BlockState negativeSlabState;
     private Direction legacyPositiveFacing = Direction.SOUTH;
@@ -82,6 +88,16 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
     private BlockState inSlot(BlockState state, Side side, @Nullable VerticalSlabAxis axis) {
         if (side == Side.NEGATIVE && state.isOf(ModBlocks.DIRT_PATH_SLAB)) state = ModBlocks.DIRT_SLAB.getDefaultState();
         return ComponentStateCodec.applySlot(state, family, side, axis);
+    }
+
+    VoxelShape collisionShape(BlockView view, BlockPos pos, ShapeContext context) {
+        VoxelShape positive = positiveSlabState.getCollisionShape(view, pos, context);
+        VoxelShape negative = negativeSlabState.getCollisionShape(view, pos, context);
+        Collision last = collision;
+        if (last != null && last.positive == positive && last.negative == negative) return last.combined;
+        VoxelShape combined = VoxelShapes.union(positive, negative);
+        collision = new Collision(positive, negative, combined);
+        return combined;
     }
 
     public Identifier getPositiveSlabId() {
@@ -274,7 +290,7 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
                 || AquaticComponents.reactive(negativeSlabState.getBlock()));
     }
 
-    boolean hasPendingRead() {
+    public boolean hasPendingRead() {
         return pendingRead != null;
     }
 
@@ -316,8 +332,8 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
         BlockState summary = SlabeeUtils.getAbstractState(positive, negative, outer);
         if (summary != getCachedState()) {
             if (!ticking) return false;
-            // 旧ワールドで草の tick 対象だけが変わったときは、隣の回路を動かさない。
-            boolean notifyNeighbors = pending.publish || beforeSoilTicks(summary) != getCachedState();
+            // 旧ワールドで草や氷の種類を新しく区別したときは、隣の回路を動かさない。
+            boolean notifyNeighbors = pending.publish || beforeRandomTicks(summary) != beforeRandomTicks(getCachedState());
             boolean committed = replaceSlabStates(server, positive, negative, summary, notifyNeighbors, null);
             if (committed && (positivePlaced || negativePlaced)) AquaticComponents.placed(server, pos, positivePlaced, negativePlaced);
             return committed;
@@ -330,13 +346,14 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
         // 保存形式だけの移行は次の通常保存に任せる。外側が同じなら隣には通知しない。
         if (pending.publish) server.markDirty(pos);
         if (redraw) server.updateListeners(pos, outer, outer, Block.NOTIFY_LISTENERS);
+        if (pending.publish) AbstractDoubleSlabBlock.surfaceChanged(server, pos, outer, pending.oldPositive, pending.oldNegative, positive, negative);
         if (positivePlaced || negativePlaced) AquaticComponents.placed(server, pos, positivePlaced, negativePlaced);
         return true;
     }
 
-    private static BlockState beforeSoilTicks(BlockState state) {
+    private static BlockState beforeRandomTicks(BlockState state) {
         for (var slot : List.of(AbstractDoubleSlabBlock.POSITIVE_SLAB, AbstractDoubleSlabBlock.NEGATIVE_SLAB)) {
-            if (state.get(slot) == DoubleSlabVariant.SPREADABLE) state = state.with(slot, DoubleSlabVariant.NORMAL);
+            if (state.get(slot) == DoubleSlabVariant.SPREADABLE || state.get(slot) == DoubleSlabVariant.ICE) state = state.with(slot, DoubleSlabVariant.NORMAL);
         }
         return state;
     }
@@ -389,6 +406,7 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
             }
         }
         if (!committed) return false;
+        PendingRead read = pendingRead;
         pendingRead = null;
         if (beforeNotify != null) beforeNotify.run();
         if (notifyNeighbors) {
@@ -396,6 +414,9 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
             world.updateListeners(pos, oldOuter, outer, Block.NOTIFY_ALL);
             world.updateNeighbors(pos, outer.getBlock());
             outer.updateNeighbors(world, pos, Block.NOTIFY_LISTENERS);
+            Block previousPositive = read != null && read.publish ? read.oldPositive : oldPositive.getBlock();
+            Block previousNegative = read != null && read.publish ? read.oldNegative : oldNegative.getBlock();
+            AbstractDoubleSlabBlock.surfaceChanged(world, pos, outer, previousPositive, previousNegative, positive, negative);
         } else {
             world.markDirty(pos);
             world.updateListeners(pos, oldOuter, outer, Block.NOTIFY_LISTENERS);

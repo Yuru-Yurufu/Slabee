@@ -25,12 +25,24 @@ public final class ForeignSlabs implements ModInitializer {
     };
     /** {@code minecraft:slabs} タグに入れないハーフ */
     static final Block UNTAGGED = new SlabBlock(AbstractBlock.Settings.create());
+    static final Block DRY = new SlabBlock(AbstractBlock.Settings.create()) {
+        @Override
+        public boolean canFillWithFluid(net.minecraft.entity.player.PlayerEntity player, net.minecraft.world.BlockView world,
+                                        net.minecraft.util.math.BlockPos pos, BlockState state, net.minecraft.fluid.Fluid fluid) {
+            return false;
+        }
+    };
+    // ソウルサンドと同じ高さで、減速率の違う縦ハーフ。
+    static final Block SLOW_VERTICAL = new com.forestotzka.yurufu.slabee.block.SoulSandVerticalSlabBlock(
+            AbstractBlock.Settings.create().velocityMultiplier(.8F));
     static final Block VERTICAL = new VerticalSlabBlock(AbstractBlock.Settings.create());
 
     @Override
     public void onInitialize() {
         register("foreign_slab", HORIZONTAL);
         register("untagged_slab", UNTAGGED);
+        register("dry_slab", DRY);
+        register("slow_vertical_slab", SLOW_VERTICAL);
         register("foreign_vertical_slab", VERTICAL);
     }
 

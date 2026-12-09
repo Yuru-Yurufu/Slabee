@@ -32,7 +32,8 @@ public enum DoubleSlabVariant implements StringIdentifiable {
     RED_STAINED_GLASS("red_stained_glass"),
     BLACK_STAINED_GLASS("black_stained_glass"),
     TINTED_GLASS("tinted_glass"),
-    SPREADABLE("spreadable");
+    SPREADABLE("spreadable"),
+    ICE("ice");
 
     private static final Map<Block, DoubleSlabVariant> SLAB_VARIANT_MAP = new HashMap<>();
     private static final Map<Block, DoubleSlabVariant> VERTICAL_SLAB_VARIANT_MAP = new HashMap<>();
@@ -89,6 +90,7 @@ public enum DoubleSlabVariant implements StringIdentifiable {
     }
 
     public static DoubleSlabVariant fromBlock(Block block) {
+        if (block == ModBlocks.ICE_SLAB || block == ModBlocks.ICE_VERTICAL_SLAB) return ICE;
         if (block == ModBlocks.GRASS_SLAB || block == ModBlocks.GRASS_VERTICAL_SLAB
                 || block == ModBlocks.MYCELIUM_SLAB || block == ModBlocks.MYCELIUM_VERTICAL_SLAB) return SPREADABLE;
         DoubleSlabVariant variant = null;

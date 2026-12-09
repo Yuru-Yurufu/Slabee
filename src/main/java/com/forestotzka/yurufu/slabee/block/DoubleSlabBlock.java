@@ -3,14 +3,10 @@ package com.forestotzka.yurufu.slabee.block;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.block.*;
 import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
 import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.util.shape.VoxelShapes;
 import net.minecraft.world.BlockView;
-import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 
 public class DoubleSlabBlock extends AbstractDoubleSlabBlock {
@@ -50,19 +46,6 @@ public class DoubleSlabBlock extends AbstractDoubleSlabBlock {
         };
     }
 
-    protected VoxelShape getCollisionShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
-        if (world.getBlockEntity(pos) instanceof DoubleSlabBlockEntity entity) {
-            BlockState blockState = entity.getPositiveSlabState();
-            if (blockState.isOf(ModBlocks.SOUL_SAND_SLAB)) {
-                return SOUL_SAND_COLLISION_SHAPE;
-            } else if (blockState.isOf(ModBlocks.DIRT_PATH_SLAB)) {
-                return DIRT_PATH_COLLISION_SHAPE;
-            }
-        }
-
-        return VoxelShapes.fullCube();
-    }
-
     protected VoxelShape getSidesShape(BlockState state, BlockView world, BlockPos pos) {
         if (world.getBlockEntity(pos) instanceof DoubleSlabBlockEntity entity) {
             if (entity.getPositiveSlabState().isOf(ModBlocks.DIRT_PATH_SLAB)) {
@@ -96,17 +79,5 @@ public class DoubleSlabBlock extends AbstractDoubleSlabBlock {
 
     public static boolean canPlaceAt(BlockState state) {
         return !state.isSolid() || state.getBlock() instanceof FenceGateBlock;
-    }
-
-    public void onSteppedOn(World world, BlockPos pos, BlockState state, Entity entity) {
-        BlockEntity blockEntity = world.getBlockEntity(pos);
-
-        if (blockEntity instanceof AbstractDoubleSlabBlockEntity doubleSlabBlockEntity && !entity.bypassesSteppingEffects() && entity instanceof LivingEntity) {
-            if (doubleSlabBlockEntity.getPositiveSlabState().isOf(ModBlocks.MAGMA_BLOCK_SLAB)) {
-                entity.damage(world.getDamageSources().hotFloor(), 1.0F);
-            }
-        }
-
-        super.onSteppedOn(world, pos, state, entity);
     }
 }

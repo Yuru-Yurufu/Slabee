@@ -1,11 +1,11 @@
 package com.forestotzka.yurufu.slabee.block;
 
+import com.forestotzka.yurufu.slabee.component.SupportContact;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.BubbleColumnBlock;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
@@ -26,10 +26,7 @@ public class MagmaVerticalSlabBlock extends VerticalSlabBlock {
     }
 
     public void onSteppedOn(World world, BlockPos pos, BlockState state, Entity entity) {
-        if (!entity.bypassesSteppingEffects() && entity instanceof LivingEntity) {
-            entity.damage(world.getDamageSources().hotFloor(), 1.0F);
-        }
-
+        SupportContact.stepOnMagma(world, pos, state, entity);
         super.onSteppedOn(world, pos, state, entity);
     }
 

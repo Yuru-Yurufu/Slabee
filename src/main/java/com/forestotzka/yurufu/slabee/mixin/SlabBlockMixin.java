@@ -3,7 +3,6 @@ package com.forestotzka.yurufu.slabee.mixin;
 import com.forestotzka.yurufu.slabee.block.AbstractDoubleSlabBlock;
 import com.forestotzka.yurufu.slabee.block.DoubleSlabUtils;
 import com.forestotzka.yurufu.slabee.block.ModBlocks;
-import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.SlabBlock;
 import net.minecraft.block.enums.SlabType;
@@ -15,8 +14,6 @@ import net.minecraft.state.property.EnumProperty;
 import net.minecraft.state.property.Properties;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.util.shape.VoxelShapes;
 import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.At;
@@ -35,8 +32,9 @@ public abstract class SlabBlockMixin extends BlockMixin {
         BlockState oldState = world.getBlockState(pos);
 
         if (slabee$canStack(oldState, ctx.getStack())) {
-            if (DoubleSlabUtils.canPlace(ctx, getCollisionShape(ctx.getStack(), oldState))) {
-                BlockState added = ((BlockItem) ctx.getStack().getItem()).getBlock().getDefaultState();
+            BlockState added = ((BlockItem) ctx.getStack().getItem()).getBlock().getDefaultState()
+                    .with(TYPE, oldState.get(TYPE) == SlabType.TOP ? SlabType.BOTTOM : SlabType.TOP);
+            if (DoubleSlabUtils.canPlace(ctx, oldState, added)) {
                 cir.setReturnValue(AbstractDoubleSlabBlock.stack(world, pos, oldState, added,
                         oldState.get(SlabBlock.TYPE) == SlabType.TOP, ModBlocks.DOUBLE_SLAB_BLOCK.getDefaultState()));
             } else {
@@ -55,19 +53,6 @@ public abstract class SlabBlockMixin extends BlockMixin {
     @Unique
     private static boolean slabee$isStackable(BlockState state) {
         return state.getBlock() instanceof SlabBlock && state.isIn(BlockTags.SLABS);
-    }
-
-    @Unique
-    private static VoxelShape getCollisionShape(ItemStack itemStack, BlockState oldState) {
-        if (oldState.get(TYPE) == SlabType.BOTTOM) {
-            if (itemStack.isOf(ModBlocks.SOUL_SAND_SLAB.asItem())) return AbstractDoubleSlabBlock.getSoulSandCollisionShape();
-            else if (itemStack.isOf(ModBlocks.DIRT_PATH_SLAB.asItem())) return AbstractDoubleSlabBlock.getDirtPathCollisionShape();
-        } else {
-            if (oldState.isOf(ModBlocks.SOUL_SAND_SLAB)) return AbstractDoubleSlabBlock.getSoulSandCollisionShape();
-            else if (oldState.isOf(ModBlocks.DIRT_PATH_SLAB)) return AbstractDoubleSlabBlock.getDirtPathCollisionShape();
-        }
-
-        return VoxelShapes.fullCube();
     }
 
     @Inject(
