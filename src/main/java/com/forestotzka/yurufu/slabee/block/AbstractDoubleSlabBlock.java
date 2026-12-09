@@ -54,7 +54,8 @@ public abstract class AbstractDoubleSlabBlock extends BlockWithEntity implements
     }
 
     protected AbstractDoubleSlabBlock(Settings settings) {
-        super(settings.dynamicBounds());
+        // 衝突形状は中身で変わるが、ダブルのセル自体は流体で置き換えられない固体。
+        super(settings.dynamicBounds().solid());
         this.setDefaultState(this.getDefaultState()
                 .with(LIGHT_LEVEL, 0)
                 .with(POSITIVE_SLAB, DoubleSlabVariant.NORMAL)
