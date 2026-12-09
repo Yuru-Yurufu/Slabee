@@ -80,9 +80,14 @@ public abstract class ClientPlayerInteractionManagerMixin implements ClientPlaye
                 if (blockBreakingSoundCooldown % 4.0F == 0.0F) {
                     SoundManager soundManager = client.getSoundManager();
 
-                    playSound(soundManager, topSlab.getSoundGroup(), world, pos);
-                    if (topSlab.getBlock() != bottomSlab.getBlock()) {
-                        playSound(soundManager, bottomSlab.getSoundGroup(), world, pos);
+                    if (client.player.isSneaking()) {
+                        ComponentLookup.resolve(world, pos, blockState).ifPresent(cell ->
+                                playSound(soundManager, BreakTargeting.select(client.player, cell).state().getSoundGroup(), world, pos));
+                    } else {
+                        playSound(soundManager, topSlab.getSoundGroup(), world, pos);
+                        if (topSlab.getBlock() != bottomSlab.getBlock()) {
+                            playSound(soundManager, bottomSlab.getSoundGroup(), world, pos);
+                        }
                     }
                 }
 

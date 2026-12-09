@@ -6,7 +6,6 @@
     "client": [
         "ClientPlayerInteractionManagerAccessor",
         "ClientPlayerInteractionManagerMixin",
-        "GameRendererMixin",
         "MinecraftClientMixin",
         "ParticleManagerMixin",
         "WorldRendererAccessor",
