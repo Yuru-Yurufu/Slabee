@@ -27,6 +27,14 @@ abstract class ReplacementServerWorldMixin {
         if (sound.value() == SoundEvents.BLOCK_WET_SPONGE_DRIES) probe.drySounds++;
     }
 
+    @Inject(method = "spawnParticles(Lnet/minecraft/particle/ParticleEffect;DDDIDDDD)I", at = @At("HEAD"))
+    private void onParticles(net.minecraft.particle.ParticleEffect effect, double x, double y, double z, int count,
+                             double dx, double dy, double dz, double speed,
+                             org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Integer> cir) {
+        var probe = ReplacementProbe.at((ServerWorld)(Object)this, BlockPos.ofFloored(x, y, z));
+        if (probe != null && effect == net.minecraft.particle.ParticleTypes.SOUL) probe.soulParticles++;
+    }
+
     @Inject(method = "syncWorldEvent", at = @At("HEAD"))
     private void onWorldEvent(PlayerEntity player, int event, BlockPos pos, int data, CallbackInfo ci) {
         var probe = ReplacementProbe.at((ServerWorld)(Object)this, pos);

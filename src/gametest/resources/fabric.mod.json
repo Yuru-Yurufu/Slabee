@@ -13,6 +13,7 @@
             "com.forestotzka.yurufu.slabee.gametest.SoilGameTests",
             "com.forestotzka.yurufu.slabee.gametest.LoweredPlantGameTests",
             "com.forestotzka.yurufu.slabee.gametest.AquaticGameTests",
+            "com.forestotzka.yurufu.slabee.gametest.IceAndFootingGameTests",
             "com.forestotzka.yurufu.slabee.gametest.HalfBreakGameTests",
             "com.forestotzka.yurufu.slabee.gametest.BreakOverlayGameTests",
             "com.forestotzka.yurufu.slabee.gametest.PlayerBreakGameTests",

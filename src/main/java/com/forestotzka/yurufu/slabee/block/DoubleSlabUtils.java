@@ -15,13 +15,16 @@ import net.minecraft.registry.tag.BlockTags;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.shape.VoxelShape;
+import net.minecraft.util.shape.VoxelShapes;
 import net.minecraft.world.BlockView;
 
 public class DoubleSlabUtils {
     private DoubleSlabUtils() {}
 
-    public static boolean canPlace(ItemPlacementContext context, VoxelShape voxelShape) {
+    public static boolean canPlace(ItemPlacementContext context, BlockState existing, BlockState added) {
         BlockPos pos = context.getBlockPos();
+        VoxelShape voxelShape = VoxelShapes.union(
+                existing.getCollisionShape(context.getWorld(), pos), added.getCollisionShape(context.getWorld(), pos));
         return voxelShape.isEmpty() || context.getWorld().doesNotIntersectEntities(null, voxelShape.offset(pos.getX(), pos.getY(), pos.getZ()));
     }
 
