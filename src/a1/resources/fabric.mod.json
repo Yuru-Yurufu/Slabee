@@ -1,0 +1,10 @@
+{
+    "schemaVersion": 1,
+    "id": "slabee-a1",
+    "version": "1.0.0",
+    "name": "Slabee A1 Bubble Experiment",
+    "environment": "*",
+    "entrypoints": {"client": ["com.forestotzka.yurufu.slabee.a1.FrameSample"]},
+    "mixins": ["slabee-a1.mixins.json"],
+    "depends": {"slabee": "*", "fabric-api": "*", "minecraft": "1.21.1"}
+}

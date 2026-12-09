@@ -12,6 +12,7 @@ base {
 
 // GameTest用のソースセット（テスト専用のコード。配布するjarには含まれない）
 sourceSets {
+    a1 {}
     gametest {
         compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
         runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output
@@ -27,6 +28,9 @@ loom {
         "slabee" {
             sourceSet sourceSets.main
             sourceSet sourceSets.client
+        }
+        "slabee-a1" {
+            sourceSet sourceSets.a1
         }
         "slabee-gametest" {
             sourceSet sourceSets.gametest
@@ -44,6 +48,9 @@ loom {
             source sourceSets.gametest
             vmArg "-Dfabric-api.gametest"
             vmArg "-Dfabric-api.gametest.report-file=${project.layout.buildDirectory.get()}/gametest/report.xml"
+            if (project.hasProperty("a1Jfr")) {
+                vmArg "-XX:StartFlightRecording=filename=${project.layout.buildDirectory.get()}/gametest/a1.jfr,settings=profile,dumponexit=true"
+            }
             runDir "build/gametest"
         }
         // ./gradlew runScene : クライアントを起動し、テスト用ワールドを作って決まった視点から撮影し、
@@ -96,6 +103,27 @@ sourceSets.devclient {
     compileClasspath += sourceSets.client.compileClasspath + sourceSets.client.output + sourceSets.main.output
     runtimeClasspath += sourceSets.client.runtimeClasspath + sourceSets.client.output + sourceSets.main.output
 }
+
+// A1 は独立した試作。Windows でも同じ追加 jar を使って確認する。
+sourceSets.a1 {
+    compileClasspath += sourceSets.client.compileClasspath + sourceSets.main.output
+}
+[sourceSets.gametest, sourceSets.devclient].each {
+    it.compileClasspath += sourceSets.a1.output
+    it.runtimeClasspath += sourceSets.a1.output
+}
+def a1DevJar = tasks.register("a1DevJar", Jar) {
+    from sourceSets.a1.output
+    archiveClassifier.set("a1-named")
+    destinationDirectory.set(layout.buildDirectory.dir("devlibs"))
+}
+def a1Jar = tasks.register("a1Jar", net.fabricmc.loom.task.RemapJarTask) {
+    dependsOn a1DevJar
+    inputFile.set(a1DevJar.flatMap { it.archiveFile })
+    archiveClassifier.set("a1-spike")
+    addNestedDependencies.set(false)
+}
+tasks.build { dependsOn a1Jar }
 
 repositories {
     // Add repositories to retrieve artifacts from in here.

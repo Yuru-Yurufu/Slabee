@@ -26,7 +26,7 @@ import java.util.Map;
  * 同じ位置に「上（正）側の素材」で置く。
  */
 final class B4Fixtures {
-    enum Kind { EMPTY, SLABEE_DOUBLE, VANILLA_DOUBLE, SINGLE_SLAB }
+    enum Kind { EMPTY, SLABEE_DOUBLE, VANILLA_DOUBLE, SINGLE_SLAB, BUBBLE }
 
     record Fixture(String name, Kind kind, int width, int depth, String note) {
         int count() {
@@ -61,7 +61,8 @@ final class B4Fixtures {
 
     /** fixture を置く場所の左下（北西）の x。fixture ごとに 1,000 ブロック離して、互いのチャンクが同時に読み込まれないようにする */
     static int originX(Fixture fixture) {
-        return 2000 + GRID_FIXTURES.indexOf(fixture) * 1000;
+        List<Fixture> fixtures = fixture.kind() == Kind.BUBBLE ? A1Columns.FIXTURES : GRID_FIXTURES;
+        return 2000 + fixtures.indexOf(fixture) * 1000;
     }
 
     static final int ORIGIN_Z = 0;
@@ -73,6 +74,7 @@ final class B4Fixtures {
     /** fixture を組み立てる（サーバーのスレッドで呼ぶ）。置いた数を返す */
     static int build(ServerWorld world, int y, Fixture fixture, int originX, int originZ) {
         if (fixture.kind() == Kind.EMPTY) return 0;
+        if (fixture.kind() == Kind.BUBBLE) return A1Columns.build(world, y, fixture, originX, originZ);
         List<Block> palette = palette();
         int n = palette.size();
         int placed = 0;

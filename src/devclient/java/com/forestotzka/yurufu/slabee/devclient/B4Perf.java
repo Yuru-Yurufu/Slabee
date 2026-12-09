@@ -69,7 +69,7 @@ public class B4Perf implements ClientModInitializer {
     static final int PROCEDURE_VERSION = 1;
     private static final Logger LOGGER = LoggerFactory.getLogger("SlabeeB4");
 
-    private enum Scenario { IDLE, RENDER, SAVE }
+    private enum Scenario { IDLE, RENDER, SAVE, BUBBLE }
 
     private enum Phase {
         WAIT_TITLE, WAIT_WORLD, WARMUP, SETTLE, MEASURE,
@@ -123,7 +123,11 @@ public class B4Perf implements ClientModInitializer {
         warmupTicks = 20 * Integer.parseInt(setting("SLABEE_B4_WARMUP_SEC", "600"));
         settleTicks = 20 * Integer.parseInt(setting("SLABEE_B4_SETTLE_SEC", "30"));
         measureTicks = 20 * Integer.parseInt(setting("SLABEE_B4_MEASURE_SEC", scenario == Scenario.RENDER ? "180" : "300"));
-        List<B4Fixtures.Fixture> fixtures = scenario == Scenario.SAVE ? B4Fixtures.SAVE_FIXTURES : B4Fixtures.GRID_FIXTURES;
+        List<B4Fixtures.Fixture> fixtures = switch (scenario) {
+            case SAVE -> B4Fixtures.SAVE_FIXTURES;
+            case BUBBLE -> A1Columns.FIXTURES;
+            default -> B4Fixtures.GRID_FIXTURES;
+        };
         order = rotate(fixtures, trial - 1);
         B4Probe.enabled = true;
         LOGGER.info("Slabee B4 measurement: scenario={} trial={} order={}", scenario, trial, order.stream().map(B4Fixtures.Fixture::name).toList());
@@ -194,7 +198,7 @@ public class B4Perf implements ClientModInitializer {
                 }
             }
             case WARMUP -> {
-                B4Fixtures.Fixture warm = B4Fixtures.WARMUP;
+                B4Fixtures.Fixture warm = scenario == Scenario.BUBBLE ? A1Columns.FIXTURES.getLast() : B4Fixtures.WARMUP;
                 if (!teleported) {
                     teleport(client, warm);
                     yawStart = yawFor(warm);
@@ -340,7 +344,7 @@ public class B4Perf implements ClientModInitializer {
             client.player.setPitch(35f);
         } else {
             client.player.setYaw(0f);
-            client.player.setPitch(55f);
+            client.player.setPitch(scenario == Scenario.BUBBLE ? 15f : 55f);
         }
     }
 
@@ -348,9 +352,21 @@ public class B4Perf implements ClientModInitializer {
         IntegratedServer server = client.getServer();
         if (server == null) return;
         double x = centerX(fixture);
-        double z = scenario == Scenario.RENDER ? centerZ(fixture) : B4Fixtures.ORIGIN_Z - 10;
-        double y = baseY + (scenario == Scenario.RENDER ? 20 : 30);
-        float pitch = scenario == Scenario.RENDER ? 35f : 55f;
+        double z = switch (scenario) {
+            case RENDER -> centerZ(fixture);
+            case BUBBLE -> B4Fixtures.ORIGIN_Z - 4;
+            default -> B4Fixtures.ORIGIN_Z - 10;
+        };
+        double y = baseY + switch (scenario) {
+            case RENDER -> 20;
+            case BUBBLE -> 6;
+            default -> 30;
+        };
+        float pitch = switch (scenario) {
+            case RENDER -> 35f;
+            case BUBBLE -> 15f;
+            default -> 55f;
+        };
         server.execute(() -> {
             ServerPlayerEntity player = server.getPlayerManager().getPlayerList().getFirst();
             player.getAbilities().flying = true;
@@ -404,6 +420,7 @@ public class B4Perf implements ClientModInitializer {
 
         JsonObject o = new JsonObject();
         o.addProperty("fixture", fixture.name());
+        if (scenario == Scenario.BUBBLE) o.add("prediction", A1Columns.compare(client, fixture, baseY));
         o.addProperty("note", fixture.note());
         o.addProperty("components", fixture.count());
         o.addProperty("measuredSeconds", elapsed / 1e9);
@@ -589,7 +606,8 @@ public class B4Perf implements ClientModInitializer {
         options.getEnableVsync().setValue(false);
         options.getCloudRenderMode().setValue(CloudRenderMode.OFF);
         options.getBobView().setValue(false);
-        options.getParticles().setValue(ParticlesMode.MINIMAL);
+        options.getParticles().setValue("bubble".equalsIgnoreCase(setting("SLABEE_B4_SCENARIO", "idle"))
+                ? ParticlesMode.ALL : ParticlesMode.MINIMAL);
         options.getFov().setValue(70);
         options.getGraphicsMode().setValue(GraphicsMode.FANCY);
         options.getAo().setValue(true);
@@ -598,13 +616,14 @@ public class B4Perf implements ClientModInitializer {
 
     private static int maxFps() {
         String scenario = setting("SLABEE_B4_SCENARIO", "idle");
-        return Integer.parseInt(setting("SLABEE_B4_MAX_FPS", "render".equalsIgnoreCase(scenario) ? "260" : "60"));
+        return Integer.parseInt(setting("SLABEE_B4_MAX_FPS", ("render".equalsIgnoreCase(scenario) || "bubble".equalsIgnoreCase(scenario)) ? "260" : "60"));
     }
 
     private void writeResults(MinecraftClient client) {
         if (outDir == null) outDir = client.runDirectory.toPath().resolve("b4");
         JsonObject root = new JsonObject();
         root.addProperty("procedureVersion", PROCEDURE_VERSION);
+        if (scenario == Scenario.BUBBLE) root.addProperty("spikeProtocol", "A1-1");
         root.addProperty("scenario", scenario.name().toLowerCase());
         root.addProperty("trial", trial);
         root.addProperty("finishedAt", OffsetDateTime.now().toString());

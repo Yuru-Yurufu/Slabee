@@ -649,6 +649,12 @@ gate, not an unanswered design decision. The spike is not the Stage 6 implementa
     147 GameTests pass, including an actual chunk reload with a pending fluid
     tick. Windows movement and flow checks are pending. A1 remains a separate
     feasibility spike.
+- 2026-12-10: A1 bubble experiment. An isolated add-on tests per-entity projected
+  contact area, independently capped vanilla impulses, boat surface launches and
+  one particle stream per active half. Dedicated tests cover both axes, source
+  reload and simultaneous entities. The production decision remains pending
+  client prediction, visual compatibility and frame-time measurements. See the
+  [experiment and headless timings](../perf/a1-bubbles.md).
 - Dev-environment note: Sodium cannot load in the yarn dev runtime (`getColorIndex`
   name clash in `BakedQuad`). Check it in a production-mapped client instead
   (Loom 1.10+ `ClientProductionRunTask`).
