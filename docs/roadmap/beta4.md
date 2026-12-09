@@ -630,6 +630,13 @@ gate, not an unanswered design decision. The spike is not the Stage 6 implementa
   players can show different stages on opposite halves. Connections without the
   overlay channel keep whole-cell cracks. 127 GameTests pass. Windows visual
   and sound checks, including Sodium and multiplayer, are pending.
+- 2026-12-08: Provisionally adopted option B for grass and flowers on a single
+  bottom grass slab. Plants keep their ordinary block states and positions above
+  the slab. Their models, selection shapes, break effects and contact effects
+  move down half a block, including both parts of a tall plant. Pink petals and
+  collisionless modded flowers in `minecraft:flowers` are included. Saplings and
+  flowers with collision cannot grow or be planted on this floor. Other floors
+  keep their existing rules. Windows visual checks with and without Sodium are pending.
 - Dev-environment note: Sodium cannot load in the yarn dev runtime (`getColorIndex`
   name clash in `BakedQuad`). Check it in a production-mapped client instead
   (Loom 1.10+ `ClientProductionRunTask`).
