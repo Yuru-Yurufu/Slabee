@@ -3,17 +3,17 @@ package com.forestotzka.yurufu.slabee.mixin;
 import com.forestotzka.yurufu.slabee.SlabeeUtils;
 import com.forestotzka.yurufu.slabee.block.*;
 import com.forestotzka.yurufu.slabee.block.enums.VerticalSlabAxis;
+import com.forestotzka.yurufu.slabee.component.LoweredPlants;
+import com.forestotzka.yurufu.slabee.handler.PredictedPlantBreaks;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.forestotzka.yurufu.slabee.component.BreakTargeting;
 import com.forestotzka.yurufu.slabee.component.ComponentLocation;
 import com.forestotzka.yurufu.slabee.component.ComponentLookup;
 import com.forestotzka.yurufu.slabee.component.ComponentRef;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.block.BlockState;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.world.BlockView;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Unique;
 import net.minecraft.block.entity.BlockEntity;
@@ -24,6 +24,8 @@ import net.minecraft.client.world.ClientWorld;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Direction;
+import net.minecraft.util.shape.VoxelShape;
+import net.minecraft.world.BlockView;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -37,14 +39,22 @@ public abstract class ParticleManagerMixin {
 
     @Shadow public abstract void addParticle(Particle particle);
 
+    @WrapOperation(method = "addBlockBreakParticles", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/block/BlockState;getOutlineShape(Lnet/minecraft/world/BlockView;Lnet/minecraft/util/math/BlockPos;)Lnet/minecraft/util/shape/VoxelShape;"))
+    private VoxelShape brokenPlantShape(BlockState state, BlockView view, BlockPos pos, Operation<VoxelShape> original) {
+        VoxelShape shape = original.call(state, view, pos);
+        return ((PredictedPlantBreaks)world).slabee$wasLowered(pos, state)
+                ? shape.offset(0, -LoweredPlants.DROP, 0) : LoweredPlants.outline(view, pos, state, shape);
+    }
+
     @WrapOperation(method = "addBlockBreakingParticles", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/block/BlockState;getOutlineShape(Lnet/minecraft/world/BlockView;Lnet/minecraft/util/math/BlockPos;)Lnet/minecraft/util/shape/VoxelShape;"))
-    private VoxelShape targetedHalfShape(BlockState state, BlockView view, BlockPos pos, Operation<VoxelShape> original) {
+    private VoxelShape plantParticleShape(BlockState state, BlockView view, BlockPos pos, Operation<VoxelShape> original) {
         ComponentRef target = slabee$sneakTarget(pos, state);
         if (target != null && world.getBlockEntity(pos) instanceof AbstractDoubleSlabBlockEntity halves) {
             return target.location() == ComponentLocation.POSITIVE ? halves.getPositiveOutlineShape() : halves.getNegativeOutlineShape();
         }
-        return original.call(state, view, pos);
+        return LoweredPlants.outline(view, pos, state, original.call(state, view, pos));
     }
 
     /** スニーク中に掘っている側。ヒビ・選択枠・実際に壊れる側と同じ判定（{@link BreakTargeting}）を使う */
