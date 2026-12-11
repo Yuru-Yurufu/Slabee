@@ -1,20 +1,23 @@
 package com.forestotzka.yurufu.slabee.block;
 
 import com.forestotzka.yurufu.slabee.SlabeeUtils;
-import com.forestotzka.yurufu.slabee.component.BreakTargeting;
+import com.forestotzka.yurufu.slabee.block.enums.DoubleSlabVariant;
 import com.forestotzka.yurufu.slabee.component.AquaticComponents;
-import com.forestotzka.yurufu.slabee.component.SpreadingSoil;
-import com.forestotzka.yurufu.slabee.component.GrassVegetation;
+import com.forestotzka.yurufu.slabee.component.BreakTargeting;
 import com.forestotzka.yurufu.slabee.component.ComponentLocation;
 import com.forestotzka.yurufu.slabee.component.ComponentLookup;
 import com.forestotzka.yurufu.slabee.component.ComponentMutations;
 import com.forestotzka.yurufu.slabee.component.ComponentReplacement;
+import com.forestotzka.yurufu.slabee.component.GrassVegetation;
+import com.forestotzka.yurufu.slabee.component.IceMelting;
 import com.forestotzka.yurufu.slabee.component.MutationCause;
-import com.forestotzka.yurufu.slabee.block.enums.DoubleSlabVariant;
+import com.forestotzka.yurufu.slabee.component.SpreadingSoil;
+import com.forestotzka.yurufu.slabee.component.SupportContact;
 import com.forestotzka.yurufu.slabee.state.property.ModProperties;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.block.*;
 import net.minecraft.block.entity.BlockEntity;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.mob.PiglinBrain;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.registry.tag.BlockTags;
@@ -41,7 +44,6 @@ public abstract class AbstractDoubleSlabBlock extends BlockWithEntity implements
     public static final IntProperty LIGHT_LEVEL = ModProperties.LIGHT_LEVEL;
     public static final EnumProperty<DoubleSlabVariant> POSITIVE_SLAB = EnumProperty.of("positive_slab", DoubleSlabVariant.class);
     public static final EnumProperty<DoubleSlabVariant> NEGATIVE_SLAB = EnumProperty.of("negative_slab", DoubleSlabVariant.class);
-    protected static final VoxelShape SOUL_SAND_COLLISION_SHAPE = Block.createCuboidShape(0.0, 0.0, 0.0, 16.0, 14.0, 16.0);
     protected static final VoxelShape DIRT_PATH_COLLISION_SHAPE = Block.createCuboidShape(0.0, 0.0, 0.0, 16.0, 15.0, 16.0);
 
     protected enum ShapeType {
@@ -52,7 +54,8 @@ public abstract class AbstractDoubleSlabBlock extends BlockWithEntity implements
     }
 
     protected AbstractDoubleSlabBlock(Settings settings) {
-        super(settings.dynamicBounds());
+        // 衝突形状は中身で変わるが、ダブルのセル自体は流体で置き換えられない固体。
+        super(settings.dynamicBounds().solid());
         this.setDefaultState(this.getDefaultState()
                 .with(LIGHT_LEVEL, 0)
                 .with(POSITIVE_SLAB, DoubleSlabVariant.NORMAL)
@@ -179,13 +182,30 @@ public abstract class AbstractDoubleSlabBlock extends BlockWithEntity implements
     }
 
     @Override
+    public void onSteppedOn(World world, BlockPos pos, BlockState state, Entity entity) {
+        SupportContact.stepOnMagma(world, pos, state, entity);
+        super.onSteppedOn(world, pos, state, entity);
+    }
+
+    @Override
+    protected VoxelShape getCollisionShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
+        return world.getBlockEntity(pos) instanceof AbstractDoubleSlabBlockEntity halves
+                ? halves.collisionShape(world, pos, context) : VoxelShapes.fullCube();
+    }
+
+    @Override
     protected boolean hasRandomTicks(BlockState state) {
-        return state.get(POSITIVE_SLAB) == DoubleSlabVariant.SPREADABLE || state.get(NEGATIVE_SLAB) == DoubleSlabVariant.SPREADABLE;
+        return contains(state, DoubleSlabVariant.SPREADABLE) || contains(state, DoubleSlabVariant.ICE);
+    }
+
+    private static boolean contains(BlockState state, DoubleSlabVariant variant) {
+        return state.get(POSITIVE_SLAB) == variant || state.get(NEGATIVE_SLAB) == variant;
     }
 
     @Override
     protected void randomTick(BlockState state, ServerWorld world, BlockPos pos, Random random) {
-        SpreadingSoil.tick(world, pos, random);
+        if (contains(state, DoubleSlabVariant.ICE)) IceMelting.tick(world, pos, state);
+        if (contains(state, DoubleSlabVariant.SPREADABLE)) SpreadingSoil.tick(world, pos, random);
     }
 
     private static final int SCHEDULED_TICK_DELAY = 20;
@@ -203,7 +223,10 @@ public abstract class AbstractDoubleSlabBlock extends BlockWithEntity implements
                 pushEntitiesUpBeforeBlockChange(paths.get(i).ref().state(), result.replaced().get(i).state(), world, pos);
             }
         }
-        BubbleColumnBlock.update(world, pos.up(), world.getBlockState(pos));
+        BlockState above = world.getBlockState(pos.up());
+        if (above.isOf(Blocks.BUBBLE_COLUMN) || (above.isOf(Blocks.WATER) && hasSource(world, pos))) {
+            BubbleColumnBlock.update(world, pos.up(), world.getBlockState(pos));
+        }
     }
 
     private static List<ComponentReplacement> blockedPaths(WorldAccess world, BlockPos pos, BlockState state) {
@@ -252,15 +275,39 @@ public abstract class AbstractDoubleSlabBlock extends BlockWithEntity implements
                 ticks.removeTicksIf(t -> t.pos().equals(pos) && t.type() == this && t.triggerTick() > server.getTime() + 1);
             }
             world.scheduleBlockTick(pos, this, 1);
-        } else if (direction == Direction.UP && neighborState.isOf(Blocks.WATER)) {
+        } else if (direction == Direction.UP && neighborState.isOf(Blocks.WATER) && hasSource(world, pos)) {
             world.scheduleBlockTick(pos, this, SCHEDULED_TICK_DELAY);
         }
 
         return super.getStateForNeighborUpdate(state, direction, neighborState, world, pos, neighborPos);
     }
 
-    protected void onBlockAdded(BlockState state, World world, BlockPos pos, BlockState oldState, boolean notify) {
-        world.scheduleBlockTick(pos, this, SCHEDULED_TICK_DELAY);
+    private static boolean source(Block block) {
+        return block == ModBlocks.SOUL_SAND_SLAB || block == ModBlocks.MAGMA_BLOCK_SLAB
+                || block == ModBlocks.SOUL_SAND_VERTICAL_SLAB || block == ModBlocks.MAGMA_BLOCK_VERTICAL_SLAB;
+    }
+
+    private static boolean hasSource(WorldAccess world, BlockPos pos) {
+        return world.getBlockEntity(pos) instanceof AbstractDoubleSlabBlockEntity be
+                && (source(be.getPositiveSlabState().getBlock())
+                || (be instanceof DoubleVerticalSlabBlockEntity && source(be.getNegativeSlabState().getBlock())));
+    }
+
+    // 中身が確定してから、発生源のすぐ上の水だけに既存の更新を予約する。
+    static void surfaceChanged(ServerWorld world, BlockPos pos, BlockState outer, Block oldTop, Block oldOther,
+                               BlockState top, BlockState other) {
+        boolean vertical = outer.getBlock() instanceof DoubleVerticalSlabBlock;
+        if (((top.getBlock() != oldTop && isPath(top)) || (other.getBlock() != oldOther && isPath(other)))
+                && !blockedPaths(world, pos, outer).isEmpty()) {
+            world.scheduleBlockTick(pos, outer.getBlock(), 1);
+        }
+        if ((oldTop != top.getBlock() && (source(oldTop) || source(top.getBlock())))
+                || (vertical && oldOther != other.getBlock() && (source(oldOther) || source(other.getBlock())))) {
+            BlockState above = world.getBlockState(pos.up());
+            if (above.isOf(Blocks.WATER) || above.isOf(Blocks.BUBBLE_COLUMN)) {
+                world.scheduleBlockTick(pos, outer.getBlock(), SCHEDULED_TICK_DELAY);
+            }
+        }
     }
 
     protected VoxelShape getSidesShape(BlockState state, BlockView world, BlockPos pos) {
@@ -271,11 +318,4 @@ public abstract class AbstractDoubleSlabBlock extends BlockWithEntity implements
         return VoxelShapes.fullCube();
     }
 
-    public static VoxelShape getSoulSandCollisionShape() {
-        return SOUL_SAND_COLLISION_SHAPE;
-    }
-
-    public static VoxelShape getDirtPathCollisionShape() {
-        return DIRT_PATH_COLLISION_SHAPE;
-    }
 }

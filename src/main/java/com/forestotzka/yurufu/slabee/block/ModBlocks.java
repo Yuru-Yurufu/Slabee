@@ -1106,7 +1106,7 @@ public class ModBlocks {
                     .sounds(BlockSoundGroup.SAND)));
 
     public static final Block ICE_SLAB = registerBlock("ice_slab",
-            new SlabBlock(AbstractBlock.Settings.create()
+            new IceSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.ICE.getDefaultMapColor())
                     .strength(0.5F)
                     .slipperiness(0.98F)
@@ -2944,7 +2944,7 @@ public class ModBlocks {
                     .instrument(NoteBlockInstrument.SNARE)));
 
     public static final Block ICE_VERTICAL_SLAB = registerBlock("ice_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new IceVerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.ICE.getDefaultMapColor())
                     .strength(0.5F)
                     .slipperiness(0.98F)
