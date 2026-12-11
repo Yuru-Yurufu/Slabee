@@ -2,13 +2,19 @@ package com.forestotzka.yurufu.slabee.mixin;
 
 import com.forestotzka.yurufu.slabee.SlabeeUtils;
 import com.forestotzka.yurufu.slabee.block.*;
+import com.forestotzka.yurufu.slabee.component.SupportContact;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.block.BlockState;
+import net.minecraft.enchantment.EnchantmentEffectContext;
+import net.minecraft.enchantment.EnchantmentHelper;
+import net.minecraft.enchantment.Enchantments;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
+import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.particle.BlockStateParticleEffect;
 import net.minecraft.particle.ParticleTypes;
+import net.minecraft.registry.RegistryKeys;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
@@ -89,10 +95,38 @@ public abstract class LivingEntityMixin extends Entity {
         }
     }
 
-    /**
-     * バニラではプレイヤーの0.500001下のブロックの情報が参照される
-     * 氷の下付きハーフブロックなどでも滑るように2箇所の情報を取ってmax
-     */
+    @Unique private boolean checkedSoulFloor;
+    @Unique private boolean wasSlabFloor;
+    @Unique private boolean wasSoulFloor;
+
+    // 同じブロック座標で接触面を渡ったときだけ、靴のソウルスピードを再評価する。
+    @ModifyExpressionValue(method = "baseTick", at = @At(value = "INVOKE",
+            remap = false, target = "Lcom/google/common/base/Objects;equal(Ljava/lang/Object;Ljava/lang/Object;)Z"))
+    private boolean updateSoulFloor(boolean samePosition) {
+        LivingEntity living = (LivingEntity)(Object)this;
+        var boots = living.getEquippedStack(EquipmentSlot.FEET);
+        if (!boots.hasEnchantments()) {
+            checkedSoulFloor = false;
+            return samePosition;
+        }
+        ServerWorld server = (ServerWorld)getWorld();
+        var enchantment = server.getRegistryManager().get(RegistryKeys.ENCHANTMENT).entryOf(Enchantments.SOUL_SPEED);
+        int level = EnchantmentHelper.getLevel(enchantment, boots);
+        if (level == 0) {
+            checkedSoulFloor = false;
+            return samePosition;
+        }
+        boolean slab = SupportContact.componentFloor(server.getBlockState(getSteppingPos()));
+        boolean soul = SupportContact.soul(living);
+        if (samePosition && checkedSoulFloor && (slab || wasSlabFloor) && wasSoulFloor != soul) {
+            enchantment.value().applyLocationBasedEffects(server, level, new EnchantmentEffectContext(boots, EquipmentSlot.FEET, living), living);
+        }
+        checkedSoulFloor = true;
+        wasSlabFloor = slab;
+        wasSoulFloor = soul;
+        return samePosition;
+    }
+
     @ModifyExpressionValue(
             method = "travel",
             at = @At(
@@ -101,6 +135,6 @@ public abstract class LivingEntityMixin extends Entity {
             )
     )
     private float wrapSlipperiness(float original) {
-        return SlabeeUtils.getSlipperiness(this.getWorld(), this.getPos(), this.getPosWithYOffset(0.5F), original);
+        return SupportContact.friction(this, original);
     }
 }

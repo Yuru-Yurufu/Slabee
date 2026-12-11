@@ -1,8 +1,6 @@
 package com.forestotzka.yurufu.slabee.gametest;
 
-import com.forestotzka.yurufu.slabee.SlabeeUtils;
 import com.forestotzka.yurufu.slabee.block.*;
-import com.forestotzka.yurufu.slabee.block.enums.VerticalSlabAxis;
 import com.forestotzka.yurufu.slabee.component.*;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.block.*;
@@ -26,6 +24,9 @@ import net.minecraft.world.tick.ChunkTickScheduler;
 
 import java.util.List;
 
+import static com.forestotzka.yurufu.slabee.gametest.SlabeeTestUtil.half;
+import static com.forestotzka.yurufu.slabee.gametest.SlabeeTestUtil.pair;
+
 public class AquaticGameTests implements FabricGameTest {
     private static final BlockPos POS = new BlockPos(2, 5, 2);
     private static final List<Block> LIVE = List.of(Blocks.TUBE_CORAL_BLOCK, Blocks.BRAIN_CORAL_BLOCK, Blocks.BUBBLE_CORAL_BLOCK,
@@ -33,28 +34,9 @@ public class AquaticGameTests implements FabricGameTest {
     private static final List<Block> DEAD = List.of(Blocks.DEAD_TUBE_CORAL_BLOCK, Blocks.DEAD_BRAIN_CORAL_BLOCK, Blocks.DEAD_BUBBLE_CORAL_BLOCK,
             Blocks.DEAD_FIRE_CORAL_BLOCK, Blocks.DEAD_HORN_CORAL_BLOCK);
 
-    private static BlockState half(Block material, Direction side) {
-        Block block = side.getAxis().isVertical() ? ModBlockMap.toSlab(material) : ModBlockMap.toVerticalSlab(material);
-        return ComponentGeometry.normalizeDoubleState(block.getDefaultState(), side);
-    }
-
     private static BlockState partner(Direction side) {
         Block block = side.getAxis().isVertical() ? ForeignSlabs.HORIZONTAL : ForeignSlabs.VERTICAL;
         return ComponentGeometry.normalizeDoubleState(block.getDefaultState().withIfExists(Properties.DISTANCE_1_7, 7).withIfExists(Properties.PERSISTENT, true), side.getOpposite());
-    }
-
-    // 保存済み建築と同じ初期状態を作り、設置・隣更新の起点はテスト側で選ぶ。
-    private static void pair(ServerWorld world, BlockPos pos, Direction side, BlockState subject, BlockState partner) {
-        boolean positive = side.getDirection() == Direction.AxisDirection.POSITIVE;
-        BlockState outer = side.getAxis().isVertical() ? ModBlocks.DOUBLE_SLAB_BLOCK.getDefaultState()
-                : ModBlocks.DOUBLE_VERTICAL_SLAB_BLOCK.getDefaultState().with(DoubleVerticalSlabBlock.AXIS,
-                        side.getAxis() == Direction.Axis.X ? VerticalSlabAxis.X : VerticalSlabAxis.Z);
-        var first = positive ? subject : partner;
-        var second = positive ? partner : subject;
-        var summary = SlabeeUtils.getAbstractState(first, second, outer);
-        world.setBlockState(pos, summary, Block.FORCE_STATE);
-        var entity = (AbstractDoubleSlabBlockEntity)world.getBlockEntity(pos);
-        entity.replaceSlabStates(world, first, second, summary);
     }
 
     private static ComponentRef get(ServerWorld world, BlockPos pos, Direction side) {

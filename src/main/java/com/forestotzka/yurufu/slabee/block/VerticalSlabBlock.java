@@ -90,9 +90,10 @@ public class VerticalSlabBlock extends Block implements Waterloggable {
 
             if (placementItem instanceof BlockItem blockItem) {
                 Direction facing = oldState.get(HorizontalFacingBlock.FACING);
-                if (DoubleSlabUtils.canPlace(ctx, getCollisionShape(ctx.getStack(), oldState))) {
+                BlockState added = blockItem.getBlock().getDefaultState().with(FACING, facing.getOpposite());
+                if (DoubleSlabUtils.canPlace(ctx, oldState, added)) {
                     VerticalSlabAxis axis = facing.getAxis() == Direction.Axis.X ? VerticalSlabAxis.X : VerticalSlabAxis.Z;
-                    return AbstractDoubleSlabBlock.stack(world, pos, oldState, blockItem.getBlock().getDefaultState(),
+                    return AbstractDoubleSlabBlock.stack(world, pos, oldState, added,
                             facing == Direction.SOUTH || facing == Direction.EAST, ModBlocks.DOUBLE_VERTICAL_SLAB_BLOCK.getDefaultState().with(AXIS, axis));
                 }
             }
@@ -119,67 +120,6 @@ public class VerticalSlabBlock extends Block implements Waterloggable {
                     .with(IS_DOUBLE, Boolean.FALSE)
                     .with(FACING, direction)
                     .with(WATERLOGGED, fluidState.getFluid() == Fluids.WATER);
-        }
-    }
-
-    private static VoxelShape getCollisionShape(ItemStack itemStack, BlockState oldState) {
-        boolean bls1 = oldState.isOf(ModBlocks.SOUL_SAND_VERTICAL_SLAB);
-        boolean bls2 = itemStack.isOf(ModBlocks.SOUL_SAND_VERTICAL_SLAB.asItem());
-        boolean bld1 = oldState.isOf(ModBlocks.DIRT_PATH_VERTICAL_SLAB);
-        boolean bld2 = itemStack.isOf(ModBlocks.DIRT_PATH_VERTICAL_SLAB.asItem());
-
-        if (bls1 && bls2) {
-            return AbstractDoubleSlabBlock.getSoulSandCollisionShape();
-        } else if (bld1 && bld2) {
-            return AbstractDoubleSlabBlock.getDirtPathCollisionShape();
-        } else if ((!bls1 && !bls2) || (!bld1 && !bld2)) {
-            return VoxelShapes.fullCube();
-        } else {
-            switch (oldState.get(FACING)) {
-                case EAST -> {
-                    if (bls1) {
-                        if (bld2) return DoubleVerticalSlabBlock.SOUL_SAND_DIRT_PATH_COLLISION_SHAPE_EAST;
-                        else return DoubleVerticalSlabBlock.SOUL_SAND_COLLISION_SHAPE_EAST;
-                    }
-                    else {
-                        if (bld1) return DoubleVerticalSlabBlock.SOUL_SAND_DIRT_PATH_COLLISION_SHAPE_WEST;
-                        else return DoubleVerticalSlabBlock.SOUL_SAND_COLLISION_SHAPE_WEST;
-                    }
-                }
-                case WEST -> {
-                    if (bls1) {
-                        if (bld2) return DoubleVerticalSlabBlock.SOUL_SAND_DIRT_PATH_COLLISION_SHAPE_WEST;
-                        else return DoubleVerticalSlabBlock.SOUL_SAND_COLLISION_SHAPE_WEST;
-                    }
-                    else {
-                        if (bld1) return DoubleVerticalSlabBlock.SOUL_SAND_DIRT_PATH_COLLISION_SHAPE_EAST;
-                        else return DoubleVerticalSlabBlock.SOUL_SAND_COLLISION_SHAPE_EAST;
-                    }
-                }
-                case SOUTH -> {
-                    if (bls1) {
-                        if (bld2) return DoubleVerticalSlabBlock.SOUL_SAND_DIRT_PATH_COLLISION_SHAPE_SOUTH;
-                        else return DoubleVerticalSlabBlock.SOUL_SAND_COLLISION_SHAPE_SOUTH;
-                    }
-                    else {
-                        if (bld1) return DoubleVerticalSlabBlock.SOUL_SAND_DIRT_PATH_COLLISION_SHAPE_NORTH;
-                        else return DoubleVerticalSlabBlock.SOUL_SAND_COLLISION_SHAPE_NORTH;
-                    }
-                }
-                case NORTH -> {
-                    if (bls1) {
-                        if (bld2) return DoubleVerticalSlabBlock.SOUL_SAND_DIRT_PATH_COLLISION_SHAPE_NORTH;
-                        else return DoubleVerticalSlabBlock.SOUL_SAND_COLLISION_SHAPE_NORTH;
-                    }
-                    else {
-                        if (bld1) return DoubleVerticalSlabBlock.SOUL_SAND_DIRT_PATH_COLLISION_SHAPE_SOUTH;
-                        else return DoubleVerticalSlabBlock.SOUL_SAND_COLLISION_SHAPE_SOUTH;
-                    }
-                }
-                default -> {
-                    return VoxelShapes.fullCube();
-                }
-            }
         }
     }
 
