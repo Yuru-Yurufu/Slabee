@@ -200,8 +200,16 @@ public class DoubleSlabBlockModelLoadingPlugin implements ModelLoadingPlugin {
         });
     }
 
+    /** 専用のガラスモデルで描く種類か。それ以外のハーフは、元のハーフのモデルで描く */
+    private static boolean hasGlassModel(String variant) {
+        return switch (variant) {
+            case "normal", "non_opaque", "spreadable", "ice" -> false;
+            default -> true;
+        };
+    }
+
     private @Nullable Block variantStrToSlab(String block) {
-        if (block.equals("normal") || block.equals("non_opaque") || block.equals("spreadable")) {
+        if (!hasGlassModel(block)) {
             return null;
         } else {
             return Registries.BLOCK.get(Identifier.of(Slabee.MOD_ID, block + "_slab"));
@@ -209,7 +217,7 @@ public class DoubleSlabBlockModelLoadingPlugin implements ModelLoadingPlugin {
     }
 
     private @Nullable Block variantStrToVerticalSlab(String block) {
-        if (block.equals("normal") || block.equals("non_opaque") || block.equals("spreadable")) {
+        if (!hasGlassModel(block)) {
             return null;
         } else {
             return Registries.BLOCK.get(Identifier.of(Slabee.MOD_ID, block + "_vertical_slab"));
