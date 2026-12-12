@@ -328,10 +328,13 @@ event picks one column:
   Touching an upward and a downward component applies both updates, so a Soul/Magma
   seam rises slowly as in vanilla.
 - **One count per direction among Slabee halves.** Within one tick, Slabee source
-  components apply each direction at most once per entity, even across cells, using
-  the strongest touched component of that direction. Two half-width soul columns
-  offset by half a block therefore act like one full column. Vanilla full-block
-  columns keep their vanilla per-block behavior.
+  components apply each direction at most once per entity for each block height
+  (cell Y), even across horizontally adjacent cells, using the strongest touched
+  component of that direction at that height. Two half-width soul columns offset by
+  half a block therefore act like one full column, while an entity spanning several
+  water cells vertically still receives one update per height as in vanilla, so a
+  full-strength Slabee column moves an entity as fast as a vanilla column. Vanilla
+  full-block columns keep their vanilla per-block behavior.
 - **Thickness sets strength.** A source component's strength comes from the
   contiguous same-material thickness directly below the column at that footprint:
   0.5 block gives half strength, 1.0 block or more gives full strength. A single
