@@ -1,6 +1,10 @@
 package com.forestotzka.yurufu.slabee.component;
 
 import net.minecraft.entity.Entity;
+import net.minecraft.particle.ParticleTypes;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.math.random.Random;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
@@ -27,6 +31,7 @@ public final class BubbleContact {
         if (negative == 0 && positive == 0) return true;
 
         boolean surface = world.getBlockState(pos.up()).isAir();
+        if (surface && world instanceof ServerWorld server) surfaceParticles(server, pos, field, negative, positive);
         if (surface && entity instanceof BubbleBoat boat) {
             // セル間の上書き順はバニラの衝突走査に任せ、セル内では正側を最後にする。
             boat.slabee$surface(positive != 0 ? positive : negative);
@@ -40,6 +45,25 @@ public final class BubbleContact {
             if (positive != 0) contact.touch(world, pos, entity, positive, surface);
         }
         return true;
+    }
+
+    // バニラは水面のセルに触れるたびに、しぶきと小泡を2組ずつ送る。触れた発生源の半面の上にだけ出す。
+    private static void surfaceParticles(ServerWorld world, BlockPos pos, BubbleSource field, double negative, double positive) {
+        var random = world.getRandom();
+        for (int i = 0; i < 2; i++) {
+            Vec3d splash = surfacePoint(pos, field, negative, positive, random);
+            world.spawnParticles(ParticleTypes.SPLASH, splash.x, splash.y, splash.z, 1, 0, 0, 0, 1);
+            Vec3d bubble = surfacePoint(pos, field, negative, positive, random);
+            world.spawnParticles(ParticleTypes.BUBBLE, bubble.x, bubble.y, bubble.z, 1, 0, .01, 0, .2);
+        }
+    }
+
+    private static Vec3d surfacePoint(BlockPos pos, BubbleSource field, double negative, double positive, Random random) {
+        double along = random.nextDouble(), across = random.nextDouble();
+        if (negative == 0) along = .5 + along * .5;
+        else if (positive == 0) along *= .5;
+        return new Vec3d(pos.getX() + (field.alongX() ? along : across), pos.getY() + 1,
+                pos.getZ() + (field.alongX() ? across : along));
     }
 
     private static final class Contact {
