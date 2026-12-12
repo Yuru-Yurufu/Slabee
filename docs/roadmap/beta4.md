@@ -316,8 +316,11 @@ Rows in this table are tracking units. Their release role is defined by
 The owner accepted the A1 contact model on Purin. Production resolves the source
 under each water column on both the client and the server.
 
-- **Contact.** A swimmer receives the source update whenever its horizontal
-  footprint overlaps the source. Opposite directions both apply in vanilla order.
+- **Contact, not area.** A swimming entity (Player, Mob, Item) receives a source
+  component's vanilla update at full strength whenever its horizontal footprint
+  overlaps that component; the overlap area does not scale it. Touching an upward
+  and a downward component applies both, so a Soul/Magma seam rises slowly as in
+  vanilla.
 - **One count per cell, as vanilla.** Within one tick, each water cell applies
   each direction at most once per entity, using the strongest touched component of
   that direction in the cell. Different cells count separately, as vanilla does for
