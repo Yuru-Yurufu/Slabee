@@ -1,54 +1,36 @@
 package com.forestotzka.yurufu.slabee.a1.mixin;
 
-import com.forestotzka.yurufu.slabee.a1.ColumnField;
 import com.forestotzka.yurufu.slabee.a1.SurfaceBoat;
-import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.vehicle.BoatEntity;
-import net.minecraft.util.math.Vec3d;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(BoatEntity.class)
 abstract class BoatLaunch implements SurfaceBoat {
-    @Shadow private boolean onBubbleColumnSurface;
-    @Shadow protected abstract int getBubbleWobbleTicks();
-    @Shadow protected abstract void setBubbleWobbleTicks(int ticks);
-    @Unique private ColumnField.Weights weights;
+    @Unique private double a1Strength = 1;
+    @Shadow public abstract void onBubbleColumnSurfaceCollision(boolean drag);
 
     @Override
-    public void a1$contact(ColumnField.Weights contact) {
-        if (((BoatEntity)(Object)this).getWorld().isClient) return;
-        onBubbleColumnSurface = true;
-        if (getBubbleWobbleTicks() == 0) setBubbleWobbleTicks(60);
-        weights = contact;
+    public void a1$surface(double strength) {
+        onBubbleColumnSurfaceCollision(strength < 0);
+        a1Strength = Math.abs(strength);
     }
 
     @Inject(method = "onBubbleColumnSurfaceCollision", at = @At("HEAD"))
     private void vanillaContact(boolean drag, CallbackInfo ci) {
-        weights = null;
+        a1Strength = 1;
     }
 
-    // 60 tick のカウントとクライアントの揺れはバニラのまま。
-    @Inject(method = "handleBubbleColumn", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/entity/vehicle/BoatEntity;getVelocity()Lnet/minecraft/util/math/Vec3d;"), cancellable = true)
-    private void launch(CallbackInfo ci) {
-        if (weights == null) return;
-        BoatEntity boat = (BoatEntity)(Object)this;
-        Vec3d v = boat.getVelocity();
-        double y = weights.boatLaunch(v.y, boat.hasPassenger(PlayerEntity.class::isInstance));
-        boat.setVelocity(v.x, y, v.z);
-        if (weights.down() > 0 && y < v.y) boat.removeAllPassengers();
-        weights = null;
-        onBubbleColumnSurface = false;
-        ci.cancel();
-    }
-
-    @Inject(method = "handleBubbleColumn", at = @At("RETURN"))
-    private void clearContact(CallbackInfo ci) {
-        weights = null;
+    // 揺れ、60 tick の待ち、速度同期、降船はバニラに任せ、速度定数だけを変える。
+    @ModifyConstant(method = "handleBubbleColumn", constant = {
+            @Constant(doubleValue = -0.7), @Constant(doubleValue = 2.7), @Constant(doubleValue = 0.6)}, require = 3)
+    private double scaleLaunch(double impulse) {
+        return impulse * a1Strength;
     }
 }

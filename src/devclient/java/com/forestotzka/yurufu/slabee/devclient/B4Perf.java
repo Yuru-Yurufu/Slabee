@@ -623,7 +623,7 @@ public class B4Perf implements ClientModInitializer {
         if (outDir == null) outDir = client.runDirectory.toPath().resolve("b4");
         JsonObject root = new JsonObject();
         root.addProperty("procedureVersion", PROCEDURE_VERSION);
-        if (scenario == Scenario.BUBBLE) root.addProperty("spikeProtocol", "A1-1");
+        if (scenario == Scenario.BUBBLE) root.addProperty("spikeProtocol", "A1-contact-2");
         root.addProperty("scenario", scenario.name().toLowerCase());
         root.addProperty("trial", trial);
         root.addProperty("finishedAt", OffsetDateTime.now().toString());

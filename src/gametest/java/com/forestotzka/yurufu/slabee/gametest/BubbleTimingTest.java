@@ -40,17 +40,20 @@ public class BubbleTimingTest implements FabricGameTest {
         var world = ctx.getWorld();
         var server = world.getServer();
         var cells = new BlockPos[TYPES.length][];
-        var occupants = new Entity[TYPES.length][];
+        var occupants = new Entity[1000];
         long[][] ticks = new long[TYPES.length][SAMPLES];
         long[][] costs = new long[TYPES.length][SAMPLES];
         for (int k = 0; k < TYPES.length; k++) {
             var root = ctx.getAbsolutePos(new BlockPos(2 + k * 4, 2, 2));
             cells[k] = fixture(world, root, k);
-            occupants[k] = new Entity[]{ctx.createMockPlayer(GameMode.SURVIVAL), EntityType.PIG.create(world),
-                    EntityType.ITEM.create(world), EntityType.BOAT.create(world)};
-            for (int i = 0; i < 4; i++) {
-                occupants[k][i].setPosition(root.getX() + .5, cells[k][i].getY(), root.getZ() + .5);
-            }
+        }
+        for (int n = 0; n < occupants.length; n++) {
+            occupants[n] = switch (n % 4) {
+                case 0 -> ctx.createMockPlayer(GameMode.SURVIVAL);
+                case 1 -> EntityType.PIG.create(world);
+                case 2 -> EntityType.ITEM.create(world);
+                default -> EntityType.BOAT.create(world);
+            };
         }
         int rounds = WARMUP + SAMPLES;
         // 各 tick に一種類だけ 1,000 回。次の tick で前回のサーバー全体の時間を読む。
@@ -80,14 +83,18 @@ public class BubbleTimingTest implements FabricGameTest {
                 int k = step % TYPES.length;
                 var states = cells[k];
                 ctx.assertTrue(world.getBlockState(states[3]).isOf(Blocks.BUBBLE_COLUMN), "測定中の水柱 " + TYPES[k]);
+                for (int n = 0; n < occupants.length; n++) {
+                    var pos = states[n % 4];
+                    occupants[n].setPosition(pos.getX() + .5, pos.getY(), pos.getZ() + .5);
+                }
                 ContactBatch event = new ContactBatch();
                 event.fixture = TYPES[k];
                 event.begin();
                 long start = System.nanoTime();
-                for (int n = 0; n < 1000; n++) {
+                for (int n = 0; n < occupants.length; n++) {
                     int j = n & 3;
                     var pos = states[j];
-                    Entity e = occupants[k][j];
+                    Entity e = occupants[n];
                     e.setVelocity(0, .01, 0);
                     world.getBlockState(pos).onEntityCollision(world, pos, e);
                 }

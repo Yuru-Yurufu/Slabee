@@ -54,9 +54,10 @@ final class A1Columns {
         var server = client.getServer();
         double[] authority = server.submit(() -> sample(server.getOverworld(), pos)).join();
         double[] predicted = sample(client.world, pos);
+        double rise = fixture.name().equals("vanilla") ? .06 : .03;
         boolean mixed = fixture.name().equals("mixed");
-        double[] expected = mixed ? new double[]{-.03, .015, .06, -.03, .015, .06}
-                : new double[]{.06, .06, .06, .06, .06, .06};
+        double[] expected = mixed ? new double[]{-.03, .03, .06, -.03, .03, .06}
+                : new double[]{rise, rise, rise, rise, rise, rise};
         var json = new JsonObject();
         json.addProperty("samples", predicted.length);
         json.addProperty("clientEqualsServer", Arrays.equals(authority, predicted));
@@ -67,9 +68,9 @@ final class A1Columns {
     }
 
     private static double[] sample(World world, BlockPos pos) {
-        var item = EntityType.ITEM.create(world);
         double[] velocities = new double[6];
         for (int i = 0; i < 6; i++) {
+            var item = EntityType.ITEM.create(world);
             boolean x = i < 3;
             var at = x ? pos : pos.east();
             double offset = (i % 3 - 1) * .25;

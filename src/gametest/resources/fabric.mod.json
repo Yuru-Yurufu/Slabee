@@ -16,6 +16,7 @@
             "com.forestotzka.yurufu.slabee.gametest.DoubleSlabFluidGameTests",
             "com.forestotzka.yurufu.slabee.gametest.IceAndFootingGameTests",
             "com.forestotzka.yurufu.slabee.gametest.BubbleSpikeTests",
+            "com.forestotzka.yurufu.slabee.gametest.BubbleRiderGameTest",
             "com.forestotzka.yurufu.slabee.gametest.BubbleTimingTest",
             "com.forestotzka.yurufu.slabee.gametest.HalfBreakGameTests",
             "com.forestotzka.yurufu.slabee.gametest.BreakOverlayGameTests",

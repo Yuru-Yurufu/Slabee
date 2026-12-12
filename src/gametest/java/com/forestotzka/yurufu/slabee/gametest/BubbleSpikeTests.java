@@ -10,15 +10,14 @@ import net.minecraft.block.Blocks;
 import net.minecraft.block.BubbleColumnBlock;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
-import net.minecraft.entity.ItemEntity;
 import net.minecraft.entity.vehicle.BoatEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.test.GameTest;
 import net.minecraft.test.TestContext;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
+import net.minecraft.block.enums.SlabType;
+import net.minecraft.block.SlabBlock;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.world.GameMode;
@@ -50,71 +49,52 @@ public class BubbleSpikeTests implements FabricGameTest {
     public void entityFootprintsBothAxesBothSlots(TestContext ctx) {
         var world = ctx.getWorld();
         var base = ctx.getAbsolutePos(ROOT);
-        var player = ctx.createMockPlayer(GameMode.SURVIVAL);
-        var mob = EntityType.PIG.create(world);
-        var item = new ItemEntity(world, 0, 0, 0, new ItemStack(Items.APPLE));
-        var boat = new BoatEntity(world, 0, 0, 0);
         for (Direction soul : Direction.Type.HORIZONTAL) {
             source(world, base, soul, Blocks.MAGMA_BLOCK);
             water(world, base, 3);
             var pos = base.up();
-            var field = ColumnField.read(world, pos);
-            ctx.assertTrue(field.direction(.5 + soul.getOffsetX() * .25, .5 + soul.getOffsetZ() * .25) == 1
-                    && field.direction(.5 - soul.getOffsetX() * .25, .5 - soul.getOffsetZ() * .25) == -1, "左右の描画方向");
-            for (var entity : new Entity[]{player, mob, item, boat}) {
-                for (double offset : new double[]{-.25, 0, .25}) {
+            for (double offset : new double[]{-.61, -.251, -.12, 0, .12, .251, .61}) {
+                for (var entity : new Entity[]{ctx.createMockPlayer(GameMode.SURVIVAL), EntityType.PIG.create(world),
+                        EntityType.ITEM.create(world), EntityType.BOAT.create(world)}) {
                     entity.setPosition(pos.getX() + .5 + soul.getOffsetX() * offset, pos.getY(),
                             pos.getZ() + .5 + soul.getOffsetZ() * offset);
-                    double width = entity.getWidth();
-                    double near = offset - width / 2, far = offset + width / 2;
-                    double scale = Math.min(1, width) / (width * width);
-                    double up = Math.max(0, Math.min(.5, far) - Math.max(0, near)) * scale;
-                    double down = Math.max(0, Math.min(0, far) - Math.max(-.5, near)) * scale;
+                    double r = entity.getWidth() / 2;
+                    boolean up = offset + r > 0 && offset - r < .5;
+                    boolean down = offset - r < 0 && offset + r > -.5;
                     entity.setVelocity(.2, 0, -.1);
                     hit(world, pos, entity);
-                    close(ctx, entity.getVelocity().y, .06 * up - .03 * down);
+                    if (entity.getBoundingBox().maxY > pos.getY() + 1) hit(world, pos.up(), entity);
+                    close(ctx, entity.getVelocity().y, (up ? .06 : 0) - (down ? .03 : 0));
                     close(ctx, entity.getVelocity().x, .2);
                 }
             }
-            player.setVelocity(0, 0, 0);
-            item.setVelocity(0, 0, 0);
-            player.setPosition(pos.getX() + .5 + soul.getOffsetX() * .25, pos.getY(), pos.getZ() + .5 + soul.getOffsetZ() * .25);
-            item.setPosition(pos.getX() + .5 - soul.getOffsetX() * .25, pos.getY(), pos.getZ() + .5 - soul.getOffsetZ() * .25);
-            hit(world, pos, player);
-            hit(world, pos, item);
-            ctx.assertTrue(player.getVelocity().y > 0 && item.getVelocity().y < 0, "同じセルの別々の速度");
         }
         ctx.complete();
     }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "bubble_physics")
-    public void cappedVanillaEndpointsBeforeWeighting(TestContext ctx) {
+    public void oppositeContactsFollowVanillaOrder(TestContext ctx) {
         var world = ctx.getWorld();
         var base = ctx.getAbsolutePos(ROOT);
-        var item = EntityType.ITEM.create(world);
-        source(world, base, Direction.EAST, Blocks.MAGMA_BLOCK);
-        water(world, base, 2);
-        for (boolean surface : new boolean[]{false, true}) {
-            var pos = base.up(surface ? 2 : 1);
-            item.setPosition(pos.getX() + .5, pos.getY(), pos.getZ() + .5);
-            for (double v : new double[]{-1, -.899, -.299, 0, .695, 1.795, 2}) {
-                item.setVelocity(0, v, 0);
-                vanilla(item, surface, false);
-                double up = item.getVelocity().y;
-                item.setVelocity(0, v, 0);
-                vanilla(item, surface, true);
-                double down = item.getVelocity().y;
-                item.setVelocity(0, v, 0);
-                hit(world, pos, item);
-                close(ctx, item.getVelocity().y, (up + down) / 2);
+        for (var soul : new Direction[]{Direction.EAST, Direction.NORTH}) {
+            source(world, base, soul, Blocks.MAGMA_BLOCK);
+            water(world, base, 2);
+            for (boolean surface : new boolean[]{false, true}) {
+                var pos = base.up(surface ? 2 : 1);
+                for (double v : new double[]{-1, -.899, -.299, -.03, 0, .695, 1.795, 2}) {
+                    var item = EntityType.ITEM.create(world);
+                    item.setPosition(pos.getX() + .5, pos.getY(), pos.getZ() + .5);
+                    item.setVelocity(0, v, 0);
+                    boolean negativeDrags = soul == Direction.EAST;
+                    vanilla(item, surface, negativeDrags);
+                    vanilla(item, surface, !negativeDrags);
+                    double expected = item.getVelocity().y;
+                    item.setVelocity(0, v, 0);
+                    hit(world, pos, item);
+                    close(ctx, item.getVelocity().y, expected);
+                }
             }
         }
-        var pos = base.up();
-        // 水中で上昇 1/3、下降 2/3。幅 1/4 の Item を境界から 1/24 ずらす。
-        item.setPosition(pos.getX() + .5 - 1.0 / 24, pos.getY(), pos.getZ() + .5);
-        item.setVelocity(0, 0, 0);
-        hit(world, pos, item);
-        ctx.assertTrue(item.getVelocity().y == 0, "浮動小数点の残差を打ち消す");
         ctx.complete();
     }
 
@@ -124,7 +104,7 @@ public class BubbleSpikeTests implements FabricGameTest {
         for (boolean x : new boolean[]{false, true}) {
             for (int n = -1; n <= 1; n++) {
                 for (int p = -1; p <= 1; p++) {
-                    var field = new ColumnField(x, n, p);
+                    var field = new ColumnField(x, false, n, p);
                     for (int sample = 0; sample < 256; sample++) {
                         int side = sample & 1;
                         int sign = side == 0 ? n : p;
@@ -148,23 +128,144 @@ public class BubbleSpikeTests implements FabricGameTest {
     }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "bubble_physics")
-    public void adjacentColumnsUseOneInitialVelocity(TestContext ctx) {
+    public void adjacentHalfColumnsCountOnce(TestContext ctx) {
         var world = ctx.getWorld();
         var left = ctx.getAbsolutePos(ROOT);
         var right = left.east();
-        source(world, left, Direction.EAST, Blocks.MAGMA_BLOCK);
-        world.setBlockState(right, Blocks.MAGMA_BLOCK.getDefaultState());
+        for (var material : new Block[]{Blocks.SOUL_SAND, Blocks.MAGMA_BLOCK}) {
+            double step = material == Blocks.SOUL_SAND ? .06 : -.03;
+            pair(world, left, Direction.EAST, half(material, Direction.EAST), half(Blocks.DIRT, Direction.WEST));
+            pair(world, right, Direction.WEST, half(material, Direction.WEST), half(Blocks.DIRT, Direction.EAST));
+            water(world, left, 3);
+            water(world, right, 3);
+            var pig = EntityType.PIG.create(world);
+            pig.setPosition(right.getX(), left.getY() + 1, left.getZ() + .5);
+            hit(world, left.up(), pig);
+            hit(world, right.up(), pig);
+            hit(world, left.up(2), pig);
+            close(ctx, pig.getVelocity().y, step);
+
+            // 同じ配置を通常ブロックに替えると両方のコールバックが効く。
+            world.setBlockState(left, material.getDefaultState());
+            world.setBlockState(right, material.getDefaultState());
+            water(world, left, 3);
+            water(world, right, 3);
+            pig.setVelocity(0, 0, 0);
+            hit(world, left.up(), pig);
+            hit(world, right.up(), pig);
+            close(ctx, pig.getVelocity().y, 2 * step);
+        }
+        ctx.complete();
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "bubble_physics")
+    public void strongestContactAndNextTick(TestContext ctx) {
+        var world = ctx.getWorld();
+        var left = ctx.getAbsolutePos(ROOT);
+        var right = left.east();
+        world.setBlockState(left, half(Blocks.SOUL_SAND, Direction.UP));
+        world.setBlockState(right, half(Blocks.SOUL_SAND, Direction.WEST));
         water(world, left, 3);
         water(world, right, 3);
         var item = EntityType.ITEM.create(world);
-        item.setPosition(right.getX(), left.getY() + 1, left.getZ() + .5);
-        for (boolean reverse : new boolean[]{false, true}) {
-            item.setVelocity(0, .69, 0);
-            hit(world, (reverse ? right : left).up(), item);
-            hit(world, (reverse ? left : right).up(), item);
-            close(ctx, item.getVelocity().y, (.7 + .66) / 2);
+        item.setPosition(right.getX(), left.getY() + 1, right.getZ() + .5);
+        hit(world, left.up(), item);
+        hit(world, right.up(), item);
+        close(ctx, item.getVelocity().y, .06);
+        var crossing = EntityType.ITEM.create(world);
+        crossing.setPosition(left.getX() + .5, left.getY() + 1, left.getZ() + .5);
+        hit(world, left.up(), crossing);
+        close(ctx, crossing.getVelocity().y, .03);
+        crossing.setPosition(right.getX() + .25, right.getY() + 1, right.getZ() + .5);
+        hit(world, right.up(), crossing);
+        close(ctx, crossing.getVelocity().y, .06);
+        ctx.runAtTick(ctx.getTick() + 1, () -> {
+            hit(world, right.up(), item);
+            hit(world, left.up(), item);
+            close(ctx, item.getVelocity().y, .12);
+            ctx.complete();
+        });
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "bubble_physics")
+    public void strongestContactPreservesInterveningVanillaCap(TestContext ctx) {
+        var world = ctx.getWorld();
+        var left = ctx.getAbsolutePos(ROOT);
+        world.setBlockState(left, half(Blocks.SOUL_SAND, Direction.UP));
+        world.setBlockState(left.east(), Blocks.MAGMA_BLOCK.getDefaultState());
+        world.setBlockState(left.east(2), half(Blocks.SOUL_SAND, Direction.WEST));
+        for (int i = 0; i < 3; i++) water(world, left.east(i), 3);
+        var boat = new BoatEntity(world, left.getX() + 1.5, left.getY() + 1, left.getZ() + .5);
+        boat.setVelocity(0, .69, 0);
+        for (int i = 0; i < 3; i++) hit(world, left.east(i).up(), boat);
+        close(ctx, boat.getVelocity().y, .7);
+        ctx.complete();
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "bubble_physics")
+    public void contiguousThicknessAndCaps(TestContext ctx) {
+        var world = ctx.getWorld();
+        var root = ctx.getAbsolutePos(ROOT);
+        for (var material : new Block[]{Blocks.SOUL_SAND, Blocks.MAGMA_BLOCK}) {
+            var bottom = half(material, Direction.DOWN);
+            var top = half(material, Direction.UP);
+            var stone = half(Blocks.STONE, Direction.DOWN);
+            world.setBlockState(root.down(), Blocks.STONE.getDefaultState());
+            world.setBlockState(root, bottom);
+            checkStrength(ctx, root, material, .5);
+            world.setBlockState(root.down(), top);
+            checkStrength(ctx, root, material, 1);
+            world.setBlockState(root.down(), material.getDefaultState());
+            checkStrength(ctx, root, material, 1);
+            world.setBlockState(root, top);
+            checkStrength(ctx, root, material, .5);
+            world.setBlockState(root, bottom.with(SlabBlock.TYPE, SlabType.DOUBLE));
+            checkStrength(ctx, root, material, 1);
+            pair(world, root, Direction.UP, top, stone);
+            checkStrength(ctx, root, material, .5);
+            pair(world, root, Direction.UP, top, bottom);
+            checkStrength(ctx, root, material, 1);
+            pair(world, root, Direction.UP, half(Blocks.STONE, Direction.UP), bottom);
+            water(world, root, 2);
+            ctx.assertTrue(world.getBlockState(root.up()).isOf(Blocks.WATER), "覆われた発生源");
         }
         ctx.complete();
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "bubble_physics")
+    public void thicknessUnderPartOfOneHorizontalSlab(TestContext ctx) {
+        var world = ctx.getWorld();
+        var root = ctx.getAbsolutePos(ROOT);
+        for (Block material : new Block[]{Blocks.SOUL_SAND, Blocks.MAGMA_BLOCK}) {
+            world.setBlockState(root.down(), half(material, Direction.EAST));
+            world.setBlockState(root, half(material, Direction.DOWN));
+            water(world, root, 2);
+            for (double x : new double[]{.25, .5, .75}) {
+                var item = EntityType.ITEM.create(world);
+                item.setPosition(root.getX() + x, root.getY() + 1, root.getZ() + .5);
+                hit(world, root.up(), item);
+                close(ctx, item.getVelocity().y, (material == Blocks.SOUL_SAND ? .06 : -.03) * (x < .5 ? .5 : 1));
+            }
+        }
+        ctx.complete();
+    }
+
+    private static void checkStrength(TestContext ctx, BlockPos root, Block material, double strength) {
+        var world = ctx.getWorld();
+        water(world, root, 2);
+        boolean up = material == Blocks.SOUL_SAND;
+        for (boolean surface : new boolean[]{false, true}) {
+            var pos = root.up(surface ? 2 : 1);
+            for (double initial : new double[]{0, up ? 2 : -1}) {
+                var item = EntityType.ITEM.create(world);
+                item.setPosition(pos.getX() + .5, pos.getY(), pos.getZ() + .5);
+                item.setVelocity(0, initial, 0);
+                hit(world, pos, item);
+                double expected = up ? Math.min(strength * (surface ? 1.8 : .7), initial + strength * (surface ? .1 : .06))
+                        : Math.max(-strength * (surface ? .9 : .3), initial - strength * .03);
+                close(ctx, item.getVelocity().y, expected);
+            }
+        }
     }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "bubble_physics")
@@ -196,37 +297,72 @@ public class BubbleSpikeTests implements FabricGameTest {
     public void boatSurfaceLaunchAfterSixtyContacts(TestContext ctx) {
         var world = ctx.getWorld();
         var root = ctx.getAbsolutePos(ROOT);
-        source(world, root, Direction.WEST, Blocks.MAGMA_BLOCK);
-        water(world, root, 1);
-        for (boolean passenger : new boolean[]{false, true}) {
-            var boat = new BoatEntity(world, root.getX() + .5, root.getY() + 1, root.getZ() + .5);
-            if (passenger) ctx.createMockPlayer(GameMode.SURVIVAL).startRiding(boat, true);
-            var timer = (BoatBubbleInvoker)boat;
-            // 一度柱から離れた場合、前のカウントを足さない。
-            hit(world, root.up(), boat);
-            timer.stepBubbleTimer();
-            timer.stepBubbleTimer();
-            for (int i = 0; i < 60; i++) {
-                close(ctx, boat.getVelocity().y, 0);
-                hit(world, root.up(), boat);
-                timer.stepBubbleTimer();
+        for (var side : Direction.Type.HORIZONTAL) {
+            source(world, root, side, Blocks.MAGMA_BLOCK);
+            water(world, root, 1);
+            for (double offset : new double[]{-.3, 0, .3}) {
+                boolean up = offset > 0 || offset == 0 && side.getDirection() == Direction.AxisDirection.POSITIVE;
+                for (boolean rider : new boolean[]{false, true}) {
+                    var boat = new BoatEntity(world, root.getX() + .5 + side.getOffsetX() * offset, root.getY() + 1,
+                            root.getZ() + .5 + side.getOffsetZ() * offset);
+                    if (rider) ctx.createMockPlayer(GameMode.SURVIVAL).startRiding(boat, true);
+                    launch(ctx, root, boat);
+                    close(ctx, boat.getVelocity().y, up ? (rider ? 2.7 : .6) : -.7);
+                    ctx.assertTrue(boat.hasPassengers() == (rider && up), "下降時の降船");
+                }
             }
-            double area = boat.getWidth() * boat.getWidth();
-            close(ctx, boat.getVelocity().y, ((passenger ? 2.7 : .6) - .7) * .5 / area);
-            ctx.assertTrue(boat.hasPassengers() == passenger, "上昇側の乗員");
         }
-        for (Block material : new Block[]{Blocks.MAGMA_BLOCK, Blocks.SOUL_SAND}) {
-            pair(world, root, Direction.EAST, half(material, Direction.EAST), half(material, Direction.WEST));
+        for (var material : new Block[]{Blocks.SOUL_SAND, Blocks.MAGMA_BLOCK}) {
+            world.setBlockState(root, half(material, Direction.UP));
+            water(world, root, 1);
             var boat = new BoatEntity(world, root.getX() + .5, root.getY() + 1, root.getZ() + .5);
-            EntityType.PIG.create(world).startRiding(boat, true);
-            boat.setVelocity(0, 1, 0);
-            for (int i = 0; i < 60; i++) {
-                hit(world, root.up(), boat);
-                ((BoatBubbleInvoker)boat).stepBubbleTimer();
-            }
-            ctx.assertTrue(boat.hasPassengers() == (material == Blocks.SOUL_SAND), "下降時だけ乗員が降りる");
+            ctx.createMockPlayer(GameMode.SURVIVAL).startRiding(boat, true);
+            launch(ctx, root, boat);
+            close(ctx, boat.getVelocity().y, material == Blocks.SOUL_SAND ? 1.35 : -.35);
+            ctx.assertTrue(boat.hasPassengers() == (material == Blocks.SOUL_SAND), "半分の強さでも降船");
         }
         ctx.complete();
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "bubble_physics")
+    public void boatChoosesOneSourceAcrossCells(TestContext ctx) {
+        var world = ctx.getWorld();
+        var left = ctx.getAbsolutePos(ROOT);
+        for (var axis : new Direction[]{Direction.EAST, Direction.SOUTH}) {
+            var right = left.offset(axis);
+            world.setBlockState(left, half(Blocks.SOUL_SAND, Direction.UP));
+            for (boolean split : new boolean[]{false, true}) {
+                if (split) pair(world, right, axis, half(Blocks.MAGMA_BLOCK, axis), half(Blocks.MAGMA_BLOCK, axis.getOpposite()));
+                else world.setBlockState(right, half(Blocks.MAGMA_BLOCK, Direction.UP));
+                water(world, left, 1);
+                water(world, right, 1);
+                var boat = new BoatEntity(world, left.getX() + .5 + .5 * axis.getOffsetX(), left.getY() + 1,
+                        left.getZ() + .5 + .5 * axis.getOffsetZ());
+                var timer = (BoatBubbleInvoker)boat;
+                for (int i = 0; i < 60; i++) {
+                    hit(world, left.up(), boat);
+                    hit(world, right.up(), boat);
+                    timer.stepBubbleTimer();
+                }
+                // 同幅なら後のセル。二つの縦ハーフなら各々より広い横ハーフが勝つ。
+                close(ctx, boat.getVelocity().y, split ? .3 : -.35);
+            }
+            world.setBlockState(right, Blocks.AIR.getDefaultState());
+            world.setBlockState(right.up(), Blocks.AIR.getDefaultState());
+        }
+        ctx.complete();
+    }
+
+    private static void launch(TestContext ctx, BlockPos root, BoatEntity boat) {
+        var timer = (BoatBubbleInvoker)boat;
+        hit(ctx.getWorld(), root.up(), boat);
+        timer.stepBubbleTimer();
+        timer.stepBubbleTimer();
+        for (int i = 0; i < 60; i++) {
+            close(ctx, boat.getVelocity().y, 0);
+            hit(ctx.getWorld(), root.up(), boat);
+            timer.stepBubbleTimer();
+        }
     }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "bubble_physics")
@@ -268,13 +404,13 @@ public class BubbleSpikeTests implements FabricGameTest {
             world.setChunkForced(chunk.x, chunk.z, true);
         }).createAndAdd(() -> {
             var field = ColumnField.read(world, root.up(4));
-            ctx.assertTrue(world.getBlockEntity(root) != old && new ColumnField(false, -1, 1).equals(field), "再読込した水柱");
+            ctx.assertTrue(world.getBlockEntity(root) != old && new ColumnField(false, false, -1, 1).equals(field), "再読込した水柱");
         }).createAndAddReported(() -> {
             world.setChunkForced(chunk.x, chunk.z, false);
             source(world, root, Direction.NORTH, Blocks.OAK_PLANKS);
             var changed = ColumnField.read(world, root.up(4));
             ctx.assertTrue(changed.direction(.5, .25) == 1 && changed.direction(.5, .75) == 0, "相方の変更と泡の消失");
-            close(ctx, changed.weights(root, new Box(root).offset(0, 1, .5)).up(), 0);
+            close(ctx, changed.area(root, new Box(root).offset(0, 1, .5), false), 0);
         }).completeIfSuccessful();
     }
 }

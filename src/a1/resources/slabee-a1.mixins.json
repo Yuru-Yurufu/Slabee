@@ -2,7 +2,7 @@
     "required": true,
     "package": "com.forestotzka.yurufu.slabee.a1.mixin",
     "compatibilityLevel": "JAVA_21",
-    "mixins": ["ColumnCollision", "ColumnSourceWater", "BoatLaunch"],
-    "client": ["ColumnDisplay", "ParticleAtlas"],
+    "mixins": ["ColumnCollision", "BoatLaunch", "EntityContact"],
+    "client": ["BoatCorrectionProbe", "ColumnDisplay", "ParticleAtlas"],
     "injectors": {"defaultRequire": 1}
 }

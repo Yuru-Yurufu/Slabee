@@ -4,7 +4,7 @@
     "version": "1.0.0",
     "name": "Slabee A1 Bubble Experiment",
     "environment": "*",
-    "entrypoints": {"client": ["com.forestotzka.yurufu.slabee.a1.FrameSample"]},
+    "entrypoints": {"client": ["com.forestotzka.yurufu.slabee.a1.FrameSample", "com.forestotzka.yurufu.slabee.a1.BoatSample"]},
     "mixins": ["slabee-a1.mixins.json"],
     "depends": {"slabee": "*", "fabric-api": "*", "minecraft": "1.21.1"}
 }
