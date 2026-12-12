@@ -12,7 +12,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.world.World;
 
-/** 足裏と同じ高さにあり、面積が重なる衝突面だけを集計する。 */
+/** 足裏と同じ高さにあり、面積が重なる衝突面を持つComponentから、床の効果を決める。 */
 public record SupportContact(float friction, float velocity, boolean magma, boolean soul) {
     private static final SupportContact EMPTY = new SupportContact(Blocks.AIR.getSlipperiness(), 1, false, false);
     private static final double EPSILON = 1e-6;
@@ -24,37 +24,63 @@ public record SupportContact(float friction, float velocity, boolean magma, bool
         return block instanceof AbstractDoubleSlabBlock;
     }
 
+    /** 足裏に触れるComponentのうち、Entityの中心に最も近い1つ。バニラの`findSupportingBlockPos`と同じ選び方。 */
     private static SupportContact at(Entity entity, BlockPos pos, BlockState state) {
+        double x = entity.getX() - pos.getX(), z = entity.getZ() - pos.getZ();
+        SupportContact best = EMPTY;
+        double bestDistance = Double.POSITIVE_INFINITY, bestX = 0, bestZ = 0;
+        for (Touch touch : touches(entity, pos, state)) {
+            double d = (touch.x - x) * (touch.x - x) + (touch.z - z) * (touch.z - z);
+            // 同じ距離ならバニラのBlockPos.compareToと同じく、Zが大きい側、次にXが大きい側。
+            if (d < bestDistance || d == bestDistance && (touch.z > bestZ || touch.z == bestZ && touch.x > bestX)) {
+                best = touch.contact;
+                bestDistance = d;
+                bestX = touch.x;
+                bestZ = touch.z;
+            }
+        }
+        return best;
+    }
+
+    private record Touch(SupportContact contact, double x, double z) {}
+
+    private static java.util.List<Touch> touches(Entity entity, BlockPos pos, BlockState state) {
         World world = entity.getWorld();
         var cell = ComponentLookup.resolve(world, pos, state);
-        if (cell.isEmpty()) return EMPTY;
+        if (cell.isEmpty()) return java.util.List.of();
         Box feet = entity.getBoundingBox().offset(-pos.getX(), -pos.getY(), -pos.getZ());
         double tolerance = entity instanceof BoatEntity ? .001 : EPSILON;
         ShapeContext context = ShapeContext.of(entity);
-        float friction = 0;
-        float velocity = 1;
-        boolean magma = false;
-        boolean soul = false;
-        boolean found = false;
+        var touches = new java.util.ArrayList<Touch>(2);
         for (var half : cell.get().components()) {
             if (!SoilSurface.exposed(half)) continue;
             var shape = half.state().getCollisionShape(world, pos, context);
             for (Box box : shape.getBoundingBoxes()) {
                 if (Math.abs(box.maxY - feet.minY) > tolerance || box.minX >= feet.maxX || box.maxX <= feet.minX
                         || box.minZ >= feet.maxZ || box.maxZ <= feet.minZ) continue;
-                friction = found ? Math.max(friction, half.block().getSlipperiness()) : half.block().getSlipperiness();
-                velocity = found ? Math.min(velocity, half.block().getVelocityMultiplier()) : half.block().getVelocityMultiplier();
-                magma |= half.sourceBlock() == Blocks.MAGMA_BLOCK;
-                soul |= half.state().isIn(BlockTags.SOUL_SPEED_BLOCKS);
-                found = true;
+                var bounds = shape.getBoundingBox();
+                var contact = new SupportContact(half.block().getSlipperiness(), half.block().getVelocityMultiplier(),
+                        half.sourceBlock() == Blocks.MAGMA_BLOCK, half.state().isIn(BlockTags.SOUL_SPEED_BLOCKS));
+                touches.add(new Touch(contact, (bounds.minX + bounds.maxX) / 2, (bounds.minZ + bounds.maxZ) / 2));
                 break;
             }
         }
-        return found ? new SupportContact(friction, velocity, magma, soul) : EMPTY;
+        return touches;
     }
 
-    public static float friction(Entity entity, BlockPos pos, BlockState state, float vanilla) {
-        return componentFloor(state) ? at(entity, pos, state).friction : vanilla;
+    /**
+     * ボートの平均摩擦用。バニラはボートの下に触れるブロックごとに摩擦を足して数で割るので、
+     * 触れているComponentもそれぞれ1つのブロックとして数える。戻り値は摩擦の合計で、{@code count}に個数を返す。
+     */
+    public static float boatFriction(Entity entity, BlockPos pos, BlockState state, float vanilla, int[] count) {
+        count[0] = 1;
+        if (!componentFloor(state)) return vanilla;
+        var touches = touches(entity, pos, state);
+        if (touches.isEmpty()) return EMPTY.friction;
+        float sum = 0;
+        for (Touch touch : touches) sum += touch.contact.friction;
+        count[0] = touches.size();
+        return sum;
     }
 
     public static float friction(Entity entity, float vanilla) {

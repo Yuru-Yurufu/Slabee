@@ -42,6 +42,11 @@ public class IceAndFootingGameTests implements FabricGameTest {
         if (state.hasRandomTicks()) state.randomTick(world, pos, Random.create(9));
     }
 
+    /** 中心がちょうど境目のとき、バニラと同じくZ、次にXが大きい側のComponentを選ぶ。 */
+    private static boolean onSide(Direction side, double offset) {
+        return offset > 0 || offset == 0 && side.getDirection() == Direction.AxisDirection.POSITIVE;
+    }
+
     private static void stand(Entity entity, BlockPos pos, Direction side, double offset, double height) {
         entity.setPosition(pos.getX() + .5 + side.getOffsetX() * offset, pos.getY() + height,
                 pos.getZ() + .5 + side.getOffsetZ() * offset);
@@ -197,7 +202,7 @@ public class IceAndFootingGameTests implements FabricGameTest {
                 for (Entity entity : List.of(item, rabbit)) {
                     for (double offset : new double[]{.28, 0, -.28}) {
                         stand(entity, p, side, offset, 1);
-                        boolean touches = side == Direction.UP || (side.getAxis().isHorizontal() && offset >= 0);
+                        boolean touches = side == Direction.UP || (side.getAxis().isHorizontal() && onSide(side, offset));
                         float expected = touches ? ice.getSlipperiness() : Blocks.STONE.getSlipperiness();
                         ctx.assertTrue(SupportContact.friction(entity, -1) == expected, ice + "/" + side + "/" + offset);
                     }
@@ -209,10 +214,10 @@ public class IceAndFootingGameTests implements FabricGameTest {
         stand(boat, p, Direction.WEST, .85, 1);
         ctx.assertTrue(boat.getNearbySlipperiness() == Blocks.STONE.getSlipperiness(), "ボートの端で石だけに乗る");
         stand(boat, p, Direction.WEST, .3, 1);
-        ctx.assertTrue(boat.getNearbySlipperiness() == Blocks.BLUE_ICE.getSlipperiness(), "ボートの端が青氷に乗る");
-        // ボートが複数セルに乗る場合、セルごとの値はバニラが平均する。
+        // バニラは触れたブロックの摩擦を平均する。触れたComponentもそれぞれ1つとして数える。
+        ctx.assertTrue(Math.abs(boat.getNearbySlipperiness() - (.6F + .989F) / 2) < 1e-5, "ボートが石と青氷に乗る");
         world.setBlockState(p.west(), Blocks.STONE.getDefaultState());
-        ctx.assertTrue(Math.abs(boat.getNearbySlipperiness() - (.6F + .989F) / 2) < 1e-5, "ボートの隣接セル");
+        ctx.assertTrue(Math.abs(boat.getNearbySlipperiness() - (.6F + .6F + .989F) / 3) < 1e-5, "ボートの隣接セル");
         ctx.complete();
     }
 
@@ -279,7 +284,7 @@ public class IceAndFootingGameTests implements FabricGameTest {
     }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "footing")
-    public void strongestContactAtEqualHeight(TestContext ctx) {
+    public void nearestContactAtEqualHeight(TestContext ctx) {
         var world = ctx.getWorld();
         var p = ctx.getAbsolutePos(FLOOR);
         var item = ctx.spawnItem(Items.STICK, FLOOR.up());
@@ -288,8 +293,12 @@ public class IceAndFootingGameTests implements FabricGameTest {
             SlabeeTestUtil.pair(world, p, side, half(Blocks.SOUL_SAND, side), other);
             stand(item, p, side, -.28, .875);
             ctx.assertTrue(SupportContact.velocity(item, 1) == .8F, "相方だけに触れる");
+            stand(item, p, side, .1, .875);
+            ctx.assertTrue(SupportContact.velocity(item, 1) == .4F, "両方に触れ、中心が砂に近い");
+            stand(item, p, side, -.1, .875);
+            ctx.assertTrue(SupportContact.velocity(item, 1) == .8F, "両方に触れ、中心が相方に近い");
             stand(item, p, side, 0, .875);
-            ctx.assertTrue(SupportContact.velocity(item, 1) == .4F, "同じ高さでは強い減速を使う");
+            ctx.assertTrue(SupportContact.velocity(item, 1) == (onSide(side, 0) ? .4F : .8F), "ちょうど境目");
             stand(item, p, side, .28, 1.03);
             item.setOnGround(false);
             ctx.assertTrue(SupportContact.velocity(item, 1) == 1, "ジャンプして砂を離れた");
@@ -313,7 +322,7 @@ public class IceAndFootingGameTests implements FabricGameTest {
             pair(world, p, side, Blocks.MAGMA_BLOCK, Blocks.STONE);
             for (double offset : new double[]{.28, 0, -.28}) {
                 stand(rabbit, p, side, offset, 1);
-                checkDamage(ctx, p, rabbit, side == Direction.UP || (side.getAxis().isHorizontal() && offset >= 0));
+                checkDamage(ctx, p, rabbit, side == Direction.UP || (side.getAxis().isHorizontal() && onSide(side, offset)));
             }
         }
         pair(world, p, Direction.NORTH, Blocks.MAGMA_BLOCK, Blocks.MAGMA_BLOCK);
@@ -368,7 +377,7 @@ public class IceAndFootingGameTests implements FabricGameTest {
                     pair(world, p, side, material, Blocks.STONE);
                     for (double offset : new double[]{.28, 0, -.28}) {
                         boolean touching = side == Direction.UP || (side.getAxis().isHorizontal()
-                                && (offset > 0 || (offset == 0 && inset == 0)));
+                                && (offset > 0 || (offset == 0 && inset == 0 && onSide(side, 0))));
                         stand(wearer, p, side, offset, touching ? 1-inset : 1);
                         EnchantmentHelper.applyLocationBasedEffects(world, wearer);
                         ctx.assertTrue(Math.abs(speed.getValue() - base - (touching ? bonus : 0)) < 1e-6,
