@@ -1,7 +1,8 @@
 # B4 performance procedure — version 2
 
 This is the versioned measurement procedure required by the B4 decision in
-[beta4.md](../roadmap/beta4.md#performance-baseline-before-feature-code). Version 2 adds active bubble columns to the Stage 1 pilot.
+[beta4.md](../roadmap/beta4.md#performance-baseline-before-feature-code). Version 2 adds active bubble columns to the Stage 1 pilot,
+moves the fixed measuring machine from the owner's Mac to Purin (Windows), and records the machine state during every run.
 Any change to fixtures, durations, controls, or thresholds
 bumps the version and is recorded in the history at the end.
 
@@ -73,9 +74,19 @@ velocity mismatches or non-positive travel in either direction invalidate a tria
 
 ## Fixed controls
 
-- Machine: the owner's Mac (Apple M3, 8 cores, 16 GB), on AC power. Nothing else
-  heavy runs during a measurement, and the Minecraft window is not touched. The
-  run script holds `caffeinate -dims`. The lid stays open.
+- Machine (from v2): Purin, the owner's fixed Windows desktop — Intel Core i9-10850K
+  (10 cores, 20 threads, base 3.6 GHz), 32 GB, NVIDIA GeForce RTX 3070, Windows 11 Home,
+  wired LAN, one 1920x1080 165 Hz display. It runs in Purin's server mode
+  (background apps stopped, Windows power plan "Balanced"); the run records the plan
+  and the mode, and a run on another plan or mode is not compared with one on this.
+  Nobody uses Purin during a measurement, and the Minecraft window is not touched.
+  The run script keeps the system and display awake (`SetThreadExecutionState`) and
+  holds a Purin work lease (`purin-busy`) so that the weekly restart and the
+  automatic sleep wait for it.
+- Reference machine: the owner's Mac (Apple M3, 8 cores, 16 GB, AC power,
+  `caffeinate -dims`, lid open) measured v1. Mac runs are kept as reference only:
+  thresholds and pass/fail compare runs from the same machine, and a Mac run is
+  never the baseline for a Purin run.
 - Runtime: Temurin Java 21, `./gradlew runB4` with `-Xms4G -Xmx4G -XX:+UseG1GC` and
   JFR (`settings=default`), window 1280x720. One fresh JVM per trial.
 - Game: Minecraft 1.21.1 and the Fabric Loader/API versions from
@@ -89,6 +100,39 @@ velocity mismatches or non-positive travel in either direction invalidate a tria
   up. `render` sits 20 blocks above the fixture center at a 35° pitch and turns
   at a constant 6°/s (one full turn per minute). The bubble camera looks straight
   into the tank from 10 blocks north of the first column at source Y + 30.
+
+## Machine state record
+
+`tools/b4_monitor.py` runs beside the trials (started and stopped by the run
+script) and samples the machine every 5 seconds into `<run>/monitor/`:
+
+- **Processes** (`processes.jsonl`): CPU use as a share of the whole machine
+  (100% = all logical CPUs), split into the measured game (`-Dslabee.b4=true`),
+  Gradle, the recorder itself, and everything else ("others"), plus the eight
+  heaviest processes with their working sets. The OS idle process is excluded.
+- **Counters** (`counters.csv`, Windows `typeperf`): processor time and utility,
+  `% Processor Performance` (actual speed against the 3.6 GHz base, above 100%
+  with turbo), `% Performance Limit`, the ACPI thermal zone temperature,
+  `% Passive Limit` and throttle reasons, available memory, and disk time. On the
+  reference Mac it records `pmset -g therm` (`CPU_Speed_Limit`) and free memory.
+
+After the trials, `b4_monitor.py summarize` reads each trial's `latest.log` to
+find every fixture's measurement window ("Measuring fixture" to "Measured") and
+writes `monitor.md` and `monitor.json`, with per-window statistics and every
+period in which other processes were busy, measured or not. A window is marked:
+
+- **要確認 (check)** when other processes use 5% of the machine or more
+  (about one of Purin's 20 threads) for over 10% of the window, or 25% at any sample;
+- **制限あり (limited)** when the performance limit or passive limit falls below
+  100 or a throttle reason is set;
+- **メモリ不足 (low memory)** when available memory drops below 2 GB.
+
+A marked window is not discarded automatically. `report.md` lists the marked
+windows; compare their values with the other trials of the same fixture before
+using them, and rerun the affected scenario if the marked value is the outlier.
+The 5-second samples cannot show bursts shorter than a sample, and the thermal
+zone is not the CPU core temperature; the performance limit and the measured
+speed are the evidence for thermal throttling.
 
 ## Timing
 
@@ -107,6 +151,12 @@ is estimated at about 8 hours on the pilot Mac. Bubble adds 5 × (10 minutes
 warm-up + 4 × 3.5 minutes settling/measurement) = 2 hours, plus startup and
 chunk settling, to the v1 pilot's 5 hours 43 minutes.
 
+On Purin, the shortened check (2026-12-13) showed about 50 s of startup, world
+creation and fixture building per trial. From that, one Purin night is estimated at
+about 5 hours 50 minutes for `idle render save` (idle about 38, render 28, save 4
+minutes per trial) and about 8 hours for all four scenarios (bubble about 25
+minutes per trial). The first full night replaces these estimates with measured times.
+
 **Deviation from the beta4.md starting values, confirmed by the pilot:** the
 starting values are a 10-minute warm-up and a 15-minute measurement per full
 scenario. Version 1 keeps the 10-minute warm-up and splits the measurement into
@@ -118,12 +168,27 @@ long enough (see [Pilot result](#pilot-result)).
 
 ## Running
 
-```bash
-tools/b4_run.sh ~/SlabeePerf/<name> 5
+On Purin (PowerShell, from a clean checkout of the commit to measure):
+
+```powershell
+python tools\b4_run.py D:\Dev\Logs\SlabeePerf\<name> 5
 ```
 
-The script records the machine, power, Java, Git commit, and dependency versions
-in `environment.txt`, runs the trials, and keeps for each trial `result.json`
+To measure an older commit that predates this script (such as the v1 baseline
+`45d9a4f9`), check it out in a separate worktree and point the script at it; the
+runner, the state record and the report always come from this version:
+
+```powershell
+git worktree add D:\Dev\Worktrees\Slabee-b4-base 45d9a4f9
+python tools\b4_run.py D:\Dev\Logs\SlabeePerf\<name> 5 "idle render save" --repo D:\Dev\Worktrees\Slabee-b4-base
+```
+
+On the reference Mac, `tools/b4_run.sh ~/SlabeePerf/<name> 5` runs the same script.
+
+The script records the machine, power plan, Purin mode and work lease, GPU and
+driver, Java, Git commit, and dependency versions in `environment.txt`, runs the
+trials, records the machine state (above), writes `events.jsonl` with the start and
+end of every trial, notifies when it ends, and keeps for each trial `result.json`
 (raw per-tick and per-frame times in microseconds), `recording.jfr`, and the game
 log. Then it writes `summary.json` and `report.md`. For a quick check of the
 harness, shorten the timings with `SLABEE_B4_WARMUP_SEC`, `SLABEE_B4_SETTLE_SEC`,
@@ -201,15 +266,22 @@ Run `pilot-v1-2026-11-30` (commit `45d9a4f9`, 5 trials per scenario, 0 failures,
 
 ## Raw data
 
-Raw per-trial results and JFR recordings (hundreds of MB per full run) stay
-outside Git, on the measuring Mac under `~/SlabeePerf/<run name>/`, outside `build/`
-so that `gradlew clean` cannot delete them. The run's `report.md`, `summary.json`
-(which includes every per-trial value), and `environment.txt` are committed under
+Raw per-trial results, JFR recordings and the machine-state samples (hundreds of
+MB per full run) stay outside Git, on Purin under `D:\Dev\Logs\SlabeePerf\<run name>\`
+(on the reference Mac, `~/SlabeePerf/<run name>/`), outside `build/` so that
+`gradlew clean` cannot delete them. The run's `report.md`, `summary.json`
+(which includes every per-trial value), `monitor.md`, and `environment.txt` are committed under
 `docs/perf/runs/<run name>/`, and the PR that cites a run names its folder.
 
 ## History
 
-- v2 (2026-12-12): Added four active bubble tank fixtures after Stage 9b. Full pilot and v2 thresholds pending.
+- v2 (2026-12-12, machine 2026-12-13): Added four active bubble tank fixtures after
+  Stage 9b. Moved the fixed measuring machine to Purin (owner's decision, 2026-12-13)
+  because the daily-use Mac is exposed to other apps; v1 Mac results become reference.
+  Added the machine state record (`tools/b4_monitor.py`) and the cross-platform run
+  script (`tools/b4_run.py`). The first Purin nights measure the v1 baseline commit
+  `45d9a4f9` (idle, render, save) and then the current version (all scenarios).
+  Full pilot and v2 thresholds pending.
 
 - v1 (2026-11-30): Stage 1 pilot. Idle, render, and save/reload scenarios on
   `main` before feature code. Pilot `pilot-v1-2026-11-30` confirmed the

@@ -134,8 +134,9 @@ def trial_metrics(scenario, result):
 
 def jfr_tool():
     for candidate in (os.environ.get("JAVA_HOME"), "/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home"):
-        if candidate and Path(candidate, "bin", "jfr").exists():
-            return str(Path(candidate, "bin", "jfr"))
+        for name in ("jfr", "jfr.exe"):
+            if candidate and Path(candidate, "bin", name).exists():
+                return str(Path(candidate, "bin", name))
     return shutil.which("jfr")
 
 
@@ -248,10 +249,31 @@ def summarize(run_dir):
         for fixture, metrics in fixtures.items():
             out[fixture] = {name: stats(values) for name, values in metrics.items()}
     Path(run_dir, "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")
-    report = render_summary(summary)
+    report = render_summary(summary) + render_monitor(run_dir)
     Path(run_dir, "report.md").write_text(report, encoding="utf-8")
     print(report)
     return summary
+
+
+def render_monitor(run_dir):
+    """tools/b4_monitor.py の monitor.json があれば、注意のある測定の窓だけを載せる"""
+    path = Path(run_dir, "monitor.json")
+    if not path.exists():
+        return ""
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    flagged = [w for w in doc.get("windows", []) if w.get("flags")]
+    lines = ["", "## 測定中のマシンの状態", "",
+             f"測定の窓 {len(doc.get('windows', []))} 個のうち、注意のある窓 {len(flagged)} 個。詳細は `monitor.md`。", ""]
+    if flagged:
+        lines.append("| 場面 | 試行 | fixture | 開始 | ほかのプロセス 平均/最大 | 重い秒 | 上位 | 判定 |")
+        lines.append("| --- | --- | --- | --- | --- | --- | --- | --- |")
+        for w in flagged:
+            lines.append(f"| {w['scenario']} | {w['trial']} | {w['fixture']} | {w['start']} | "
+                         f"{w.get('othersMeanPct')}% / {w.get('othersMaxPct')}% | {w.get('busySeconds')} | "
+                         f"{'、'.join(w.get('topOthers', [])) or '-'} | {'、'.join(w['flags'])} |")
+        lines.append("")
+        lines.append("注意のある窓の値は、その場面・fixture の他の試行と比べてから使う。")
+    return "\n".join(lines) + "\n"
 
 
 def fmt(v, unit=""):
@@ -277,7 +299,7 @@ def render_summary(summary):
     lines.append("")
     lines.append("## JFR（試行全体。慣らしを含む）")
     lines.append("")
-    lines.append("| 場面 | 試行 | JVM の CPU | Mac 全体の CPU | GC 回数 | GC 停止の合計 | 最長の停止 |")
+    lines.append("| 場面 | 試行 | JVM の CPU | マシン全体の CPU | GC 回数 | GC 停止の合計 | 最長の停止 |")
     lines.append("| --- | --- | --- | --- | --- | --- | --- |")
     for t in summary["trials"]:
         j = t.get("jfr") or {}
