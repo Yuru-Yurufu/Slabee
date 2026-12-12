@@ -173,10 +173,9 @@ public class CombustionGameTests implements FabricGameTest {
                     else pair(world, pos, side, soul, normal);
                     for (var face : Direction.values()) {
                         var fire = pos.offset(face);
-                        boolean expected = side.getAxis().isVertical()
-                                ? face == Direction.UP && (single || side == Direction.UP) : face != side.getOpposite();
+                        boolean expected = face == Direction.UP && (single || side != Direction.DOWN);
                         var selected = AbstractFireBlock.getState(world, fire);
-                        ctx.assertTrue(selected.isOf(Blocks.SOUL_FIRE) == expected
+                        ctx.assertTrue(selected.isOf(expected ? Blocks.SOUL_FIRE : Blocks.FIRE)
                                 && Blocks.SOUL_FIRE.getDefaultState().canPlaceAt(world, fire) == expected,
                                 "魂の接触 " + material + "/" + side + "/" + face + "/" + single);
                     }
@@ -187,6 +186,28 @@ public class CombustionGameTests implements FabricGameTest {
                 }
             }
         }
+        ctx.complete();
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "combustion")
+    public void verticalSoulCannotSupportFireFromSideOrAbove(TestContext ctx) {
+        var world = ctx.getWorld();
+        var fire = ctx.getAbsolutePos(CENTER);
+        var floor = fire.down();
+        world.setBlockState(fire.east(), half(Blocks.SOUL_SAND, Direction.WEST));
+        pair(world, fire.up(), Direction.NORTH, half(Blocks.SOUL_SOIL, Direction.NORTH), half(Blocks.STONE, Direction.SOUTH));
+
+        world.setBlockState(floor, half(Blocks.SOUL_SOIL, Direction.EAST));
+        SlabeeTestUtil.placeItemOn(ctx, new ItemStack(Items.FLINT_AND_STEEL), CENTER.down(), Direction.UP, new Vec3d(.75, 1, .5));
+        ctx.assertTrue(world.getBlockState(fire).isOf(Blocks.SOUL_FIRE), "真下の縦ハーフで魂の炎を点火");
+        world.removeBlock(floor, false);
+        ctx.assertTrue(world.isAir(fire), "横と上にソウル系が残っても消火");
+
+        SlabeeTestUtil.placeItemOn(ctx, new ItemStack(Items.FLINT_AND_STEEL), CENTER.east(), Direction.WEST, new Vec3d(0, .5, .5));
+        ctx.assertTrue(world.isAir(fire), "支えのない空中には着火できない");
+        world.setBlockState(floor, Blocks.STONE.getDefaultState());
+        SlabeeTestUtil.placeItemOn(ctx, new ItemStack(Items.FLINT_AND_STEEL), CENTER.down(), Direction.UP, new Vec3d(.5, 1, .5));
+        ctx.assertTrue(world.getBlockState(fire).isOf(Blocks.FIRE), "横と上にソウル系があっても石の上は通常の火");
         ctx.complete();
     }
 
@@ -263,7 +284,7 @@ public class CombustionGameTests implements FabricGameTest {
         try {
             rule.set(true, world.getServer());
             world.setBlockState(lava, Blocks.LAVA.getDefaultState(), Block.FORCE_STATE);
-            for (int stage = 0; stage < 5; stage++) {
+            for (int stage = 0; stage < 6; stage++) {
                 world.setBlockState(base.down(), Blocks.STONE.getDefaultState());
                 world.setBlockState(base, Blocks.OAK_PLANKS.getDefaultState());
                 world.setBlockState(base.north(), Blocks.AIR.getDefaultState());
@@ -272,6 +293,7 @@ public class CombustionGameTests implements FabricGameTest {
                 if (stage == 1) world.setBlockState(base.north(), half(Blocks.SOUL_SOIL, Direction.SOUTH));
                 if (stage == 2) world.setBlockState(base, Blocks.OAK_SLAB.getDefaultState());
                 if (stage == 3) world.setBlockState(base.down(), Blocks.SOUL_SOIL.getDefaultState());
+                if (stage == 5) world.setBlockState(base.down(), half(Blocks.SOUL_SOIL, Direction.EAST));
                 world.setBlockState(base.up(), Blocks.AIR.getDefaultState(), Block.FORCE_STATE);
                 Fluids.LAVA.getDefaultState().onRandomTick(world, lava, rolls(0, 2, 1, 2, 1, 2, 1));
                 var fire = world.getBlockState(base.up());
@@ -291,7 +313,7 @@ public class CombustionGameTests implements FabricGameTest {
     }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "combustion")
-    public void soulContactKeepsPortalIgnition(TestContext ctx) {
+    public void verticalSoulBesidePortalKeepsNormalIgnition(TestContext ctx) {
         var world = ctx.getWorld();
         var base = ctx.getAbsolutePos(CENTER);
         for (int x = -1; x <= 2; x++) {
@@ -303,7 +325,7 @@ public class CombustionGameTests implements FabricGameTest {
         var backing = base.north();
         var partner = half(Blocks.STONE, Direction.NORTH);
         pair(world, backing, Direction.SOUTH, half(Blocks.SOUL_SOIL, Direction.SOUTH), partner);
-        ctx.assertTrue(AbstractFireBlock.getState(world, base).isOf(Blocks.SOUL_FIRE), "ポータル内の魂の接触");
+        ctx.assertTrue(AbstractFireBlock.getState(world, base).isOf(Blocks.FIRE), "黒曜石の上は通常の火");
         SlabeeTestUtil.placeItemOn(ctx, new ItemStack(Items.FLINT_AND_STEEL), CENTER.down(), Direction.UP, new Vec3d(.5, 1, .5));
         ctx.assertTrue(world.getBlockState(base).isOf(Blocks.NETHER_PORTAL) && world.getBlockState(base.east().up(2)).isOf(Blocks.NETHER_PORTAL),
                 "火打ち石からポータルが開く");
