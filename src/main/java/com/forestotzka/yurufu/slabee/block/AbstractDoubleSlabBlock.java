@@ -6,6 +6,7 @@ import com.forestotzka.yurufu.slabee.component.AquaticComponents;
 import com.forestotzka.yurufu.slabee.component.BreakTargeting;
 import com.forestotzka.yurufu.slabee.component.ComponentLocation;
 import com.forestotzka.yurufu.slabee.component.ComponentLookup;
+import com.forestotzka.yurufu.slabee.component.BubbleSource;
 import com.forestotzka.yurufu.slabee.component.ComponentMutations;
 import com.forestotzka.yurufu.slabee.component.ComponentReplacement;
 import com.forestotzka.yurufu.slabee.component.GrassVegetation;
@@ -282,15 +283,9 @@ public abstract class AbstractDoubleSlabBlock extends BlockWithEntity implements
         return super.getStateForNeighborUpdate(state, direction, neighborState, world, pos, neighborPos);
     }
 
-    private static boolean source(Block block) {
-        return block == ModBlocks.SOUL_SAND_SLAB || block == ModBlocks.MAGMA_BLOCK_SLAB
-                || block == ModBlocks.SOUL_SAND_VERTICAL_SLAB || block == ModBlocks.MAGMA_BLOCK_VERTICAL_SLAB;
-    }
-
     private static boolean hasSource(WorldAccess world, BlockPos pos) {
-        return world.getBlockEntity(pos) instanceof AbstractDoubleSlabBlockEntity be
-                && (source(be.getPositiveSlabState().getBlock())
-                || (be instanceof DoubleVerticalSlabBlockEntity && source(be.getNegativeSlabState().getBlock())));
+        var field = BubbleSource.atBase(world, pos, world.getBlockState(pos));
+        return field != null && field.active();
     }
 
     // 中身が確定してから、発生源のすぐ上の水だけに既存の更新を予約する。
@@ -301,8 +296,8 @@ public abstract class AbstractDoubleSlabBlock extends BlockWithEntity implements
                 && !blockedPaths(world, pos, outer).isEmpty()) {
             world.scheduleBlockTick(pos, outer.getBlock(), 1);
         }
-        if ((oldTop != top.getBlock() && (source(oldTop) || source(top.getBlock())))
-                || (vertical && oldOther != other.getBlock() && (source(oldOther) || source(other.getBlock())))) {
+        if ((oldTop != top.getBlock() && (BubbleSource.isSourceHalf(oldTop) || BubbleSource.isSourceHalf(top.getBlock())))
+                || (vertical && oldOther != other.getBlock() && (BubbleSource.isSourceHalf(oldOther) || BubbleSource.isSourceHalf(other.getBlock())))) {
             BlockState above = world.getBlockState(pos.up());
             if (above.isOf(Blocks.WATER) || above.isOf(Blocks.BUBBLE_COLUMN)) {
                 world.scheduleBlockTick(pos, outer.getBlock(), SCHEDULED_TICK_DELAY);

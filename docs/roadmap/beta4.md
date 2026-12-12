@@ -102,11 +102,8 @@ rules that every row is release-blocking.
 
 - Simultaneous combustion, component falling, ice-melt fluid results, and split
   bubble behavior. Their product-level behavior is owner-approved. Falling remains
-  gated by the B1 payload spike, and bubble work remains gated by its rendering and
-  force feasibility spike. The owner-approved contact model (2026-12-12) is
-  tested first; fallback is not adopted unless constraint evidence is reported in
-  Japanese and the owner explicitly approves separate validation of the
-  entity-independent fixed-exposed-area mode.
+  gated by the B1 payload spike. The owner accepted the A1 contact model on
+  Purin. Stage 9 implements the final per-cell and boat-order rules.
 - Soul Fire, using the owner-approved contact and priority rules.
 - Huge mushroom face-state parity for red mushroom blocks, brown mushroom blocks,
   and mushroom stems. An asset/UV feasibility review must finish before code or
@@ -151,7 +148,7 @@ is evidence produced by that Stage, not a second gate under another name.
 | --- | --- | --- |
 | B2 persistence feasibility | Stage 1 B2 persistence spike PR | Reviewed spike commit/PR plus versioned-schema, validated `NbtHelper`, registry/property-filter, legacy/malformed fixture, fallback, and round-trip results. |
 | B4 baseline pilot | Stage 1 B4 baseline PR and pilot | Versioned measurement procedure, fixed-environment fixture/configuration, raw/JFR output, comparison report, and pilot-versioned thresholds. |
-| A1 bubble feasibility | Stage 9 bubble feasibility spike task | Spike report containing tested approaches, failed conditions, performance values, remaining constraints, and primary acceptance evidence; a fallback branch also requires the existing Japanese owner report and explicit approval. |
+| A1 bubble feasibility | Stage 9 bubble feasibility spike task | Passed on Purin with the contact model. The Stage 9 progress log records production behavior and accepted vanilla variability. |
 | Huge-mushroom asset/UV feasibility | Stage 11 steps 1–2 | Asset/UV review record showing that existing vanilla textures/current extraction suffice, or an exact owner-facing gap report. This is a Stage 11 task, not a separate PR. |
 | B3 formal leaf-loot evidence | Stage 12 formal statistical task at Stage 12 exit, rerun unchanged by Stage 14 before release | Exact-assert report plus paired-difference statistical report for every fixed seed, probabilistic condition, and target item. The second run reuses the same task and constants; it is not another gate implementation. |
 | B1 falling-payload feasibility | Stage 13 opening spike | Reviewed spike artifact covering in-flight save/reload, partner retention, landing/recombination, no loss/duplication, Concrete Powder hardening, spawn rollback, and chunk boundaries. |
@@ -316,17 +313,14 @@ Rows in this table are tracking units. Their release role is defined by
 
 ### Ice, magma, soul sand, and bubbles
 
-Bubble behavior has two distinct approved modes. The primary target is the
-owner-approved contact model of 2026-12-12, which replaces the earlier AABB-area
-weighting after the first A1 spike. It follows vanilla, where an entity touching
-several bubble columns receives each column's full update and a boat's surface
-event picks one column:
+The owner accepted the A1 contact model on Purin. Production resolves the source
+under each water column on both the client and the server.
 
-- **Contact, not area.** A swimming entity (Player, Mob, Item) whose horizontal
-  projection touches a source component's footprint receives that component's
-  vanilla bubble update at full strength; the overlap area does not scale it.
-  Touching an upward and a downward component applies both updates, so a Soul/Magma
-  seam rises slowly as in vanilla.
+- **Contact, not area.** A swimming entity (Player, Mob, Item) receives a source
+  component's vanilla update at full strength whenever its horizontal footprint
+  overlaps that component; the overlap area does not scale it. Touching an upward
+  and a downward component applies both, so a Soul/Magma seam rises slowly as in
+  vanilla.
 - **One count per cell, as vanilla.** Within one tick, each water cell applies
   each direction at most once per entity, using the strongest touched component of
   that direction in the cell. Different cells count separately, as vanilla does for
@@ -352,29 +346,18 @@ event picks one column:
   vanilla timing, and the launch/sink result is scaled by the winning source's
   strength. A downward source still dismounts passengers. (Owner decision
   2026-12-12; this replaces the larger-share rule.)
-- **Visuals match.** Each source footprint shows bubbles in its force direction;
-  the spike fixes how strength is shown.
-
-The fallback never uses entity geometry: it computes one cell force as
-`sum(component exposed-top-area fraction × corresponding vanilla bubble force)`
-and applies it to every entity in that cell. Fallback fractions are 1.0 for a
-horizontal Slab, 0.5 for a VerticalSlab, 0.5 for each DoubleVertical component, and
-1.0 only for the water-contacting upper component of a horizontal Double (covered
-lower component 0). Non-sources contribute 0. Two same-type vertical components
-sum to a full vanilla-block force; Soul/Magma composes 0.5 upward with 0.5 downward.
-Entity positions and counts never change the fallback. Its force and visual
-direction must agree; the spike fixes the zero/near-zero threshold, particles, and
-velocity/cap application order.
+- **Visuals.** Each active half emits bubbles in its own direction. Half-strength
+  bubbles travel at half speed. An inactive half emits none.
 
 | Feature | Target vanilla blocks | Horizontal Slab | Vertical Slab | DoubleSlab Positive | DoubleSlab Negative | DoubleVertical Positive | DoubleVertical Negative | Current implementation | Target behavior | Minecraft constraint | Planned approximation | Required automated tests | Required manual tests | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Ice slipperiness | Ice, packed ice, blue ice | Tested | Tested | Tested | Covered | Tested | Tested | Footprint tests cover all three ice variants. Living entities and items use the contacted component nearest their center. Boats keep the vanilla average, counting each contacted component as one block. | Slipperiness comes only from the component under the entity's support footprint. Horizontal Double normally exposes positive on top; vertical halves select by footprint. | Vanilla movement samples one block below an entity that can overlap both halves. | Sample support projection under the entity; for multi-half overlap use only the actually contacted component nearest the entity's center, matching vanilla's single supporting block (owner decision 2026-12-12). | Entity positions over center/edges; all ice variants and partner swaps; boats and living/items where relevant; horizontal buried ice regression. | Walk, sprint, jump, and boat across striped ice/non-ice Slabee tracks and compare with vanilla. | `In progress` — automated checks pass, Windows checks pending |
 | Ice melting | Ice (not packed or blue ice) | Tested | Tested | Tested | Tested | Tested | Tested | Normal ice uses the vanilla block-light threshold. A single cell update preserves the surviving half and schedules the resulting water tick. | Each exposed normal-ice component uses vanilla light/random-tick melt rules. If one melts, a waterloggable partner singleizes with `WATERLOGGED=true`; a non-waterloggable partner remains dry and no water is created. If the entire cell's ice melts, normal dimensions create source water and ultrawarm dimensions create air. | Vanilla melting may replace the whole cell with water; a partner can remain in that cell, and Double water history is not restored. | Apply the approved deterministic cell rule. Never push melt water into an adjacent cell. Packed and blue ice never enter this path. | Light threshold; normal/ultrawarm dimensions; source and neighbor fluid ticks; every slot/axis; partner waterloggable/nonwaterloggable; both components melting; packed/blue non-melt; reload. | Validate flow and partner state in controlled mixed-ice setups against the approved approximation. | `In progress` — automated checks pass, Windows checks pending |
 | Magma hot-floor damage | Magma block | Tested | Tested | Tested | Covered | Tested | Tested | The exposed collision faces under the entity select a single vanilla-strength hot-floor hit with the usual exemptions. | Damage applies only while the magma component is the contacted support component nearest the entity's center, with vanilla exemptions. | Entity boxes can span both components and vanilla invokes one block callback. | Resolve contacted top-face regions and apply at most one vanilla-strength damage event per cell callback. | Living/nonliving; crouching, frost walker, immunity/bypass; edge/center positions; all slots/axes; no double damage. | Walk and crouch across mixed magma tracks; verify damage cadence and particles/sounds. | `In progress` — automated checks pass, Windows checks pending |
-| Magma bubble source | Magma block; water/bubble column | Partial | Partial | Partial | None | Partial whole-column | Partial whole-column | Scheduled creation exists, but bubble state and force are whole-cell; mixed vertical sources are not split. The first A1 spike (`spike/a1-bubbles`) proved split force and visuals with AABB-area weights; boats were weakened by that weighting. | Exposed magma produces a downward update whose strength follows the contact model above (thickness 0.5 = half, 1.0 or more = full). A vertical magma half produces full-strength downward force and matching downward bubbles over its footprint. A touching entity receives it at full strength regardless of overlap; boats use vanilla's last-processed source. | Bubble-column `DRAG` is one boolean for the whole water cell, and vanilla upward/downward velocity updates and caps are asymmetric. | First spike the primary contact model. If infeasible, use only the fixed exposed-top-area fallback defined above; never use an entity AABB or entity population to choose that fallback force. | Primary contact rule, one count per direction per cell, thickness strength, boat vanilla-order choice; fallback weights for horizontal/vertical/Double variants; same-type sum; Soul/Magma 0.5 composition; non-source zero; narrow/wide and multiple entities; near-zero result; particles; velocity caps; client/server agreement; reload. | Observe primary and fallback separately. Verify every entity in one fallback cell receives the same motion and that visible direction matches it. | `Pending feasibility spike` — Stage 9 A1 bubble feasibility spike |
+| Magma bubble source | Magma block; water/bubble column | Tested | Tested | Tested | Covered | Tested | Tested | Production uses the exposed source and local thickness. Vanilla propagates the column above the changed base. | Apply the downward update once per touched water cell at the strongest contacted thickness for that direction. Boats use the last touched surface source. | Water stores one DRAG flag for the cell. A mixed column needs two local directions. | Derive force and particle tracks from component state. Reuse the vanilla boat timer and scale its impulse by the winning thickness. | Single and paired vanilla travel controls, caps, offset cells, mixed contacts, partial thickness, both axes, boat order and dismount, bounded source changes, chunk reload and prediction. | Compare swimming, left/right particles and boat launches at seams with vanilla on the production client. | `In progress` — A1 accepted, production implemented, production-client smoke check pending |
 | Soul-sand slowdown and collision | Soul sand | Tested | Tested | Tested | Covered | Tested | Tested | Placement and movement use the combined collision shapes. The strongest slowdown among touching top faces applies once. | Slowdown and lowered support surface apply only to the contacted soul-sand component. | Wide entities can contact both halves; collision is combined for one block. | Compose collision from both components and derive velocity from actual support contacts, using only the contacted component nearest the entity's center when several equal-height faces touch the feet. | Collision heights; entity positions/widths; all slots/axes; mixed path/soul pairs; boats/items/living. | Walk and jump across seams and compare speed/height with vanilla soul sand. | `In progress` — automated checks pass, Windows checks pending |
 | Soul Speed | Soul sand and soul soil; enchantment | Tested | Tested | Tested | Covered | Tested | Tested | One contact condition selects sand and soil for the vanilla speed, movement efficiency, boot wear, particles and sound effects. Crossing a seam updates the boots within the same cell. | Soul Speed activates only when the contacted support component nearest the entity's center is soul sand or soul soil, and uses vanilla level effects and durability chance. | Enchantment effect conditions operate on cell block/NBT and may not express entity-position component selection reliably. | Prefer a tested component-aware predicate/injection with the smallest data override; fix IDs only as part of the feature PR. | Levels 1-3; soul sand/soil; every slot/axis and center; mixed partner; speed, particles, and boot durability. | Run timed tracks for singles and mixed Doubles and compare with vanilla. | `In progress` — automated checks pass, Windows checks pending |
-| Soul-sand bubble source | Soul sand; water/bubble column | Partial | Partial | Partial | None | Partial whole-column | Partial whole-column | Bubble creation recognizes singles and Doubles, but a vertical source affects the full column at full strength; soul wins over magma for a mixed pair. | Exposed soul sand produces an upward update whose strength follows the contact model above, so a single horizontal soul Slab makes a slower column. A vertical soul half produces full-strength upward force and matching upward bubbles over its footprint. An entity touching mixed Soul/Magma receives both updates, as at a vanilla seam; boats use vanilla's last-processed source. | Bubble-column state is cell-wide and cannot encode two force directions; multiple entities may require different primary results in the same cell. | Share the primary and fixed exposed-top-area fallback definitions above. The fallback applies one entity-independent result and matching visual direction to the cell. | Upward/downward caps; every slot/axis; primary contact rule, one count per direction per cell, offset half columns, thickness across cells and Doubles, boat vanilla-order choice; fallback fixed weights and entity-count independence; source changes; near-zero composition; simultaneous entities; client/server agreement; reload. | Measure primary straddling motion and fallback cell-wide motion separately; reject force/visual disagreement. | `Pending feasibility spike` — Stage 9 A1 bubble feasibility spike |
+| Soul-sand bubble source | Soul sand; water/bubble column | Tested | Tested | Tested | Covered | Tested | Tested | Production uses the exposed source and local thickness. Vanilla propagates the column above the changed base. | Apply the upward update once per touched water cell at the strongest contacted thickness for that direction. Boats use the last touched surface source. | Water stores one DRAG flag for the cell. A mixed column needs two local directions. | Derive force and particle tracks from component state. Reuse the vanilla boat timer and scale its impulse by the winning thickness. | Single and paired vanilla travel controls, caps, offset cells, mixed contacts, partial thickness, both axes, boat order and dismount, bounded source changes, chunk reload and prediction. | Compare swimming, left/right particles and boat launches at seams with vanilla on the production client. | `In progress` — A1 accepted, production implemented, production-client smoke check pending |
 
 ### Mud and other required source behavior
 
@@ -691,6 +674,11 @@ gate, not an unanswered design decision. The spike is not the Stage 6 implementa
     147 GameTests pass, including an actual chunk reload with a pending fluid
     tick. Windows movement and flow checks are pending. A1 remains a separate
     feasibility spike.
+- 2026-12-12: Stage 9 bubble sources. A1 passed owner testing on Purin. The
+  production mod uses the final per-cell contact and vanilla-order boat rules.
+  Server GameTests compare five-block travel with single and paired vanilla
+  columns, including across offset slab seams. Column creation, motion and
+  particles share the same component lookup.
 - Dev-environment note: Sodium cannot load in the yarn dev runtime (`getColorIndex`
   name clash in `BakedQuad`). Check it in a production-mapped client instead
   (Loom 1.10+ `ClientProductionRunTask`).
@@ -847,33 +835,12 @@ of the virtual-component foundation, not around apparent feature difficulty.
 - Implement the approved ice-melt rule: waterlog a compatible singleized partner,
   suppress water for an incompatible partner, create source water only when the
   whole ice cell melts outside ultrawarm dimensions, and never push water sideways.
-- Before production bubble code, run an independent feasibility spike for the
-  approved primary target: the contact model in the Ice, magma, soul sand, and
-  bubbles section (full-strength contact, one count per direction per cell,
-  thickness strength, vanilla-order boat source) and left/right visuals that
-  match the force.
-  Cover asymmetric vanilla velocity updates/caps, zero-near compositions, multiple
-  entities, Player/Mob/Item/Boat, both axes, client prediction, and rendering cost.
-- Primary acceptance is separate from fallback acceptance. The primary passes only
-  when its contact-model result is correct for the complete matrix, physical
-  direction, bubble direction, and bubble presence agree, client/server behavior is
-  stable, and compatibility plus B4 performance criteria pass.
-- An unfinished spike or isolated failed test does not permit fallback. Treat the
-  fallback as a candidate only after evidence shows that Minecraft 1.21.1
-  expressiveness, compatibility, stability, or B4 performance criteria prevent a
-  safe primary implementation. Record failed conditions, attempted approaches,
-  measured performance, and remaining constraints; report them in Japanese and
-  obtain explicit owner approval before adopting fallback. Do not adopt it
-  automatically.
-- Only after that approval, validate the fallback
-  using fixed exposed-top-area fractions, never entity AABBs: horizontal Slab 1.0,
-  VerticalSlab 0.5, each DoubleVertical component 0.5, horizontal Double upper 1.0
-  and lower 0, and non-source 0. Apply the one composed result to every entity,
-  independent of positions/counts. Fallback passes only when its fixed formula and
-  finalized zero/near-zero and velocity/cap order produce the same physical
-  direction, bubble direction, and bubble presence for every entity and pass its
-  stability, compatibility, and B4 performance tests. If fallback fails, stop and
-  report; do not proceed automatically to a different approximation.
+- A1 passed on Purin. The main mod now implements contact-based bubbles with
+  one update per direction per water cell, thickness-scaled velocity changes and
+  caps, per-half particle tracks and vanilla-order boat launches.
+- Acceptance includes two observations from vanilla control runs. Ejected riders
+  can linger at the magma surface for varying durations, and boats occasionally
+  miss a launch at 30 FPS.
 - Correct projected slipperiness alongside the approved ice rules.
 - Consolidate magma damage, soul-sand collision/slowdown, and Soul Speed selection.
 - Keep source propagation bounded and avoid an unconditional Double BE tick.
@@ -1121,13 +1088,8 @@ Beta.4 may be published only when all of the following are true:
 - the B1 falling-payload spike passed save/reload, partner preservation, landing
   recombination, no-loss/no-duplication, Concrete Powder hardening, spawn rollback,
   and chunk-boundary checks before production falling implementation;
-- the bubble feasibility spike proves the primary component-force/left-right visual
-  target with the owner-approved contact model; or, only after documented primary infeasibility,
-  a Japanese owner report, and explicit owner approval, proves the entity-independent
-  fixed-exposed-area fallback. Primary and fallback use separate acceptance criteria,
-  and neither permits a physical-direction, bubble-direction, or bubble-presence
-  mismatch. A failed fallback returns to owner review rather than another automatic
-  approximation;
+- the accepted A1 contact model is present in the production mod, including
+  per-cell swimmer updates, vanilla-order boat impulses and matching particles;
 - no unconditional continuous tick was added to all Doubles, and the remaining
   existing block-entity ticker has been removed or justified with measurements;
 - the integrated performance comparison uses and passes the fixed-environment B4

@@ -8,6 +8,8 @@
         "ClientPlayerInteractionManagerMixin",
         "MinecraftClientMixin",
         "ParticleManagerMixin",
+        "BubbleColumnDisplayMixin",
+        "ParticleAtlasAccessor",
         "PlantModelsMixin",
         "WitherRoseParticleMixin",
         "ClientWorldPlantMixin",
