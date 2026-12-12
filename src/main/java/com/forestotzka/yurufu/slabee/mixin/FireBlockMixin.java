@@ -1,6 +1,7 @@
 package com.forestotzka.yurufu.slabee.mixin;
 
 import com.forestotzka.yurufu.slabee.block.AbstractDoubleSlabBlock;
+import com.forestotzka.yurufu.slabee.component.FireComponents;
 import com.forestotzka.yurufu.slabee.component.Flammability;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -9,10 +10,13 @@ import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.FireBlock;
+import net.minecraft.registry.tag.TagKey;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.random.Random;
 import net.minecraft.world.BlockView;
+import net.minecraft.world.World;
 import net.minecraft.world.WorldView;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -76,5 +80,32 @@ abstract class FireBlockMixin {
                                           BlockView world, BlockPos pos, Direction direction) {
         if (!(state.getBlock() instanceof AbstractDoubleSlabBlock)) return original.call(fire, state);
         return Flammability.burnChance(world, pos.offset(direction), state, direction.getOpposite()) > 0;
+    }
+
+    @WrapOperation(method = "scheduledTick", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/block/FireBlock;trySpreadingFire(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;ILnet/minecraft/util/math/random/Random;I)V"))
+    private void burnContact(FireBlock fire, World world, BlockPos target, int factor, Random random, int age,
+                             Operation<Void> original, @Local(argsOnly = true) BlockPos origin) {
+        BlockState state = world.getBlockState(target);
+        if (state.getBlock() instanceof AbstractDoubleSlabBlock && world instanceof ServerWorld server) {
+            var face = Direction.fromVector(origin.getX() - target.getX(), origin.getY() - target.getY(), origin.getZ() - target.getZ());
+            FireComponents.burn(server, target, state, face, factor, random, age);
+        } else {
+            original.call(fire, world, target, factor, random, age);
+        }
+    }
+
+    @WrapOperation(method = {"getStateForPosition", "canPlaceAt", "scheduledTick"}, at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/block/BlockState;isSideSolidFullSquare(Lnet/minecraft/world/BlockView;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/math/Direction;)Z"))
+    private boolean slabFloor(BlockState floor, BlockView world, BlockPos pos, Direction face, Operation<Boolean> original) {
+        return FireComponents.bottomSlab(floor) || original.call(floor, world, pos, face)
+                || world instanceof WorldView view && FireComponents.taggedFace(world, pos, floor, face, view.getDimension().infiniburn());
+    }
+
+    @WrapOperation(method = "scheduledTick", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/block/BlockState;isIn(Lnet/minecraft/registry/tag/TagKey;)Z"))
+    private boolean everlastingFloor(BlockState floor, TagKey<Block> tag, Operation<Boolean> original,
+                                     BlockState fire, ServerWorld world, BlockPos pos) {
+        return original.call(floor, tag) || FireComponents.taggedFace(world, pos.down(), floor, Direction.UP, tag);
     }
 }
