@@ -63,8 +63,9 @@ public class BubbleSpikeTests implements FabricGameTest {
                     boolean down = offset - r < 0 && offset + r > -.5;
                     entity.setVelocity(.2, 0, -.1);
                     hit(world, pos, entity);
-                    if (entity.getBoundingBox().maxY > pos.getY() + 1) hit(world, pos.up(), entity);
-                    close(ctx, entity.getVelocity().y, (up ? .06 : 0) - (down ? .03 : 0));
+                    int layers = entity.getBoundingBox().maxY > pos.getY() + 1 ? 2 : 1;
+                    if (layers == 2) hit(world, pos.up(), entity);
+                    close(ctx, entity.getVelocity().y, layers * ((up ? .06 : 0) - (down ? .03 : 0)));
                     close(ctx, entity.getVelocity().x, .2);
                 }
             }
@@ -139,11 +140,12 @@ public class BubbleSpikeTests implements FabricGameTest {
             water(world, left, 3);
             water(world, right, 3);
             var pig = EntityType.PIG.create(world);
-            pig.setPosition(right.getX(), left.getY() + 1, left.getZ() + .5);
+            pig.setPosition(right.getX(), left.getY() + 1.5, left.getZ() + .5);
             hit(world, left.up(), pig);
-            hit(world, right.up(), pig);
             hit(world, left.up(2), pig);
-            close(ctx, pig.getVelocity().y, step);
+            hit(world, right.up(), pig);
+            hit(world, right.up(2), pig);
+            close(ctx, pig.getVelocity().y, 2 * step);
 
             // 同じ配置を通常ブロックに替えると両方のコールバックが効く。
             world.setBlockState(left, material.getDefaultState());
@@ -185,6 +187,51 @@ public class BubbleSpikeTests implements FabricGameTest {
             close(ctx, item.getVelocity().y, .12);
             ctx.complete();
         });
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "bubble_physics")
+    public void strongestSourceOnlyCompetesAtItsOwnHeight(TestContext ctx) {
+        var world = ctx.getWorld();
+        var left = ctx.getAbsolutePos(ROOT);
+        var right = left.east();
+        for (var material : new Block[]{Blocks.SOUL_SAND, Blocks.MAGMA_BLOCK}) {
+            world.setBlockState(left, half(material, Direction.EAST));
+            world.setBlockState(right, half(material, Direction.UP));
+            world.setBlockState(left.up(2), Blocks.AIR.getDefaultState(), Block.FORCE_STATE);
+            water(world, left, 1);
+            water(world, right, 3);
+            var player = ctx.createMockPlayer(GameMode.SURVIVAL);
+            player.setPosition(right.getX(), left.getY() + 1.1, left.getZ() + .5);
+            hit(world, left.up(), player);
+            hit(world, right.up(), player);
+            hit(world, right.up(2), player);
+            // 下段は左の全力（水面）、上段は右の半力（水中）。
+            close(ctx, player.getVelocity().y, material == Blocks.SOUL_SAND ? .1 + .03 : -.03 - .015);
+        }
+        ctx.complete();
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "bubble_physics")
+    public void movingIntoStrongerColumnKeepsCapsAcrossHeights(TestContext ctx) {
+        var world = ctx.getWorld();
+        var left = ctx.getAbsolutePos(ROOT);
+        var right = left.east();
+        for (var material : new Block[]{Blocks.SOUL_SAND, Blocks.MAGMA_BLOCK}) {
+            world.setBlockState(left, half(material, Direction.UP));
+            world.setBlockState(right, half(material, Direction.WEST));
+            water(world, left, 3);
+            water(world, right, 3);
+            var player = ctx.createMockPlayer(GameMode.SURVIVAL);
+            boolean up = material == Blocks.SOUL_SAND;
+            player.setVelocity(0, up ? .69 : -.29, 0);
+            for (var root : new BlockPos[]{left, right}) {
+                player.setPosition(root.getX() + .5, root.getY() + 1, root.getZ() + .5);
+                hit(world, root.up(), player);
+                hit(world, root.up(2), player);
+                close(ctx, player.getVelocity().y, (up ? .7 : -.3) * (root.equals(left) ? .5 : 1));
+            }
+        }
+        ctx.complete();
     }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "bubble_physics")

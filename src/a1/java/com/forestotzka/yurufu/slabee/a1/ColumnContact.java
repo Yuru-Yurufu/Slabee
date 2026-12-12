@@ -7,10 +7,11 @@ import net.minecraft.registry.RegistryKey;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 
-/** Entity ごとに、その tick で触れた各方向の最強の更新を保持する。 */
+import java.util.ArrayList;
+
+/** Entity ごとに、その tick で触れた各高さ・各方向の最強の更新を保持する。 */
 public final class ColumnContact {
     public interface Swimmer {
         ColumnContact a1$contact();
@@ -18,9 +19,8 @@ public final class ColumnContact {
 
     private long tick = Long.MIN_VALUE;
     private RegistryKey<World> dimension;
-    private double up, down;
-    private boolean upSurface, downSurface, upFirst;
-    private double initialY;
+    private final ArrayList<Contact> contacts = new ArrayList<>(3);
+    private int used;
 
     public static boolean apply(World world, BlockPos pos, Entity entity) {
         var field = ColumnField.read(world, pos);
@@ -38,53 +38,74 @@ public final class ColumnContact {
         return true;
     }
 
-    private void touch(World world, BlockPos pos, ColumnField field, Entity e, double strength, boolean surface) {
-        double y = e.getVelocity().y;
-        if (dimension != e.getWorld().getRegistryKey() || tick != e.getWorld().getTime()) {
-            dimension = e.getWorld().getRegistryKey();
-            tick = e.getWorld().getTime();
-            up = down = 0;
-        }
-        boolean rising = strength > 0;
-        double previous = rising ? up : down;
-        boolean wasSurface = rising ? upSurface : downSurface;
-        if (Math.abs(previous) > Math.abs(strength) || (previous == strength && (wasSurface || !surface))) return;
+    private static final class Contact {
+        int cellY;
+        double strength;
+        boolean surface;
+        double before, after;
+    }
 
-        if (outranked(world, pos, field, e, strength, surface)) return;
-        if (up == 0 && down == 0) {
-            initialY = y;
-            upFirst = rising;
+    private void touch(World world, BlockPos pos, ColumnField field, Entity entity, double strength, boolean surface) {
+        if (dimension != world.getRegistryKey() || tick != world.getTime()) {
+            dimension = world.getRegistryKey();
+            tick = world.getTime();
+            used = 0;
         }
-        double oldResult = composed();
-        if (rising) {
-            up = strength;
-            upSurface = surface;
+        // 横のセルに移ると同じ高さを再訪する。高さと向きが一致した分だけをまとめる。
+        for (int i = 0; i < used; i++) {
+            Contact old = contacts.get(i);
+            if (old.cellY != pos.getY() || Math.signum(old.strength) != Math.signum(strength)) continue;
+            if (!stronger(strength, old.strength, surface && !old.surface)) return;
+            if (outranked(world, pos, field, entity, strength, surface)) return;
+            if (old.surface && !surface) entity.onLanding();
+            old.strength = strength;
+            old.surface = surface;
+            upgrade(entity, i);
+            return;
+        }
+
+        if (outranked(world, pos, field, entity, strength, surface)) return;
+        if (used == contacts.size()) contacts.add(new Contact());
+        Contact contact = contacts.get(used++);
+        contact.cellY = pos.getY();
+        contact.strength = strength;
+        contact.surface = surface;
+        var v = entity.getVelocity();
+        contact.before = v.y;
+        if (Math.abs(strength) == 1) {
+            if (surface) entity.onBubbleColumnSurfaceCollision(strength < 0);
+            else entity.onBubbleColumnCollision(strength < 0);
         } else {
-            down = strength;
-            downSurface = surface;
+            entity.setVelocity(v.x, endpoint(v.y, strength, surface), v.z);
+            if (!surface) entity.onLanding();
         }
-        // 最初の接触は現在速度にバニラの順で適用。後で強い側に触れたら差分だけ補う。
-        if (previous == 0 && Math.abs(strength) == 1) {
-            if (surface) e.onBubbleColumnSurfaceCollision(!rising);
-            else e.onBubbleColumnCollision(!rising);
-        } else {
-            Vec3d v = e.getVelocity();
-            double result = previous == 0 ? endpoint(y, strength, surface) : y + (composed() - oldResult);
-            e.setVelocity(v.x, result, v.z);
-            if (!surface) e.onLanding();
+        contact.after = entity.getVelocity().y;
+    }
+
+    // 同一 tick 内の移動で強い柱に入り直した場合。後続の高さの速度上限も順に適用する。
+    private void upgrade(Entity entity, int index) {
+        double delta = 0;
+        for (int i = index; i < used; i++) {
+            Contact contact = contacts.get(i);
+            contact.before += delta;
+            double after = endpoint(contact.before, contact.strength, contact.surface);
+            delta = after - contact.after;
+            contact.after = after;
         }
+        var v = entity.getVelocity();
+        entity.setVelocity(v.x, v.y + delta, v.z);
     }
 
     // 同じ衝突走査内では最強のセルの順番で適用し、間にあるバニラ柱の速度上限も保つ。
     private static boolean outranked(World world, BlockPos pos, ColumnField field, Entity entity, double strength, boolean surface) {
         var box = entity.getBoundingBox();
         boolean weak = Math.abs(strength) < 1;
-        if (!weak && (surface || box.maxY - 1e-7 < pos.getY() + 1)) return false;
+        if (!weak && surface) return false;
         int minX = MathHelper.floor(box.minX + 1e-7), maxX = MathHelper.floor(box.maxX - 1e-7);
         int minZ = MathHelper.floor(box.minZ + 1e-7), maxZ = MathHelper.floor(box.maxZ - 1e-7);
-        int minY = MathHelper.floor(box.minY + 1e-7), maxY = MathHelper.floor(box.maxY - 1e-7);
-        if (minX == maxX && minZ == maxZ && minY == maxY && field.negative() == field.positive()) return false;
-        for (BlockPos at : BlockPos.iterate(minX, minY, minZ, maxX, maxY, maxZ)) {
+        if (minX == maxX && minZ == maxZ && (!weak || field.negative() == field.positive())) return false;
+        int y = pos.getY();
+        for (BlockPos at : BlockPos.iterate(minX, y, minZ, maxX, y, maxZ)) {
             if (!world.isChunkLoaded(at) || !world.getBlockState(at).isOf(Blocks.BUBBLE_COLUMN)) continue;
             boolean atSurface = world.getBlockState(at.up()).isAir();
             if ((!weak && !atSurface) || (atSurface && entity instanceof SurfaceBoat)) continue;
@@ -100,11 +121,6 @@ public final class ColumnContact {
     private static boolean stronger(double other, double current, boolean atSurface) {
         return Math.signum(other) == Math.signum(current) && Math.abs(other) > Math.abs(current)
                 || other == current && atSurface;
-    }
-
-    private double composed() {
-        return upFirst ? endpoint(endpoint(initialY, up, upSurface), down, downSurface)
-                : endpoint(endpoint(initialY, down, downSurface), up, upSurface);
     }
 
     private static double endpoint(double y, double strength, boolean surface) {

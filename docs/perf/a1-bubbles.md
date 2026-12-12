@@ -4,7 +4,7 @@ Install the matching Slabee and `*-a1-spike.jar` in a test world, on the host an
 
 ## Contact and source thickness
 
-A swimmer touching a source receives its velocity update even at the edge of the footprint. Both directions apply in collision order. Slabee halves contribute at most once per direction, per entity and tick, including across water cells. The strongest touching source of that direction counts. Full-block vanilla columns retain their individual callbacks. At a mixed vertical seam a submerged swimmer starting at rest gains 0.03 blocks/tick.
+A swimmer touching a source receives its velocity update even at the edge of the footprint. Both directions apply in collision order. At each cell Y, an entity receives the strongest Slabee update in each direction once per tick, even when it spans horizontally adjacent cells. Each additional water cell touched vertically contributes its own update. Full-block vanilla columns retain their individual callbacks. At a mixed vertical seam a submerged swimmer starting at rest gains 0.03 blocks/tick per contacted height before reaching a velocity cap.
 
 | Contact | Up endpoint | Down endpoint |
 | --- | --- | --- |
@@ -20,6 +20,7 @@ One boat case remains open. A horizontal source over a matching vertical half ca
 ## Tests and instruments
 
 - GameTests cover both axes and slot orders, grazing contacts, vanilla velocity caps, same-direction deduplication across cells, contiguous thickness, boat majorities and ties, dismounts, particle paths, initial chunk payload and an actual chunk unload/reload.
+- In the five-block travel tests, survival players start submerged at rest and receive no input. Each server tick compares position and velocity in the full-strength vertical half, same-material horizontal Double, stacked halves and offset vertical pair against the vanilla source. All five fixtures take 13 ticks upward and 24 downward. A single horizontal half takes 23 and 43 ticks respectively.
 - Two survival riders on eight-high tanks compare vanilla magma and mixed magma/soul. After the boats eject them, a separate player simulation supplies 84 successive movement packets to each server play handler. The test counts actual position-correction packets. Client rendering, input, network delay and LAN reconciliation require a client run.
 - On Purin, mount a boat before entering the surface of an eight-high column and run `/a1boat <label>`. Compare the maximum observed boat rise against the corresponding vanilla control. For magma, also compare the dismount tick and the next 84 ticks of corrections. Repeat on the joining LAN client, recording from the rider.
 - The graphical B4 scenario (`SLABEE_B4_SCENARIO=bubble` with `runB4`) compares 64 eight-high columns per fixture at a fixed camera and checks six client/server velocity samples. Use `/a1frames <label>` to record 1,200 frame intervals after 120 warm-up frames on a live client.
