@@ -1,7 +1,6 @@
 package com.forestotzka.yurufu.slabee.component;
 
 import com.forestotzka.yurufu.slabee.block.AbstractDoubleSlabBlock;
-import com.forestotzka.yurufu.slabee.block.DoubleVerticalSlabBlock;
 import com.forestotzka.yurufu.slabee.block.VerticalSlabBlock;
 import net.minecraft.block.AbstractFireBlock;
 import net.minecraft.block.Block;
@@ -18,7 +17,6 @@ import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.random.Random;
 import net.minecraft.world.BlockView;
 import net.minecraft.world.Heightmap;
-import net.minecraft.world.WorldView;
 import net.minecraft.world.biome.Biome;
 
 import java.util.List;
@@ -41,18 +39,8 @@ public final class FireComponents {
         return false;
     }
 
-    private static final Direction[] OTHER_NEIGHBORS = {Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST, Direction.UP};
-
     public static boolean soulBase(BlockView world, BlockPos fire, BlockState floor) {
-        if (taggedFace(world, fire.down(), floor, Direction.UP, BlockTags.SOUL_FIRE_BASE_BLOCKS)) return true;
-        for (var dir : OTHER_NEIGHBORS) {
-            BlockPos pos = fire.offset(dir);
-            if (world instanceof WorldView view && !view.isChunkLoaded(pos)) continue;
-            BlockState state = world.getBlockState(pos);
-            if ((state.getBlock() instanceof VerticalSlabBlock || state.getBlock() instanceof DoubleVerticalSlabBlock)
-                    && taggedFace(world, pos, state, dir.getOpposite(), BlockTags.SOUL_FIRE_BASE_BLOCKS)) return true;
-        }
-        return false;
+        return taggedFace(world, fire.down(), floor, Direction.UP, BlockTags.SOUL_FIRE_BASE_BLOCKS);
     }
 
     public static MutationResult burn(ServerWorld world, BlockPos pos, BlockState state, Direction face, int factor, Random random, int age) {

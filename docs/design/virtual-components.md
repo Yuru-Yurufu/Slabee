@@ -399,9 +399,8 @@ Soul Fire selection is already an owner-approved beta.4 requirement:
   component is mapped to soul sand or soul soil;
 - a horizontal Double uses only its positive upper component for the external top
   surface;
-- a VerticalSlab or DoubleVerticalSlab uses the component contacted by the fire;
-- when the same fire cell contacts both a normal component and a soul-fire-base
-  component, Soul Fire has priority; and
+- a VerticalSlab or DoubleVerticalSlab directly below the fire uses the components
+  on its upper face. If either is a soul-fire base, Soul Fire has priority; and
 - selecting the fire type must not modify the partner component and should retain
   vanilla ignition and extinguishing conditions wherever the one-cell model allows.
 
