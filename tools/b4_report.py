@@ -54,6 +54,22 @@ METRICS = {
         "mspt_mean": ("info", "ms", "サーバーの1tickの平均（参考）"),
         "mspt_p99": ("info", "ms", "サーバーの1tick p99（参考）"),
     },
+    "bubble": {
+        "mspt_mean": ("idle", "ms", "サーバーの1tickの平均"),
+        "mspt_p50": ("idle", "ms", "サーバーの1tick p50"),
+        "mspt_p95": ("idle", "ms", "サーバーの1tick p95"),
+        "mspt_p99": ("idle", "ms", "サーバーの1tick p99"),
+        "item_tick_mean": ("idle", "ms", "512個のアイテムの更新時間（1tickあたりの合計の平均）"),
+        "item_tick_p95": ("idle", "ms", "アイテムの更新時間 p95"),
+        "frame_p50": ("idle", "ms", "フレーム時間 p50"),
+        "frame_p95": ("idle", "ms", "フレーム時間 p95"),
+        "frame_p99": ("idle", "ms", "フレーム時間 p99"),
+        "rise_per_tick": ("info", "block/tick", "上昇側の1個あたりの実移動"),
+        "fall_per_tick": ("info", "block/tick", "下降側の1個あたりの実移動"),
+        "force_checks": ("info", "回", "衝突前後の速度の検算数"),
+        "force_mismatches": ("zero", "件", "速度の不一致"),
+        "incomplete_ticks": ("zero", "tick", "個体数または接触数の不足・過剰"),
+    },
     "save": {
         "save_ms": ("burst", "ms", "強制保存の時間"),
         "join_ms": ("burst", "ms", "読み直し：ワールドに入るまで"),
@@ -75,7 +91,7 @@ def percentile(sorted_values, p):
 def trial_metrics(scenario, result):
     """1試行の1つの fixture の結果から、指標の値を出す"""
     m = {}
-    if scenario in ("idle", "render"):
+    if scenario in ("idle", "render", "bubble"):
         ticks = sorted(x / 1000.0 for x in result.get("serverTickMicros", []))
         frames = sorted(x / 1000.0 for x in result.get("frameMicros", []))
         be = result.get("blockEntityTickMicros", [])
@@ -96,6 +112,18 @@ def trial_metrics(scenario, result):
             m["frame_p95"] = percentile(frames, 0.95)
             m["frame_p99"] = percentile(frames, 0.99)
             m["fps_info"] = len(frames) / seconds
+        if scenario == "bubble":
+            b = result["bubble"]
+            times = sorted(x / 1000.0 for x in b["itemTickMicros"])
+            if times:
+                m["item_tick_mean"] = statistics.fmean(times)
+                m["item_tick_p95"] = percentile(times, .95)
+                per_direction = len(times) * b["expectedItems"] / 2
+                m["rise_per_tick"] = b["riseBlocks"] / per_direction
+                m["fall_per_tick"] = b["fallBlocks"] / per_direction
+            m.update(force_checks=b["forceChecks"], force_mismatches=b["forceMismatches"],
+                     incomplete_ticks=b["incompleteTicks"])
+            m = {k: v for k, v in m.items() if k in METRICS["bubble"]}
     elif scenario == "save":
         for key, name in (("saveMillis", "save_ms"), ("joinMillis", "join_ms"), ("readyMillis", "ready_ms"),
                           ("regionBytes", "region_bytes"), ("stateMismatches", "state_mismatches")):
@@ -140,6 +168,23 @@ def jfr_evidence(recording):
     }
 
 
+def bubble_errors(doc):
+    results = doc["results"]
+    fixtures = sorted(r.get("fixture", "") for r in results)
+    if fixtures != ["horizontal", "mixed", "single", "vanilla"]:
+        yield f"missing or duplicate fixture: {fixtures}"
+    for r in results:
+        if "error" in r:
+            continue
+        b = r.get("bubble", {})
+        ticks = len(r.get("serverTickMicros", []))
+        if not (ticks and r.get("frameMicros") and len(b.get("itemTickMicros", [])) == ticks
+                and b.get("minTickingItems") == b.get("maxTickingItems") == b.get("expectedItems") == 512
+                and b.get("forceChecks") == ticks * 512 and b.get("forceMismatches") == 0
+                and b.get("incompleteTicks") == 0 and b.get("riseBlocks", 0) > 0 and b.get("fallBlocks", 0) > 0):
+            yield f"{r.get('fixture')}: incomplete samples, motion or force mismatch"
+
+
 def load_run(run_dir):
     """{場面: {fixture: {指標: [試行ごとの値]}}} と、試行の情報を返す"""
     run_dir = Path(run_dir)
@@ -149,11 +194,15 @@ def load_run(run_dir):
         doc = json.loads(result_file.read_text(encoding="utf-8"))
         scenario = doc["scenario"]
         trials.append({"scenario": scenario, "trial": doc["trial"], "file": str(result_file.relative_to(run_dir)),
-                       "trialSeconds": doc.get("trialSeconds"), "environment": doc.get("environment"),
+                       "procedureVersion": doc.get("procedureVersion", 1), "trialSeconds": doc.get("trialSeconds"), "environment": doc.get("environment"),
                        "jfr": jfr_evidence(result_file.parent / "recording.jfr")})
+        if scenario == "bubble":
+            trials[-1]["errors"] = list(bubble_errors(doc))
         for result in doc.get("results", []):
             if "fixture" not in result or "error" in result:
                 trials[-1].setdefault("errors", []).append(result.get("error", "unknown"))
+                continue
+            if scenario == "bubble" and not result.get("bubble"):
                 continue
             fixture_metrics = data.setdefault(scenario, {}).setdefault(result["fixture"], {})
             for name, value in trial_metrics(scenario, result).items():
@@ -280,9 +329,15 @@ def render_summary(summary):
 
 def write_thresholds(run_dir, out_file):
     summary = summarize(run_dir)
+    versions = {t["procedureVersion"] for t in summary["trials"]}
+    if len(versions) != 1 or any(t.get("errors") for t in summary["trials"]):
+        raise ValueError("Thresholds require valid trials from one procedure version")
+    version = versions.pop()
+    if version != 1 and Path(out_file).name == "b4-thresholds-v1.json":
+        raise ValueError("Use a separate threshold file for version 2")
     doc = {
-        "version": 1,
-        "procedure": "docs/perf/b4-procedure.md v1",
+        "version": version,
+        "procedure": f"docs/perf/b4-procedure.md v{version}",
         "pilot": str(run_dir),
         "rule": "idle: max(0.05*baseline, 3*MAD, 0.5 ms); burst: max(0.10*baseline, 3*MAD, 2 ms); "
                 "non-time: max(rate*baseline, 3*MAD). MAD is floored at the pilot MAD below.",
@@ -304,9 +359,18 @@ def write_thresholds(run_dir, out_file):
 
 
 def compare(baseline_dir, candidate_dir, thresholds_file=None):
-    base, _ = load_run(baseline_dir)
-    cand, _ = load_run(candidate_dir)
-    versioned = json.loads(Path(thresholds_file).read_text(encoding="utf-8"))["metrics"] if thresholds_file else {}
+    base, baseline_trials = load_run(baseline_dir)
+    cand, candidate_trials = load_run(candidate_dir)
+    if any(t.get("errors") for t in baseline_trials + candidate_trials if t["scenario"] == "bubble"):
+        raise ValueError("Invalid bubble trial; see report.md")
+    if "bubble" in base and "bubble" not in cand:
+        raise ValueError("Missing candidate bubble scenario")
+    versioned = {}
+    if thresholds_file:
+        thresholds = json.loads(Path(thresholds_file).read_text(encoding="utf-8"))
+        if "bubble" in base and thresholds["version"] < 2:
+            raise ValueError("Bubble comparisons require v2 thresholds")
+        versioned = thresholds["metrics"]
     lines = [f"# B4 比較", "", f"- 基準：`{baseline_dir}`", f"- 比べる：`{candidate_dir}`",
              f"- しきい値：{thresholds_file or 'この基準の MAD から計算（版付きファイルなし）'}", "",
              "| 指標 | 基準 | 比べる | 差 | しきい値 | 判定 |", "| --- | --- | --- | --- | --- | --- |"]
@@ -346,8 +410,8 @@ def compare(baseline_dir, candidate_dir, thresholds_file=None):
 
 def main(argv):
     if len(argv) >= 2 and argv[0] == "summarize":
-        summarize(argv[1])
-        return 0
+        summary = summarize(argv[1])
+        return int(any(t.get("errors") for t in summary["trials"] if t["scenario"] == "bubble"))
     if len(argv) >= 3 and argv[0] == "thresholds":
         write_thresholds(argv[1], argv[2])
         return 0
