@@ -165,6 +165,7 @@ caller to infer it by rereading the world:
 | Outcome | Meaning |
 | --- | --- |
 | `CELL_CLEARED` | No component or fluid remains; the final cell is air. |
+| `IGNITED` | Both components burned and the cleared cell received normal fire or soul fire. |
 | `FLUID_RESTORED` | No component remains, and the single component's held `FluidState` became the cell fluid. |
 | `SINGLEIZED` | One component remains and was converted from a Double container to its correct single shape. |
 | `NO_CHANGE` | Validation failed or the target no longer matched; the transaction emitted no mutation effects. |

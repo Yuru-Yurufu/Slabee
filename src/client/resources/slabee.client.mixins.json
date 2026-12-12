@@ -10,8 +10,9 @@
         "ParticleManagerMixin",
         "BubbleColumnDisplayMixin",
         "ParticleAtlasAccessor",
-        "PlantModelsMixin",
-        "WitherRoseParticleMixin",
+        "LoweredModelsMixin",
+        "LoweredSmokeMixin",
+        "FireDisplayMixin",
         "ClientWorldPlantMixin",
         "WorldRendererAccessor",
         "WorldRendererMixin"
