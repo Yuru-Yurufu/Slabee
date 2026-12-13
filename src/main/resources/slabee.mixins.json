@@ -24,6 +24,8 @@
         "FlyingEntityMixin",
         "ItemEntityMixin",
         "LivingEntityMixin",
+        "LeavesBlockMixin",
+        "LeafTickMixin",
         "ServerPlayerInteractionManagerMixin",
         "BoneMealItemMixin",
         "CoralTickMixin",
