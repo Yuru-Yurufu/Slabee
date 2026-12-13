@@ -26,14 +26,24 @@ public record SupportContact(float friction, float velocity, boolean magma, bool
 
     /** 足裏に触れるComponentのうち、Entityの中心に最も近い1つ。バニラの`findSupportingBlockPos`と同じ選び方。 */
     private static SupportContact at(Entity entity, BlockPos pos, BlockState state) {
+        Touch best = closest(entity, pos, state);
+        return best == null ? EMPTY : best.contact;
+    }
+
+    static ComponentRef supportingHalf(Entity entity, BlockPos pos, BlockState state) {
+        Touch best = closest(entity, pos, state);
+        return best == null ? null : best.half;
+    }
+
+    private static Touch closest(Entity entity, BlockPos pos, BlockState state) {
         double x = entity.getX() - pos.getX(), z = entity.getZ() - pos.getZ();
-        SupportContact best = EMPTY;
+        Touch best = null;
         double bestDistance = Double.POSITIVE_INFINITY, bestX = 0, bestZ = 0;
         for (Touch touch : touches(entity, pos, state)) {
             double d = (touch.x - x) * (touch.x - x) + (touch.z - z) * (touch.z - z);
             // 同じ距離ならバニラのBlockPos.compareToと同じく、Zが大きい側、次にXが大きい側。
             if (d < bestDistance || d == bestDistance && (touch.z > bestZ || touch.z == bestZ && touch.x > bestX)) {
-                best = touch.contact;
+                best = touch;
                 bestDistance = d;
                 bestX = touch.x;
                 bestZ = touch.z;
@@ -42,7 +52,7 @@ public record SupportContact(float friction, float velocity, boolean magma, bool
         return best;
     }
 
-    private record Touch(SupportContact contact, double x, double z) {}
+    private record Touch(ComponentRef half, SupportContact contact, double x, double z) {}
 
     private static java.util.List<Touch> touches(Entity entity, BlockPos pos, BlockState state) {
         World world = entity.getWorld();
@@ -61,7 +71,7 @@ public record SupportContact(float friction, float velocity, boolean magma, bool
                 var bounds = shape.getBoundingBox();
                 var contact = new SupportContact(half.block().getSlipperiness(), half.block().getVelocityMultiplier(),
                         half.sourceBlock() == Blocks.MAGMA_BLOCK, half.state().isIn(BlockTags.SOUL_SPEED_BLOCKS));
-                touches.add(new Touch(contact, (bounds.minX + bounds.maxX) / 2, (bounds.minZ + bounds.maxZ) / 2));
+                touches.add(new Touch(half, contact, (bounds.minX + bounds.maxX) / 2, (bounds.minZ + bounds.maxZ) / 2));
                 break;
             }
         }

@@ -37,7 +37,8 @@ public enum DoubleSlabVariant implements StringIdentifiable {
     SPREADABLE("spreadable"),
     ICE("ice"),
     OXIDIZABLE("oxidizable"),
-    DECAYING_LEAF("decaying_leaf");
+    DECAYING_LEAF("decaying_leaf"),
+    FARMLAND("farmland");
 
     private static final Map<Block, DoubleSlabVariant> SLAB_VARIANT_MAP = new HashMap<>();
     private static final Map<Block, DoubleSlabVariant> VERTICAL_SLAB_VARIANT_MAP = new HashMap<>();
@@ -94,12 +95,13 @@ public enum DoubleSlabVariant implements StringIdentifiable {
     }
 
     public boolean hasRandomTicks() {
-        return this == SPREADABLE || this == ICE || this == OXIDIZABLE || this == DECAYING_LEAF;
+        return this == SPREADABLE || this == ICE || this == OXIDIZABLE || this == DECAYING_LEAF || this == FARMLAND;
     }
 
     public static DoubleSlabVariant fromBlock(Block block) {
         if (block instanceof OxidizableVerticalSlabBlock || block == Blocks.CUT_COPPER_SLAB
                 || block == Blocks.EXPOSED_CUT_COPPER_SLAB || block == Blocks.WEATHERED_CUT_COPPER_SLAB) return OXIDIZABLE;
+        if (block == ModBlocks.FARMLAND_SLAB || block == ModBlocks.FARMLAND_VERTICAL_SLAB) return FARMLAND;
         if (block == ModBlocks.ICE_SLAB || block == ModBlocks.ICE_VERTICAL_SLAB) return ICE;
         if (block == ModBlocks.GRASS_SLAB || block == ModBlocks.GRASS_VERTICAL_SLAB
                 || block == ModBlocks.MYCELIUM_SLAB || block == ModBlocks.MYCELIUM_VERTICAL_SLAB) return SPREADABLE;

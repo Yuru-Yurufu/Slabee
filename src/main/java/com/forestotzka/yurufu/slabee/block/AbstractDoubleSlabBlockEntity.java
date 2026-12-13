@@ -296,11 +296,18 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
         if (summary != outer) {
             replaceSlabStates(server, positive, negative, summary);
         } else {
-            positiveSlabState = positive;
-            negativeSlabState = negative;
-            server.markDirty(pos);
-            server.updateListeners(pos, outer, outer, Block.NOTIFY_LISTENERS);
+            syncComponentProperties(server, positive, negative);
         }
+    }
+
+    /** Update component properties which have no effect on the outer state or neighboring blocks. */
+    public boolean syncComponentProperties(ServerWorld server, BlockState positive, BlockState negative) {
+        if (pendingRead != null) return false;
+        positiveSlabState = positive;
+        negativeSlabState = negative;
+        server.markDirty(pos);
+        server.updateListeners(pos, getCachedState(), getCachedState(), Block.NOTIFY_LISTENERS);
+        return true;
     }
 
     /** Valid normalized halves are available as soon as their NBT is decoded. */
@@ -441,8 +448,12 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
 
     private static BlockState beforeRandomTicks(BlockState state) {
         for (var slot : List.of(AbstractDoubleSlabBlock.POSITIVE_SLAB, AbstractDoubleSlabBlock.NEGATIVE_SLAB)) {
-            if (state.get(slot) == DoubleSlabVariant.DECAYING_LEAF) state = state.with(slot, DoubleSlabVariant.NON_OPAQUE);
-            else if (state.get(slot).hasRandomTicks()) state = state.with(slot, DoubleSlabVariant.NORMAL);
+            var variant = state.get(slot);
+            if (variant == DoubleSlabVariant.DECAYING_LEAF || variant == DoubleSlabVariant.FARMLAND) {
+                state = state.with(slot, DoubleSlabVariant.NON_OPAQUE);
+            } else if (variant.hasRandomTicks()) {
+                state = state.with(slot, DoubleSlabVariant.NORMAL);
+            }
         }
         return state;
     }

@@ -204,7 +204,7 @@ public class DoubleSlabBlockModelLoadingPlugin implements ModelLoadingPlugin {
     /** 専用のガラスモデルで描く種類か。それ以外のハーフは、元のハーフのモデルで描く */
     private static boolean hasGlassModel(String variant) {
         return switch (variant) {
-            case "normal", "non_opaque", "spreadable", "ice", "oxidizable", "decaying_leaf" -> false;
+            case "normal", "non_opaque", "spreadable", "ice", "oxidizable", "decaying_leaf", "farmland" -> false;
             default -> true;
         };
     }
