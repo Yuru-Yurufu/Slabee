@@ -23,6 +23,7 @@ import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.math.random.CheckedRandom;
 import net.minecraft.world.GameMode;
 import net.minecraft.world.chunk.WorldChunk;
 import net.minecraft.world.event.BlockPositionSource;
@@ -39,6 +40,17 @@ import java.util.List;
 final class SlabeeTestUtil {
     /** チャンクの読み込みは裏のスレッドで進む。テストの tick は実時間より速いので、遅い機械でも終わるだけ待つ。 */
     static final int CHUNK_RELOAD_TICKS = 20000;
+
+    static CheckedRandom rolls(int... values) {
+        return new CheckedRandom(0) {
+            int index;
+            @Override public int nextInt(int bound) {
+                int value = values[index++];
+                if (value < 0 || value >= bound) throw new AssertionError("抽選範囲 " + value + "/" + bound);
+                return value;
+            }
+        };
+    }
 
     static BlockState half(Block material, Direction side) {
         Block block = side.getAxis().isVertical() ? ModBlockMap.toSlab(material) : ModBlockMap.toVerticalSlab(material);
