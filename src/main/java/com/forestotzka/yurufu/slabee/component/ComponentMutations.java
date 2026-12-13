@@ -175,9 +175,25 @@ public final class ComponentMutations {
             return removeComponent(world, container.single(), cause);
         }
 
-        BlockState finalState = Blocks.AIR.getDefaultState();
-        if (!world.setBlockState(pos, finalState, Block.NOTIFY_ALL)) {
+        return removeDouble(world, container, cause, Blocks.AIR.getDefaultState());
+    }
+
+    /** 燃えた2枚がまだ同じセルにあることを確認し、確定した火または空気へ直接移す。 */
+    static MutationResult burnBoth(ServerWorld world, BlockPos pos, List<ComponentRef> removed, BlockState finalState) {
+        var cause = MutationCause.combustion();
+        var current = world.getBlockState(pos);
+        var cell = ComponentLookup.resolve(world, pos, current).orElse(null);
+        if ((!finalState.isAir() && !finalState.isOf(Blocks.FIRE) && !finalState.isOf(Blocks.SOUL_FIRE))
+                || cell == null || !cell.isDouble() || removed.size() != 2 || !removed.containsAll(cell.components())) {
             return MutationResult.noChange(cause, current);
+        }
+        return removeDouble(world, cell, cause, finalState);
+    }
+
+    private static MutationResult removeDouble(ServerWorld world, ComponentContainer container, MutationCause cause, BlockState finalState) {
+        BlockPos pos = container.pos();
+        if (!world.setBlockState(pos, finalState, Block.NOTIFY_ALL)) {
+            return MutationResult.noChange(cause, world.getBlockState(pos));
         }
         List<ItemStack> drops = new ArrayList<>();
         Optional<BlockState> combined = combinedBreakState(container);
@@ -187,7 +203,8 @@ public final class ComponentMutations {
         for (ComponentRef ref : container.components()) {
             emitRemoved(world, ref, cause, drops, combined.isEmpty());
         }
-        return new MutationResult(MutationResult.Outcome.CELL_CLEARED, cause, container.components(), null, finalState, drops);
+        var outcome = finalState.isAir() ? MutationResult.Outcome.CELL_CLEARED : MutationResult.Outcome.IGNITED;
+        return new MutationResult(outcome, cause, container.components(), null, finalState, drops);
     }
 
     /**
@@ -240,10 +257,10 @@ public final class ComponentMutations {
                                     boolean worldEvent) {
         BlockPos pos = ref.pos();
         BlockState state = ref.state();
-        if (cause.kind().breakEffects()) {
-            if (worldEvent) {
-                world.syncWorldEvent(2001, pos, Block.getRawIdFromState(state));
-            }
+        if (worldEvent && cause.kind().breakEffects()) {
+            world.syncWorldEvent(2001, pos, Block.getRawIdFromState(state));
+        }
+        if (cause.kind().breakEffects() || cause.kind() == MutationCause.Kind.COMBUSTION) {
             world.emitGameEvent(GameEvent.BLOCK_DESTROY, pos, GameEvent.Emitter.of(cause.entity(), state));
         }
         if (cause.dropsLootFor(state)) {

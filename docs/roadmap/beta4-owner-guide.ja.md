@@ -86,13 +86,27 @@ propertyだけが不正ならそのBlockのdefault値を使います。Block ID�
 
 ## 所有者が決定した製品仕様
 
+### 銅の自然酸化
+
+**【所有者決定・2026-12-13】** 距離4以内の近傍はセル単位で数えます。ロウなしの銅が入った1セルの合計は1個です。単体や銅＋石、銅＋ロウ付き銅は、ロウなしの銅の段階に1個。ロウなしの銅2枚は各0.5個で、同じ段階なら合わせて1個です。ロウ付き銅と銅以外は寄与しません。
+
+- 対象セルの相方は近傍から除きます。別セルに若い銅が0.5個でもあれば、その回の酸化は止まります。
+- 同じ乱数・同じ近傍では、バニラと成否および抽選後の乱数が完全一致することを確かめます。独立試行では、遷移率の差の絶対値がその差の標準誤差3個分以内を合格とします。
+
+### 銅のロウ引き・ロウ取り・酸化戻しと剥皮
+
+**【所有者決定・2026-12-13】** スニーク中は破壊と同じ側の1枚だけを操作します。通常時は、セル内で操作できるハーフをまとめて変えます。斧は各素材に対するバニラの操作を1回ずつ適用します。例えばロウ付き銅と酸化銅の組み合わせでは、片側のロウを取り、もう片側の酸化を1段階戻します。
+
+- 2枚変えても、ハニカムの消費・斧の耐久・音・粒子・進捗判定は1操作分です。
+- 左手に盾があるとき、右手の斧は通常時には働かず、スニーク中なら狙った側だけを操作できます。
+
 ### 原木のAXISと剥皮
 
 **【所有者決定】** 原木系Slabの`AXIS`対応はbeta.4対象外です。現在の固定された木目方向を意図的な仕様として維持します。
 
 - `AXIS`対応には切断面用アセット、新BlockState、model variantが必要です。
 - 必要なアセットを用意できる将来の候補として記録します。
-- 斧による剥皮はbeta.4対象です。固定方向のまま、選択Componentだけを対応するstripped系Slabへ置換します。
+- 斧による剥皮はbeta.4対象です。上記の対象選択に従い、木目の固定方向を保ったまま対応するstripped系Slabへ置換します。
 
 ### 巨大キノコの面表示
 
@@ -213,9 +227,11 @@ beta.4では、現行Sculk Slabをvanilla Catalyst周辺で配置・破壊・保
 
 ### B1. 落下Componentの状態運搬
 
-**【技術Decision】** vanilla `FallingBlockEntity`へSlabee専用のnamespaced payloadを追加します。専用EntityとFabric Data Attachmentは現時点では採用しません。readinessは`Pending feasibility spike`です。
+**【技術Decision】** vanilla `FallingBlockEntity`へSlabee専用のnamespaced payloadを追加します。専用EntityとFabric Data Attachmentは現時点では採用しません。B1 の gate は所有者レビューを通過しました。
 
-payloadはschema version、component BlockState、container kind、slot、vertical axisを保存します。他Modブロックは明示的なadapter登録がある場合だけ許可します。最初は独立spikeとし、落下中の保存・再読込、元セルの相方保持、着地時のSingle配置／再結合、重複・消失防止、Concrete Powder硬化、spawn失敗時rollback、チャンク境界を検証します。spikeが成功するまで本実装へ進みません。
+payloadはschema version、component BlockState、container kind、slot、vertical axisを保存します。他Modブロックは明示的なadapter登録がある場合だけ許可します。独立spikeで、落下中の保存・再読込、元セルの相方保持、着地時のSingle配置／再結合、重複・消失防止、Concrete Powder硬化、spawn失敗時rollback、チャンク境界を検証しました。[B1 試作記録](../design/b1-falling-payload.ja.md)
+
+**【所有者決定・2026-12-13】** 横のハーフはフルブロックの床には下付きで置きます。下付きハーフのあるマスでは、元の1枚を下に残し、落ちてきた側を上付きにして Double にします。松明など置けないマスでは、バニラの砂と同じ条件で落ちてきた1枚をアイテムにします。縦は同じ軸の反対側と組める場合を除き、下付きハーフを含む置けないマスで同じ扱いにします（原則を縦に適用した解釈）。奈落では消えます。本番では、試作のように見えない運搬個体を残して待たせません。
 
 ### B2. BlockState永続化
 
@@ -253,7 +269,7 @@ payloadはschema version、component BlockState、container kind、slot、vertic
 | A1 Bubble feasibility | Stage 9のbubble feasibility spike task | 試行方式、失敗条件、性能値、残る制約、第一目標の合格証拠を含むspike report。fallback時は同じreportを使う日本語報告と所有者の明示承認も必要 |
 | 巨大キノコasset／UV feasibility | Stage 11の手順1〜2 | 既存texture／UVで足りることを示すreview記録、または不足点を特定した所有者向けreport。独立PRではない |
 | B3葉loot正式証拠 | Stage 12完了時の正式統計taskと、Stage 14での同一taskのrelease前再実行 | 全固定seed・確率条件・対象Itemの対応あり差の統計reportと決定的条件の完全一致report。2回目も同じtask／定数を使う |
-| B1 falling payload feasibility | Stage 13冒頭のspike | 落下中save/reload、相方保持、着地／再結合、無消失・無複製、Concrete Powder、spawn rollback、chunk境界のreview済みartifact |
+| B1 falling payload feasibility | Stage 13冒頭のspike | 落下中save/reload、相方保持、着地／再結合、無消失・無複製、Concrete Powder、spawn rollback、chunk境界を確認。[2026-12-13 所有者レビュー通過](../design/b1-falling-payload.ja.md) |
 
 Soul Fire／同時燃焼はStage 10、氷融解はStage 9、追加Planned項目はStage 14の既存作業です。これらに別の独立gateを設けません。Stageの完了条件はそのStageが作る証拠であり、別名のgateとして重複させません。
 
@@ -289,7 +305,7 @@ Soul Fire／同時燃焼はStage 10、氷融解はStage 9、追加Planned項目�
 
 - 巨大キノコの面表示。asset／UV gateは既存Stage 11の手順1〜2で完了させます。
 - Soul Fire。独立gateはなく、既存Stage 10で実装・検証します。
-- 同時燃焼、片側落下、氷融解水、縦の混在泡。落下だけがB1 spike、泡だけがA1 feasibility spikeの成功後に本実装します。同時燃焼はStage 10、氷融解水はStage 9に統合され、別名のgateを設けません。
+- 同時燃焼、片側落下、氷融解水、縦の混在泡。片側落下はB1の所有者レビューを通過し、本実装は未着手です。泡はA1 feasibility spikeの対象です。同時燃焼はStage 10、氷融解水はStage 9に統合され、別名のgateを設けません。
 - クワ・水入り瓶・泥から粘土等の土系変換、干草の落下ダメージ軽減、特殊loot・経験値・Piglin反応、装飾用の固有粒子。独立feasibility gateはなく、共通依存完了後に既存Stage 14の最初の作業項目で完了させます。
 
 ### beta.4対象外・将来候補
@@ -331,7 +347,7 @@ Stage 1で列挙したA1〜A5の製品仕様とB1〜B4の技術方式には、�
 
 - Q1／A1: 第一目標はバニラに合わせた接触方式（全力の接触、同じ向きはセルごとに1回、厚さで強さ、ボートはバニラの処理順。2026-12-12に面積加重から変更）、fallbackは固定露出上面積加重。物理と表示を一致。`Pending feasibility spike`。
 - Q2／A2: Component独立燃焼、片側消失時Fireなし、両側消失時だけバニラ条件でFire／Soul Fireまたはair。
-- Q3／B1: vanilla `FallingBlockEntity`のSlabee namespaced payload。独立spike待ち。
+- Q3／B1: vanilla `FallingBlockEntity`のSlabee namespaced payload。2026-12-13にB1の所有者レビューを通過。
 - Q6／A3: waterlog可能な相方はwaterlogged化、不可なら水抑制、セル全消失時はdimension規則。
 - Q7／A4: Pumpkin carvingはDeferredで、release-gate後の再検討候補。
 - Q8／A5: Required／Planned／Deferredを項目別に確定。
@@ -339,4 +355,4 @@ Stage 1で列挙したA1〜A5の製品仕様とB1〜B4の技術方式には、�
 - B3: vanilla leaf loot評価後の`ItemStack`別独立50% thinning。Decision回答済み、共通Component／loot基盤待ちの`Pending dependency`。
 - B4: 固定環境baselineと暫定閾値。Decision回答済みで、最終閾値を版管理するbaseline pilot待ちの`Pending feasibility spike`。
 
-現時点で`Blocked by design decision`に当たるStage 1項目はありません。B1／B2のspike、A1のfeasibility spike、Stage 11の巨大キノコasset／UV task、B4のpilotは`Pending feasibility spike`、B3とroadmapの後続機能は必要な共通基盤・先行Stageに応じて`Pending dependency`です。B3正式統計はStage 12とStage 14で同じtaskを実行するrelease証拠であり、別のfeasibility gateではありません。A1のfallbackは根拠付きの日本語報告と所有者の明示承認なしに採用せず、fallback自身が不合格なら別の近似へ勝手に進みません。
+現時点で`Blocked by design decision`に当たるStage 1項目はありません。B2のspike、A1のfeasibility spike、Stage 11の巨大キノコasset／UV task、B4のpilotは`Pending feasibility spike`、B3とroadmapの後続機能は必要な共通基盤・先行Stageに応じて`Pending dependency`です。B3正式統計はStage 12とStage 14で同じtaskを実行するrelease証拠であり、別のfeasibility gateではありません。A1のfallbackは根拠付きの日本語報告と所有者の明示承認なしに採用せず、fallback自身が不合格なら別の近似へ勝手に進みません。
