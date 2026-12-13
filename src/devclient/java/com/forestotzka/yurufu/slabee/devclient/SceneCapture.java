@@ -392,6 +392,26 @@ public class SceneCapture implements ClientModInitializer {
         world.setBlockState(start.east(2), ModBlocks.MUD_SLAB.getDefaultState().with(Properties.SLAB_TYPE, SlabType.TOP));
         SceneBuilder.placeDoubleVertical(world, start.east(3), "x", ModBlocks.DIRT_PATH_VERTICAL_SLAB, ModBlocks.MUD_VERTICAL_SLAB);
         SceneBuilder.placeDouble(world, start.east(4), ModBlocks.MUD_SLAB, Blocks.STONE_SLAB);
+        BlockPos plot = start.south(8);
+        for (int x = 0; x < 6; x++) {
+            var bed = plot.east(x);
+            world.setBlockState(bed.down(), Blocks.SMOOTH_STONE.getDefaultState());
+            var block = x < 2 ? ModBlocks.CRIMSON_NYLIUM_SLAB : x < 4 ? ModBlocks.WARPED_NYLIUM_SLAB : ModBlocks.MOSS_SLAB;
+            var floor = block.getDefaultState().with(Properties.SLAB_TYPE, SlabType.TOP);
+            world.setBlockState(bed, floor);
+        }
+        for (int x = 0; x < 6; x++) {
+            var bed = plot.east(x);
+            var floor = world.getBlockState(bed);
+            for (int attempt = 0; attempt < 20 && world.isAir(bed.up()); attempt++) {
+                ((net.minecraft.block.Fertilizable)floor.getBlock()).grow(world, net.minecraft.util.math.random.Random.create(400 + attempt), bed, floor);
+            }
+        }
+        var roots = plot.east(6).up(2);
+        world.setBlockState(roots, ModBlocks.ROOTED_DIRT_SLAB.getDefaultState());
+        var rooted = world.getBlockState(roots);
+        ((net.minecraft.block.Fertilizable)rooted.getBlock()).grow(world, world.random, roots, rooted);
+        shots.add(new View("soil_vegetation", 4.4, baseY + 2.25, 14, 172, 17, "両色のナイリウムと苔の植生、右に垂れ根"));
         shots.add(new View("mud_surfaces", 3.6, baseY + 1.45, 4.8, 168, 17, "積雪・下付き・上付き・道との縦ペア・石との横ペア"));
     }
 

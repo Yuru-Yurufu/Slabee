@@ -11,7 +11,7 @@ import com.forestotzka.yurufu.slabee.component.ComponentMutations;
 import com.forestotzka.yurufu.slabee.component.ComponentReplacement;
 import com.forestotzka.yurufu.slabee.component.CopperOxidation;
 import com.forestotzka.yurufu.slabee.component.FarmlandComponents;
-import com.forestotzka.yurufu.slabee.component.GrassVegetation;
+import com.forestotzka.yurufu.slabee.component.FertilizableSoil;
 import com.forestotzka.yurufu.slabee.component.LeafDistance;
 import com.forestotzka.yurufu.slabee.component.IceMelting;
 import com.forestotzka.yurufu.slabee.component.MutationCause;
@@ -46,7 +46,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-public abstract class AbstractDoubleSlabBlock extends BlockWithEntity implements BlockEntityProvider, GrassVegetation {
+public abstract class AbstractDoubleSlabBlock extends BlockWithEntity implements BlockEntityProvider, FertilizableSoil {
     public static final IntProperty LIGHT_LEVEL = ModProperties.LIGHT_LEVEL;
     public static final EnumProperty<DoubleSlabVariant> POSITIVE_SLAB = EnumProperty.of("positive_slab", DoubleSlabVariant.class);
     public static final EnumProperty<DoubleSlabVariant> NEGATIVE_SLAB = EnumProperty.of("negative_slab", DoubleSlabVariant.class);

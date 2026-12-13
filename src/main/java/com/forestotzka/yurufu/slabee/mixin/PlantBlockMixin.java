@@ -3,6 +3,7 @@ package com.forestotzka.yurufu.slabee.mixin;
 import com.forestotzka.yurufu.slabee.component.FarmlandCrops;
 import com.forestotzka.yurufu.slabee.component.GrassVegetation;
 import com.forestotzka.yurufu.slabee.component.LoweredPlants;
+import com.forestotzka.yurufu.slabee.component.SoilVegetation;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.block.*;
@@ -20,7 +21,10 @@ abstract class PlantBlockMixin {
             target = "Lnet/minecraft/block/PlantBlock;canPlantOnTop(Lnet/minecraft/block/BlockState;Lnet/minecraft/world/BlockView;Lnet/minecraft/util/math/BlockPos;)Z"))
     private boolean cropSupport(PlantBlock plant, BlockState floor, BlockView world, BlockPos below, Operation<Boolean> original) {
         return original.call(plant, floor, world, below)
-                || (FarmlandCrops.supportsCrop(floor) && FarmlandCrops.crop(plant.getDefaultState()));
+                || (FarmlandCrops.supportsCrop(floor) && FarmlandCrops.crop(plant.getDefaultState()))
+                || (SoilVegetation.patchPlant(plant.getDefaultState()) && SoilVegetation.exposed(world, below, floor,
+                    material -> (material == Blocks.MOSS_BLOCK || SoilVegetation.nylium(material))
+                        && original.call(plant, material.getDefaultState(), world, below)));
     }
 
     @Inject(method = "canPlantOnTop", at = @At("RETURN"), cancellable = true)
