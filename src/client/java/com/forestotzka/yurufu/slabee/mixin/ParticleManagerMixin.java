@@ -3,7 +3,7 @@ package com.forestotzka.yurufu.slabee.mixin;
 import com.forestotzka.yurufu.slabee.SlabeeUtils;
 import com.forestotzka.yurufu.slabee.block.*;
 import com.forestotzka.yurufu.slabee.block.enums.VerticalSlabAxis;
-import com.forestotzka.yurufu.slabee.component.LoweredPlants;
+import com.forestotzka.yurufu.slabee.component.LoweredBlocks;
 import com.forestotzka.yurufu.slabee.handler.PredictedPlantBreaks;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -44,7 +44,7 @@ public abstract class ParticleManagerMixin {
     private VoxelShape brokenPlantShape(BlockState state, BlockView view, BlockPos pos, Operation<VoxelShape> original) {
         VoxelShape shape = original.call(state, view, pos);
         return ((PredictedPlantBreaks)world).slabee$wasLowered(pos, state)
-                ? shape.offset(0, -LoweredPlants.DROP, 0) : LoweredPlants.outline(view, pos, state, shape);
+                ? shape.offset(0, -LoweredBlocks.DROP, 0) : LoweredBlocks.outline(view, pos, state, shape);
     }
 
     @WrapOperation(method = "addBlockBreakingParticles", at = @At(value = "INVOKE",
@@ -54,7 +54,7 @@ public abstract class ParticleManagerMixin {
         if (target != null && world.getBlockEntity(pos) instanceof AbstractDoubleSlabBlockEntity halves) {
             return target.location() == ComponentLocation.POSITIVE ? halves.getPositiveOutlineShape() : halves.getNegativeOutlineShape();
         }
-        return LoweredPlants.outline(view, pos, state, original.call(state, view, pos));
+        return LoweredBlocks.outline(view, pos, state, original.call(state, view, pos));
     }
 
     /** スニーク中に掘っている側。ヒビ・選択枠・実際に壊れる側と同じ判定（{@link BreakTargeting}）を使う */
