@@ -1,5 +1,6 @@
 package com.forestotzka.yurufu.slabee.gametest;
 
+import com.mojang.authlib.GameProfile;
 import com.forestotzka.yurufu.slabee.SlabeeUtils;
 import com.forestotzka.yurufu.slabee.block.AbstractDoubleSlabBlockEntity;
 import com.forestotzka.yurufu.slabee.block.DoubleVerticalSlabBlock;
@@ -13,8 +14,11 @@ import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.ItemUsageContext;
+import net.minecraft.network.ClientConnection;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.entry.RegistryEntry;
+import net.minecraft.server.network.ConnectedClientData;
+import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.test.GameTestException;
 import net.minecraft.test.TestContext;
@@ -33,11 +37,12 @@ import net.minecraft.world.event.listener.GameEventListener;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * テスト共通の操作。実際のプレイヤー操作と同じ経路（アイテムをブロックに使う）でブロックを置く。
  */
-final class SlabeeTestUtil {
+public final class SlabeeTestUtil {
     /** チャンクの読み込みは裏のスレッドで進む。テストの tick は実時間より速いので、遅い機械でも終わるだけ待つ。 */
     static final int CHUNK_RELOAD_TICKS = 20000;
 
@@ -52,13 +57,13 @@ final class SlabeeTestUtil {
         };
     }
 
-    static BlockState half(Block material, Direction side) {
+    public static BlockState half(Block material, Direction side) {
         Block block = side.getAxis().isVertical() ? ModBlockMap.toSlab(material) : ModBlockMap.toVerticalSlab(material);
         return ComponentGeometry.normalizeDoubleState(block.getDefaultState(), side);
     }
 
     // 保存済み建築と同じ初期状態を作り、設置・隣更新の起点はテスト側で選ぶ。
-    static void pair(ServerWorld world, BlockPos pos, Direction side, BlockState subject, BlockState partner) {
+    public static void pair(ServerWorld world, BlockPos pos, Direction side, BlockState subject, BlockState partner) {
         boolean positive = side.getDirection() == Direction.AxisDirection.POSITIVE;
         BlockState outer = side.getAxis().isVertical() ? ModBlocks.DOUBLE_SLAB_BLOCK.getDefaultState()
                 : ModBlocks.DOUBLE_VERTICAL_SLAB_BLOCK.getDefaultState().with(DoubleVerticalSlabBlock.AXIS,
@@ -69,6 +74,14 @@ final class SlabeeTestUtil {
         world.setBlockState(pos, summary, Block.FORCE_STATE);
         var entity = (AbstractDoubleSlabBlockEntity)world.getBlockEntity(pos);
         entity.replaceSlabStates(world, first, second, summary);
+    }
+
+    static ServerPlayerEntity connectPlayer(TestContext ctx, ClientConnection connection, String name) {
+        var world = ctx.getWorld();
+        var data = ConnectedClientData.createDefault(new GameProfile(UUID.randomUUID(), name), false);
+        var player = new ServerPlayerEntity(world.getServer(), world, data.gameProfile(), data.syncedOptions());
+        world.getServer().getPlayerManager().onPlayerConnect(connection, player, data);
+        return player;
     }
 
     private SlabeeTestUtil() {}

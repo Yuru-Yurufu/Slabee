@@ -5,16 +5,44 @@
       "bonus_rolls": 0.0,
       "conditions": [
         {
-          "condition": "minecraft:survives_explosion"
+          "condition": "minecraft:match_tool",
+          "predicate": {
+            "predicates": {
+              "minecraft:enchantments": [
+                {
+                  "enchantments": "minecraft:silk_touch",
+                  "levels": {
+                    "min": 1
+                  }
+                }
+              ]
+            }
+          }
         }
       ],
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "slabee:pink_stained_glass_vertical_slab"
+          "name": "slabee:pink_stained_glass_vertical_slab",
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "slabee:pink_stained_glass_vertical_slab",
+                  "properties": {
+                    "is_double": "true"
+                  }
+                }
+              ],
+              "count": 2
+            }
+          ]
         }
       ],
       "rolls": 1.0
     }
-  ]
+  ],
+  "random_sequence": "slabee:blocks/pink_stained_glass_vertical_slab"
 }

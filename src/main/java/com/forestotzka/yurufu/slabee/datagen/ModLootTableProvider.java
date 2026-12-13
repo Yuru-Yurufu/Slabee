@@ -25,8 +25,10 @@ public class ModLootTableProvider extends FabricBlockLootTableProvider {
 
     @Override
     public void generate() {
-        farmlandDrops(ModBlocks.FARMLAND_SLAB, ModBlocks.DIRT_SLAB, StatePredicate.Builder.create().exactMatch(SlabBlock.TYPE, SlabType.DOUBLE));
-        farmlandDrops(ModBlocks.FARMLAND_VERTICAL_SLAB, ModBlocks.DIRT_VERTICAL_SLAB, StatePredicate.Builder.create().exactMatch(VerticalSlabBlock.IS_DOUBLE, true));
+        dirtDrops(ModBlocks.FARMLAND_SLAB, ModBlocks.DIRT_SLAB, StatePredicate.Builder.create().exactMatch(SlabBlock.TYPE, SlabType.DOUBLE));
+        dirtDrops(ModBlocks.FARMLAND_VERTICAL_SLAB, ModBlocks.DIRT_VERTICAL_SLAB, StatePredicate.Builder.create().exactMatch(VerticalSlabBlock.IS_DOUBLE, true));
+        dirtDrops(ModBlocks.DIRT_PATH_SLAB, ModBlocks.DIRT_SLAB, StatePredicate.Builder.create().exactMatch(SlabBlock.TYPE, SlabType.DOUBLE));
+        dirtDrops(ModBlocks.DIRT_PATH_VERTICAL_SLAB, ModBlocks.DIRT_VERTICAL_SLAB, StatePredicate.Builder.create().exactMatch(VerticalSlabBlock.IS_DOUBLE, true));
         /*addDrop(ModBlocks.OAK_LOG_SLAB);
         addDrop(ModBlocks.SPRUCE_LOG_SLAB);
         addDrop(ModBlocks.BIRCH_LOG_SLAB);
@@ -498,7 +500,7 @@ public class ModLootTableProvider extends FabricBlockLootTableProvider {
         addDrop(ModBlocks.SCULK_VERTICAL_SLAB);*/
     }
 
-    private void farmlandDrops(Block farmland, Block dirt, StatePredicate.Builder doubled) {
+    private void dirtDrops(Block farmland, Block dirt, StatePredicate.Builder doubled) {
         var count = SetCountLootFunction.builder(ConstantLootNumberProvider.create(2))
                 .conditionally(BlockStatePropertyLootCondition.builder(farmland).properties(doubled));
         var entry = applyExplosionDecay(farmland, ItemEntry.builder(dirt).apply(count));

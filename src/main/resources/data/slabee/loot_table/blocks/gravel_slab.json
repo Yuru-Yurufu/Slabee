@@ -2,19 +2,13 @@
   "type": "minecraft:block",
   "pools": [
     {
-      "bonus_rolls": 0.0,
-      "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        }
-      ],
+      "rolls": 1,
       "entries": [
         {
-          "type": "minecraft:item",
-          "name": "slabee:gravel_slab"
+          "type": "slabee:half_source"
         }
-      ],
-      "rolls": 1.0
+      ]
     }
-  ]
+  ],
+  "random_sequence": "slabee:blocks/gravel_slab"
 }
