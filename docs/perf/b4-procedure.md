@@ -77,8 +77,11 @@ velocity mismatches or non-positive travel in either direction invalidate a tria
 - Machine (from v2): Purin, the owner's fixed Windows desktop — Intel Core i9-10850K
   (10 cores, 20 threads, base 3.6 GHz), 32 GB, NVIDIA GeForce RTX 3070, Windows 11 Home,
   wired LAN, one 1920x1080 165 Hz display. It runs in Purin's server mode
-  (background apps stopped, Windows power plan "Balanced"); the run records the plan
-  and the mode, and a run on another plan or mode is not compared with one on this.
+  (background apps stopped). Measurements use the Windows power plan "High performance":
+  switch to it before the first run and back to "Balanced" after the last one. When
+  several measurements follow each other, keep it on until the series ends. The run
+  records the plan and the mode, and a run on another plan or mode is not compared
+  with one on this.
   Nobody uses Purin during a measurement, and the Minecraft window is not touched.
   The run script keeps the system and display awake (`SetThreadExecutionState`) and
   holds a Purin work lease (`purin-busy`) so that the weekly restart and the
