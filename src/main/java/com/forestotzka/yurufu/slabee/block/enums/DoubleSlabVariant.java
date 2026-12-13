@@ -36,7 +36,8 @@ public enum DoubleSlabVariant implements StringIdentifiable {
     TINTED_GLASS("tinted_glass"),
     SPREADABLE("spreadable"),
     ICE("ice"),
-    OXIDIZABLE("oxidizable");
+    OXIDIZABLE("oxidizable"),
+    DECAYING_LEAF("decaying_leaf");
 
     private static final Map<Block, DoubleSlabVariant> SLAB_VARIANT_MAP = new HashMap<>();
     private static final Map<Block, DoubleSlabVariant> VERTICAL_SLAB_VARIANT_MAP = new HashMap<>();
@@ -93,7 +94,7 @@ public enum DoubleSlabVariant implements StringIdentifiable {
     }
 
     public boolean hasRandomTicks() {
-        return this == SPREADABLE || this == ICE || this == OXIDIZABLE;
+        return this == SPREADABLE || this == ICE || this == OXIDIZABLE || this == DECAYING_LEAF;
     }
 
     public static DoubleSlabVariant fromBlock(Block block) {

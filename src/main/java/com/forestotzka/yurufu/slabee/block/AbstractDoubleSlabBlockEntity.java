@@ -6,6 +6,7 @@ import com.forestotzka.yurufu.slabee.block.enums.DoubleSlabVariant;
 import com.forestotzka.yurufu.slabee.block.enums.VerticalSlabAxis;
 import com.forestotzka.yurufu.slabee.component.AquaticComponents;
 import com.forestotzka.yurufu.slabee.component.ComponentReplacement;
+import com.forestotzka.yurufu.slabee.component.LeafDistance;
 import com.forestotzka.yurufu.slabee.component.MushroomFaces;
 import com.forestotzka.yurufu.slabee.component.persistence.ComponentStateCodec.*;
 import com.forestotzka.yurufu.slabee.component.persistence.ComponentStateCodec;
@@ -330,6 +331,22 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
         server.updateListeners(pos, oldOuter, getCachedState(), Block.NOTIFY_LISTENERS);
     }
 
+    /** 距離は環境値。両側と外側を一緒に同期し、次の更新は葉にだけ伝える。 */
+    public void updateLeafDistance(ServerWorld world, int distance) {
+        if (!hasLeafHalf()) return;
+        var positive = LeafDistance.withDistance(positiveSlabState, distance);
+        var negative = LeafDistance.withDistance(negativeSlabState, distance);
+        if (positive == positiveSlabState && negative == negativeSlabState) return;
+        var outer = SlabeeUtils.getAbstractState(positive, negative, getCachedState());
+        if (replaceSlabStates(world, positive, negative, outer, false, null)) {
+            LeafDistance.wakeNeighbors(world, pos, positive, negative);
+        }
+    }
+
+    boolean hasLeafHalf() {
+        return !hasPendingRead() && (LeafDistance.isHalf(positiveSlabState) || LeafDistance.isHalf(negativeSlabState));
+    }
+
     boolean hasAquaticHalf() {
         return pendingRead == null && (AquaticComponents.reactive(positiveSlabState.getBlock())
                 || AquaticComponents.reactive(negativeSlabState.getBlock()));
@@ -389,6 +406,9 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
         negativeSlabState = negative;
         pendingRead = null;
         // 保存形式だけの移行は次の通常保存に任せる。外側が同じなら隣には通知しない。
+        if (hasLeafHalf()) LeafDistance.scheduleDouble(server, pos);
+        LeafDistance.wakeNeighbors(server, pos, positive, negative);
+        if (pending.publish) LeafDistance.wakeNeighbors(server, pos, pending.oldPositive.getDefaultState(), pending.oldNegative.getDefaultState());
         if (pending.publish) server.markDirty(pos);
         if (redraw) server.updateListeners(pos, outer, outer, Block.NOTIFY_LISTENERS);
         if (pending.publish) AbstractDoubleSlabBlock.surfaceChanged(server, pos, outer, pending.oldPositive, pending.oldNegative, positive, negative);
@@ -398,7 +418,8 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
 
     private static BlockState beforeRandomTicks(BlockState state) {
         for (var slot : List.of(AbstractDoubleSlabBlock.POSITIVE_SLAB, AbstractDoubleSlabBlock.NEGATIVE_SLAB)) {
-            if (state.get(slot).hasRandomTicks()) state = state.with(slot, DoubleSlabVariant.NORMAL);
+            if (state.get(slot) == DoubleSlabVariant.DECAYING_LEAF) state = state.with(slot, DoubleSlabVariant.NON_OPAQUE);
+            else if (state.get(slot).hasRandomTicks()) state = state.with(slot, DoubleSlabVariant.NORMAL);
         }
         return state;
     }
@@ -453,6 +474,8 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
         if (!committed) return false;
         PendingRead read = pendingRead;
         pendingRead = null;
+        if ((read != null || notifyNeighbors) && hasLeafHalf()) LeafDistance.scheduleDouble(world, pos);
+        if (read != null && !notifyNeighbors) LeafDistance.wakeNeighbors(world, pos, positive, negative);
         if (beforeNotify != null) beforeNotify.run();
         if (notifyNeighbors) {
             markDirty();
