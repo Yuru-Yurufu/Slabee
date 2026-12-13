@@ -10,6 +10,7 @@ import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.WorldEvents;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -22,6 +23,8 @@ abstract class ReplacementServerWorldMixin {
                          float volume, float pitch, long seed, CallbackInfo ci) {
         var probe = ReplacementProbe.at((ServerWorld)(Object)this, BlockPos.ofFloored(x, y, z));
         if (probe == null) return;
+        if (sound.value() == SoundEvents.ITEM_AXE_STRIP || sound.value() == SoundEvents.ITEM_AXE_SCRAPE
+                || sound.value() == SoundEvents.ITEM_AXE_WAX_OFF) probe.axeSounds++;
         if (sound.value() == SoundEvents.ITEM_SHOVEL_FLATTEN) probe.flattenSounds++;
         if (sound.value() == SoundEvents.BLOCK_SPONGE_ABSORB) probe.absorbSounds++;
         if (sound.value() == SoundEvents.BLOCK_WET_SPONGE_DRIES) probe.drySounds++;
@@ -38,8 +41,12 @@ abstract class ReplacementServerWorldMixin {
     @Inject(method = "syncWorldEvent", at = @At("HEAD"))
     private void onWorldEvent(PlayerEntity player, int event, BlockPos pos, int data, CallbackInfo ci) {
         var probe = ReplacementProbe.at((ServerWorld)(Object)this, pos);
-        if (probe != null && event == net.minecraft.world.WorldEvents.WET_SPONGE_DRIES_OUT) probe.dryEffects++;
-        if (probe != null && event == 1505) probe.boneMealEffects++;
+        if (probe == null) return;
+        if (event == WorldEvents.BLOCK_WAXED) probe.waxEvents++;
+        if (event == WorldEvents.WAX_REMOVED) probe.unwaxEvents++;
+        if (event == WorldEvents.BLOCK_SCRAPED) probe.scrapeEvents++;
+        if (event == WorldEvents.WET_SPONGE_DRIES_OUT) probe.dryEffects++;
+        if (event == 1505) probe.boneMealEffects++;
     }
 
     @Inject(method = "updateListeners", at = @At("HEAD"))
