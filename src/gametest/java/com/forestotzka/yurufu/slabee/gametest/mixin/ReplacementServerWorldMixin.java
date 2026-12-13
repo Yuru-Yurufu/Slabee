@@ -25,6 +25,7 @@ abstract class ReplacementServerWorldMixin {
         if (probe == null) return;
         if (sound.value() == SoundEvents.ITEM_AXE_STRIP || sound.value() == SoundEvents.ITEM_AXE_SCRAPE
                 || sound.value() == SoundEvents.ITEM_AXE_WAX_OFF) probe.axeSounds++;
+        if (sound.value() == SoundEvents.ITEM_HOE_TILL) probe.tillSounds++;
         if (sound.value() == SoundEvents.ITEM_SHOVEL_FLATTEN) probe.flattenSounds++;
         if (sound.value() == SoundEvents.BLOCK_SPONGE_ABSORB) probe.absorbSounds++;
         if (sound.value() == SoundEvents.BLOCK_WET_SPONGE_DRIES) probe.drySounds++;

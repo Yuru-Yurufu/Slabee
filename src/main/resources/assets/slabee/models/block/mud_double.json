@@ -1,0 +1,46 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "mud": "minecraft:block/mud",
+    "particle": "#mud"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        14,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#mud",
+          "cullface": "down"
+        },
+        "up": {
+          "texture": "#mud"
+        },
+        "east": {
+          "texture": "#mud",
+          "cullface": "east"
+        },
+        "west": {
+          "texture": "#mud",
+          "cullface": "west"
+        },
+        "north": {
+          "texture": "#mud",
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#mud",
+          "cullface": "south"
+        }
+      }
+    }
+  ]
+}

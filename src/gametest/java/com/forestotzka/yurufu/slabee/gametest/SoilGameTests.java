@@ -9,7 +9,10 @@ import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.block.*;
 import net.minecraft.block.entity.DispenserBlockEntity;
 import net.minecraft.block.enums.SlabType;
+import net.minecraft.entity.ItemEntity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.enchantment.Enchantments;
+import net.minecraft.registry.RegistryKeys;
 import net.minecraft.item.*;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.state.property.Properties;
@@ -224,7 +227,7 @@ public class SoilGameTests implements FabricGameTest {
         for (var half : halves()) for (Block material : List.of(Blocks.DIRT_PATH, Blocks.MUD, Blocks.SOUL_SAND, Blocks.STONE)) {
             if (half.paired && !half.exposed() && material == Blocks.DIRT_PATH) continue;
             half.put(world, pos, material);
-            boolean supported = (half.paired || half.side == Direction.UP) && (material != Blocks.DIRT_PATH || !half.exposed());
+            boolean supported = (half.paired || half.horizontal()) && (material != Blocks.DIRT_PATH || !half.exposed());
             ctx.assertTrue(Blocks.SNOW.getDefaultState().canPlaceAt(world, pos.up()) == supported, "雪の支持 " + half + material);
         }
         ctx.complete();
@@ -399,6 +402,132 @@ public class SoilGameTests implements FabricGameTest {
     private static ActionResult use(PlayerEntity player, ItemStack stack, BlockPos pos, Vec3d point, Direction face) {
         player.setStackInHand(Hand.MAIN_HAND, stack);
         return stack.useOnBlock(new ItemUsageContext(player, Hand.MAIN_HAND, new BlockHitResult(point, face, pos, false)));
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "farmland")
+    public void hoeChangesOnlyTheHitHalf(TestContext ctx) {
+        var world = ctx.getWorld();
+        var pos = ctx.getAbsolutePos(POS);
+        var player = ctx.createMockPlayer(GameMode.SURVIVAL);
+        var hoe = new ItemStack(Items.DIAMOND_HOE);
+        var events = listen(ctx, POS);
+        for (var half : halves()) {
+            for (Block source : List.of(Blocks.DIRT, Blocks.GRASS_BLOCK, Blocks.DIRT_PATH, Blocks.COARSE_DIRT, Blocks.PODZOL, Blocks.MYCELIUM)) {
+                // A path below another horizontal half already normalizes to dirt when stacked.
+                if (!half.exposed() && source == Blocks.DIRT_PATH) continue;
+                half.put(world, pos, source);
+                BlockState partner = half.partner(world, pos);
+                int damage = hoe.getDamage();
+                boolean eligible = half.exposed() && source != Blocks.PODZOL && source != Blocks.MYCELIUM;
+                events.clear();
+                try (var probe = new ReplacementProbe(world, pos, () -> {})) {
+                    var result = use(player, hoe, pos, half.hit(pos), Direction.NORTH);
+                    ctx.assertTrue(result.isAccepted() == eligible && hoe.getDamage() - damage == (eligible ? 1 : 0)
+                            && probe.tillSounds == (eligible ? 1 : 0)
+                            && events.equals(eligible ? List.of(GameEvent.BLOCK_CHANGE) : List.of()), "hoe feedback " + half + source);
+                }
+                Block expected = eligible ? (source == Blocks.COARSE_DIRT ? Blocks.DIRT : Blocks.FARMLAND) : source;
+                var changed = half.get(world, pos);
+                ctx.assertTrue(changed.sourceBlock() == expected && changed.side() == half.side
+                        && half.partner(world, pos) == partner, "hoe changed wrong half " + half + source);
+                if (expected == Blocks.FARMLAND) {
+                    double height = half.side == Direction.DOWN ? 7 / 16.0 : 15 / 16.0;
+                    ctx.assertTrue(changed.state().get(FarmlandBlock.MOISTURE) == 0
+                            && changed.state().getCollisionShape(world, pos).getMax(Direction.Axis.Y) == height, "tilled surface " + half);
+                }
+            }
+        }
+        ctx.complete();
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "farmland")
+    public void hoeChecksCoverAndRootedDirtException(TestContext ctx) {
+        var world = ctx.getWorld();
+        var pos = ctx.getAbsolutePos(POS);
+        var player = ctx.createMockPlayer(GameMode.SURVIVAL);
+        var hoe = new ItemStack(Items.DIAMOND_HOE);
+        for (Direction side : Direction.Type.HORIZONTAL) {
+            var half = new Half(side, true);
+            half.put(world, pos, Blocks.DIRT);
+            world.setBlockState(pos.up(), Blocks.AIR.getDefaultState());
+            ctx.assertFalse(use(player, hoe, pos, half.hit(pos), Direction.DOWN).isAccepted(), "underside");
+            var cover = ModBlocks.STONE_VERTICAL_SLAB.getDefaultState();
+            world.setBlockState(pos.up(), cover.with(VerticalSlabBlock.FACING, side));
+            ctx.assertFalse(use(player, hoe, pos, half.hit(pos), Direction.UP).isAccepted(), "blocked on selected side");
+            world.setBlockState(pos.up(), cover.with(VerticalSlabBlock.FACING, side.getOpposite()));
+            ctx.assertTrue(use(player, hoe, pos, half.hit(pos), Direction.UP).isAccepted(), "open on selected side");
+        }
+        world.setBlockState(pos.up(), Blocks.STONE.getDefaultState());
+        for (var half : halves()) {
+            half.put(world, pos, Blocks.ROOTED_DIRT);
+            int damage = hoe.getDamage();
+            var partner = half.partner(world, pos);
+            ctx.assertTrue(use(player, hoe, pos, half.hit(pos), Direction.DOWN).isAccepted()
+                    && half.get(world, pos).sourceBlock() == Blocks.DIRT && half.partner(world, pos) == partner
+                    && hoe.getDamage() == damage + 1, "rooted dirt " + half);
+            var roots = world.getEntitiesByClass(ItemEntity.class, new Box(pos).expand(2), e -> e.getStack().isOf(Items.HANGING_ROOTS));
+            ctx.assertTrue(roots.size() == 1 && roots.getFirst().getStack().getCount() == 1, "one hanging root " + half);
+            roots.getFirst().discard();
+        }
+        world.setBlockState(pos.up(), Blocks.AIR.getDefaultState());
+        world.setBlockState(pos, ModBlocks.COARSE_DIRT_SLAB.getDefaultState().with(Properties.WATERLOGGED, true));
+        for (Block expected : List.of(ModBlocks.DIRT_SLAB, ModBlocks.FARMLAND_SLAB)) {
+            use(player, hoe, pos, Vec3d.ofCenter(pos), Direction.UP);
+            ctx.assertTrue(world.getBlockState(pos).isOf(expected) && world.getBlockState(pos).get(Properties.WATERLOGGED), "two uses preserve water");
+        }
+        world.setBlockState(pos, Blocks.DIRT.getDefaultState());
+        ctx.assertTrue(use(player, hoe, pos, Vec3d.ofCenter(pos), Direction.UP).isAccepted()
+                && world.getBlockState(pos).isOf(Blocks.FARMLAND), "vanilla full block");
+        ctx.complete();
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "farmland")
+    public void farmlandBreaksIntoMatchingDirt(TestContext ctx) {
+        var world = ctx.getWorld();
+        var pos = ctx.getAbsolutePos(POS);
+        var player = ctx.createMockPlayer(GameMode.SURVIVAL);
+        var silk = new ItemStack(Items.DIAMOND_SHOVEL);
+        silk.addEnchantment(world.getRegistryManager().get(RegistryKeys.ENCHANTMENT).entryOf(Enchantments.SILK_TOUCH), 1);
+        for (var tool : List.of(ItemStack.EMPTY, silk)) {
+            var cause = MutationCause.survivalBreak(player, tool);
+            for (var half : halves()) {
+                if (!half.exposed()) continue;
+                var ref = half.put(world, pos, Blocks.FARMLAND);
+                var partner = half.partner(world, pos);
+                var result = ComponentMutations.removeComponent(world, ref, cause);
+                var dirt = half.horizontal() ? ModBlocks.DIRT_SLAB : ModBlocks.DIRT_VERTICAL_SLAB;
+                ctx.assertTrue(result.drops().size() == 1 && result.drops().getFirst().isOf(dirt.asItem())
+                        && result.drops().getFirst().getCount() == 1, "one dirt half " + half);
+                if (partner != null) ctx.assertTrue(world.getBlockState(pos).isOf(partner.getBlock()), "partner after digging");
+            }
+            for (var doubled : List.of(ModBlocks.FARMLAND_SLAB.getDefaultState().with(Properties.SLAB_TYPE, SlabType.DOUBLE),
+                    ModBlocks.FARMLAND_VERTICAL_SLAB.getDefaultState().with(VerticalSlabBlock.IS_DOUBLE, true))) {
+                var drops = Block.getDroppedStacks(doubled, world, pos, null, player, tool);
+                Block dirt = doubled.isOf(ModBlocks.FARMLAND_SLAB) ? ModBlocks.DIRT_SLAB : ModBlocks.DIRT_VERTICAL_SLAB;
+                ctx.assertTrue(drops.size() == 1 && drops.getFirst().isOf(dirt.asItem()) && drops.getFirst().getCount() == 2,
+                        "native double drops both halves");
+            }
+            for (var axis : VerticalSlabAxis.values()) {
+                ComponentRefGameTests.placeVerticalDouble(ctx, POS, ModBlocks.FARMLAND_VERTICAL_SLAB, ModBlocks.FARMLAND_VERTICAL_SLAB, axis);
+                var drops = ComponentMutations.removeAll(world, pos, cause).drops();
+                ctx.assertTrue(drops.stream().allMatch(drop -> drop.isOf(ModBlocks.DIRT_VERTICAL_SLAB.asItem()))
+                        && drops.stream().mapToInt(ItemStack::getCount).sum() == 2, "whole farmland pair");
+            }
+        }
+        ctx.complete();
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "farmland")
+    public void coveringBottomFarmlandChangesOnlyBuriedHalf(TestContext ctx) {
+        var world = ctx.getWorld();
+        var pos = ctx.getAbsolutePos(POS);
+        var bottom = ModBlocks.FARMLAND_SLAB.getDefaultState().with(FarmlandBlock.MOISTURE, 6);
+        var top = ModBlocks.FARMLAND_SLAB.getDefaultState().with(Properties.SLAB_TYPE, SlabType.TOP).with(FarmlandBlock.MOISTURE, 7);
+        world.setBlockState(pos, bottom);
+        var result = AbstractDoubleSlabBlock.stack(world, pos, bottom, top, false, ModBlocks.DOUBLE_SLAB_BLOCK.getDefaultState());
+        ctx.assertTrue(result != null && ComponentLookup.get(world, pos, ComponentLocation.NEGATIVE).orElseThrow().state().isOf(ModBlocks.DIRT_SLAB)
+                && ComponentLookup.get(world, pos, ComponentLocation.POSITIVE).orElseThrow().state() == top, "buried farmland and wet partner");
+        ctx.complete();
     }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "soil")

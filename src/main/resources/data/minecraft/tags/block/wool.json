@@ -15,6 +15,22 @@
         "slabee:blue_wool_slab",
         "slabee:purple_wool_slab",
         "slabee:magenta_wool_slab",
-        "slabee:pink_wool_slab"
+        "slabee:pink_wool_slab",
+        "slabee:white_wool_vertical_slab",
+        "slabee:light_gray_wool_vertical_slab",
+        "slabee:gray_wool_vertical_slab",
+        "slabee:black_wool_vertical_slab",
+        "slabee:brown_wool_vertical_slab",
+        "slabee:red_wool_vertical_slab",
+        "slabee:orange_wool_vertical_slab",
+        "slabee:yellow_wool_vertical_slab",
+        "slabee:lime_wool_vertical_slab",
+        "slabee:green_wool_vertical_slab",
+        "slabee:cyan_wool_vertical_slab",
+        "slabee:light_blue_wool_vertical_slab",
+        "slabee:blue_wool_vertical_slab",
+        "slabee:purple_wool_vertical_slab",
+        "slabee:magenta_wool_vertical_slab",
+        "slabee:pink_wool_vertical_slab"
     ]
 }

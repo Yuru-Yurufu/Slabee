@@ -10,6 +10,11 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.block.Block;
+import net.minecraft.block.Blocks;
+import net.minecraft.block.SnowBlock;
+import net.minecraft.block.enums.SlabType;
+import net.minecraft.block.enums.DoubleBlockHalf;
+import net.minecraft.state.property.Properties;
 import net.minecraft.client.MinecraftClient;
 import com.mojang.blaze3d.platform.GlDebugInfo;
 import net.minecraft.client.option.CloudRenderMode;
@@ -18,6 +23,7 @@ import net.minecraft.client.option.GraphicsMode;
 import net.minecraft.client.option.ParticlesMode;
 import net.minecraft.client.util.ScreenshotRecorder;
 import net.minecraft.entity.FallingBlockEntity;
+import net.minecraft.item.BoneMealItem;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.resource.DataConfiguration;
@@ -68,7 +74,11 @@ import java.util.stream.Stream;
 public class SceneCapture implements ClientModInitializer {
     private static final Logger LOGGER = LoggerFactory.getLogger("SlabeeScene");
     private static final boolean FALLING = "falling".equals(setting("SLABEE_SCENE_ONLY", "slabee.scene.only"));
-    private static final String WORLD_NAME = FALLING ? "slabee-b1-scene" : "slabee-scene";
+    private static final boolean COVERS = "covers".equals(setting("SLABEE_SCENE_ONLY", "slabee.scene.only"));
+    private static final boolean CROPS = "crops".equals(setting("SLABEE_SCENE_ONLY", "slabee.scene.only"));
+    private static final boolean SOIL = "soil".equals(setting("SLABEE_SCENE_ONLY", "slabee.scene.only"));
+    private static final boolean PARTICLES = "particles".equals(setting("SLABEE_SCENE_ONLY", "slabee.scene.only"));
+    private static final String WORLD_NAME = SOIL ? "slabee-soil-scene" : PARTICLES ? "slabee-particles-scene" : CROPS ? "slabee-crops-scene" : COVERS ? "slabee-covers-scene" : FALLING ? "slabee-b1-scene" : "slabee-scene";
     private static final int GROUP_SIZE = 6;
     private static final int MAX_TOTAL_TICKS = 20 * 60 * 45;
 
@@ -189,7 +199,7 @@ public class SceneCapture implements ClientModInitializer {
         options.getEnableVsync().setValue(false);
         options.getCloudRenderMode().setValue(CloudRenderMode.OFF);
         options.getBobView().setValue(false);
-        options.getParticles().setValue(ParticlesMode.MINIMAL);
+        options.getParticles().setValue(CROPS || PARTICLES ? ParticlesMode.ALL : ParticlesMode.MINIMAL);
         options.getFov().setValue(70);
         options.getGraphicsMode().setValue(GraphicsMode.FANCY);
         options.getAo().setValue(true);
@@ -232,6 +242,36 @@ public class SceneCapture implements ClientModInitializer {
             world.setWeather(1000000, 0, false, false);
             baseY = world.getTopY(Heightmap.Type.MOTION_BLOCKING, 0, 0);
 
+            if (SOIL) {
+                server.getPlayerManager().getPlayerList().getFirst().changeGameMode(GameMode.SPECTATOR);
+                buildSoil(world);
+                return;
+            }
+            if (PARTICLES) {
+                server.getPlayerManager().getPlayerList().getFirst().changeGameMode(GameMode.SPECTATOR);
+                int y = baseY + 3;
+                world.setBlockState(new BlockPos(-3, y, 0), Blocks.CRYING_OBSIDIAN.getDefaultState());
+                world.setBlockState(new BlockPos(-1, y, 0), ModBlocks.CRYING_OBSIDIAN_SLAB.getDefaultState());
+                SceneBuilder.placeDouble(world, new BlockPos(1, y, 0), ModBlocks.CRYING_OBSIDIAN_SLAB, Blocks.QUARTZ_SLAB);
+                SceneBuilder.placeDoubleVertical(world, new BlockPos(3, y, 0), "x", ModBlocks.QUARTZ_VERTICAL_SLAB, ModBlocks.CRYING_OBSIDIAN_VERTICAL_SLAB);
+                world.setBlockState(new BlockPos(-3, y, 10), ModBlocks.MYCELIUM_SLAB.getDefaultState());
+                world.setBlockState(new BlockPos(-1, y, 10), ModBlocks.CHERRY_LEAF_SLAB.getDefaultState());
+                SceneBuilder.placeDouble(world, new BlockPos(1, y, 10), Blocks.QUARTZ_SLAB, ModBlocks.WET_SPONGE_SLAB);
+                SceneBuilder.placeDoubleVertical(world, new BlockPos(3, y, 10), "x", ModBlocks.CHERRY_LEAF_VERTICAL_SLAB, ModBlocks.WET_SPONGE_VERTICAL_SLAB);
+                shots.add(new View("obsidian_tears", 0.5, y - 0.8, 6, 180, 3, "左からバニラ、下付き、上側、縦の片側"));
+                shots.add(new View("spores_petals_water", 0.5, y - 0.8, 16, 180, 3, "菌糸、桜、濡れたスポンジ、桜とスポンジ"));
+                return;
+            }
+            if (CROPS) {
+                server.getPlayerManager().getPlayerList().getFirst().changeGameMode(GameMode.SPECTATOR);
+                buildCrops(world);
+                return;
+            }
+            if (COVERS) {
+                server.getPlayerManager().getPlayerList().getFirst().changeGameMode(GameMode.SPECTATOR);
+                buildCovers(world);
+                return;
+            }
             if (mushroomOnly) {
                 MushroomScene.build(world, baseY);
                 shots.add(new View("mushroom_above", 5.5, baseY + 14, -7, 0, 42, "茶・赤・柄の単体と異素材のDouble"));
@@ -359,6 +399,92 @@ public class SceneCapture implements ClientModInitializer {
                 "バニラのダブルハーフ（オーク/石）100x100 = 10,000個"));
     }
 
+    private void buildSoil(ServerWorld world) {
+        var start = new BlockPos(0, baseY + 1, 0);
+        for (int x = 0; x < 5; x++) world.setBlockState(start.east(x).down(), Blocks.SMOOTH_STONE.getDefaultState());
+        world.setBlockState(start, ModBlocks.MUD_SLAB.getDefaultState());
+        world.setBlockState(start.up(), Blocks.SNOW.getDefaultState());
+        world.setBlockState(start.east(), ModBlocks.MUD_SLAB.getDefaultState());
+        world.setBlockState(start.east(2), ModBlocks.MUD_SLAB.getDefaultState().with(Properties.SLAB_TYPE, SlabType.TOP));
+        SceneBuilder.placeDoubleVertical(world, start.east(3), "x", ModBlocks.DIRT_PATH_VERTICAL_SLAB, ModBlocks.MUD_VERTICAL_SLAB);
+        SceneBuilder.placeDouble(world, start.east(4), ModBlocks.MUD_SLAB, Blocks.STONE_SLAB);
+        world.setBlockState(start.east(4).up(), Blocks.SNOW.getDefaultState());
+        BlockPos plot = start.south(8);
+        for (int x = 0; x < 6; x++) {
+            var bed = plot.east(x);
+            world.setBlockState(bed.down(), Blocks.SMOOTH_STONE.getDefaultState());
+            var block = x < 2 ? ModBlocks.CRIMSON_NYLIUM_SLAB : x < 4 ? ModBlocks.WARPED_NYLIUM_SLAB : ModBlocks.MOSS_SLAB;
+            var floor = block.getDefaultState().with(Properties.SLAB_TYPE, x % 2 == 0 ? SlabType.BOTTOM : SlabType.TOP);
+            world.setBlockState(bed, floor);
+        }
+        for (int x = 0; x < 6; x++) {
+            var bed = plot.east(x);
+            var floor = world.getBlockState(bed);
+            for (int attempt = 0; attempt < 20 && world.isAir(bed.up()); attempt++) {
+                ((net.minecraft.block.Fertilizable)floor.getBlock()).grow(world, net.minecraft.util.math.random.Random.create(400 + attempt), bed, floor);
+            }
+        }
+        var roots = plot.east(6).up(2);
+        world.setBlockState(roots, ModBlocks.ROOTED_DIRT_SLAB.getDefaultState());
+        var rooted = world.getBlockState(roots);
+        ((net.minecraft.block.Fertilizable)rooted.getBlock()).grow(world, world.random, roots, rooted);
+        shots.add(new View("soil_vegetation", 4.4, baseY + 2.25, 14, 172, 17, "両色のナイリウムと苔を下付き・上付きで比較、右に垂れ根"));
+        shots.add(new View("mud_surfaces", 3.6, baseY + 1.45, 4.8, 168, 17, "積雪・下付き・上付き・道との縦ペア・石との横ペア"));
+    }
+
+    private void buildCrops(ServerWorld world) {
+        for (int z : List.of(0, 7)) {
+            for (int x = 0; x < 4; x++) {
+                BlockPos floor = new BlockPos(x, baseY + 1, z);
+                world.setBlockState(floor.down(), Blocks.SMOOTH_STONE.getDefaultState());
+                if (x == 2) {
+                    SceneBuilder.placeDoubleVertical(world, floor, "x", ModBlocks.FARMLAND_VERTICAL_SLAB, ModBlocks.FARMLAND_VERTICAL_SLAB);
+                } else if (x == 3) {
+                    world.setBlockState(floor, Blocks.FARMLAND.getDefaultState());
+                } else {
+                    world.setBlockState(floor, ModBlocks.FARMLAND_SLAB.getDefaultState()
+                            .with(Properties.SLAB_TYPE, x == 0 ? SlabType.BOTTOM : SlabType.TOP));
+                }
+                if (z == 0) {
+                    world.setBlockState(floor.up(), Blocks.WHEAT.getDefaultState().with(Properties.AGE_7, 7));
+                } else {
+                    var root = Blocks.PITCHER_CROP.getDefaultState().with(Properties.AGE_4, 4);
+                    world.setBlockState(floor.up(), root);
+                    world.setBlockState(floor.up(2), root.with(Properties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER));
+                }
+            }
+        }
+        shots.add(new View("wheat_beds", 3, baseY + 1.6, 4.3, 166, 16, "成熟小麦。左から下付き、上付き、縦両側、バニラ"));
+        shots.add(new View("pitcher_beds", 3.1, baseY + 2.1, 11.8, 166, 15, "同じ4面のウツボカズラ。上下段と根元"));
+        shots.add(new View("crop_effects", 2.3, baseY + 1.5, 10.6, 158, 12, "下付きウツボカズラの上段のヒビと、根元の骨粉"));
+        cracks.put("crop_effects", List.of(new BlockPos(0, baseY + 3, 7)));
+    }
+
+    private void buildCovers(ServerWorld world) {
+        var layers = List.of(1, 4, 5, 8);
+        var carpets = List.of(Blocks.RED_CARPET, Blocks.MOSS_CARPET, Blocks.BLUE_CARPET);
+        var floors = List.of(Blocks.STONE_SLAB, ModBlocks.DIRT_PATH_SLAB, ModBlocks.FARMLAND_SLAB);
+        for (int x = 0; x < 4; x++) {
+            var floor = new BlockPos(x, baseY + 1, 0);
+            world.setBlockState(floor.down(), Blocks.SMOOTH_STONE.getDefaultState());
+            world.setBlockState(floor, Blocks.STONE_SLAB.getDefaultState());
+            world.setBlockState(floor.up(), Blocks.SNOW.getDefaultState().with(SnowBlock.LAYERS, layers.get(x)));
+        }
+        for (int x = 0; x < 5; x++) {
+            var floor = new BlockPos(x, baseY + 1, 6);
+            world.setBlockState(floor.down(), Blocks.SMOOTH_STONE.getDefaultState());
+            var base = x < 3 ? floors.get(x) : x == 3 ? ModBlocks.GRASS_SLAB : ModBlocks.NETHERRACK_SLAB;
+            var top = x < 3 ? carpets.get(x) : x == 3 ? Blocks.POPPY : Blocks.FIRE;
+            world.setBlockState(floor, base.getDefaultState());
+            world.setBlockState(floor.up(), top.getDefaultState());
+        }
+        shots.add(new View("snow_layers", 3, baseY + 1.4, 4.2, 166, 18, "下付きの雪。左から1・4・5・8層"));
+        shots.add(new View("carpets_flower_fire", 3.4, baseY + 1.4, 10.5, 169, 17, "石・道・畑のカーペット、草花、床火"));
+        shots.add(new View("snow_cracks", 3, baseY + 1.4, 4.2, 166, 18, "4層と8層のヒビ"));
+        shots.add(new View("cover_particles", 3.4, baseY + 1.4, 10.5, 169, 17, "赤と青のカーペット側面を掘る粒子"));
+        cracks.put("snow_cracks", List.of(new BlockPos(1, baseY + 2, 0), new BlockPos(3, baseY + 2, 0)));
+    }
+
     private static String idsOf(List<Block> blocks) {
         List<String> ids = new ArrayList<>();
         for (Block b : blocks) ids.add(Registries.BLOCK.getId(b).toString());
@@ -419,6 +545,24 @@ public class SceneCapture implements ClientModInitializer {
         if (client.world != null) {
             for (int i = 0; i < crackPositions.size(); i++) {
                 client.world.setBlockBreakingInfo(-1000 - i, crackPositions.get(i), 9);
+            }
+        }
+        if (client.world != null && view.name().equals("crop_effects") && stepTicks % 5 == 0) {
+            BoneMealItem.createParticles(client.world, new BlockPos(0, baseY + 2, 7), 6);
+        }
+        if (PARTICLES && client.world != null) {
+            // 撮影中だけ表示 tick を増やし、実際の粒子を静止画に収める。
+            int z = view.name().equals("obsidian_tears") ? 0 : 10;
+            var random = net.minecraft.util.math.random.Random.create(747L + stepTicks);
+            for (int x = -3; x <= 3; x += 2) {
+                var pos = new BlockPos(x, baseY + 3, z);
+                var state = client.world.getBlockState(pos);
+                state.getBlock().randomDisplayTick(state, client.world, pos, random);
+            }
+        }
+        if (client.world != null && view.name().equals("cover_particles")) {
+            for (int x : List.of(0, 2)) {
+                client.particleManager.addBlockBreakingParticles(new BlockPos(x, baseY + 2, 6), Direction.SOUTH);
             }
         }
         if (!moveAndSettle(client, view, 40)) return;

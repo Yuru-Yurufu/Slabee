@@ -10,6 +10,11 @@ import net.minecraft.block.BlockState;
  * @param isX 縦のダブルハーフが東西に並んでいるか（横のダブルハーフでは使わない）
  */
 public record DoubleSlabRenderData(BlockState positive, BlockState negative, boolean isX) {
+    public boolean exposesMud() {
+        return positive.isOf(ModBlocks.MUD_SLAB) || positive.isOf(ModBlocks.MUD_VERTICAL_SLAB)
+                || negative.isOf(ModBlocks.MUD_VERTICAL_SLAB);
+    }
+
     public BlockState getPositiveSlabState() {
         return positive;
     }

@@ -7,6 +7,10 @@ import net.minecraft.block.*;
 import net.minecraft.block.enums.NoteBlockInstrument;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.math.BlockPos;
+import com.forestotzka.yurufu.slabee.component.HalfSourceLoot;
 import net.minecraft.item.ItemGroups;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
@@ -359,7 +363,7 @@ public class ModBlocks {
     public static final Block CRACKED_STONE_BRICK_SLAB = registerBlock("cracked_stone_brick_slab",
             new SlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.CRACKED_STONE_BRICKS.getDefaultMapColor())
-                    .strength(2.0F, 6.0F)
+                    .strength(1.5F, 6.0F)
                     .requiresTool()
                     .sounds(BlockSoundGroup.STONE)));
 
@@ -373,7 +377,7 @@ public class ModBlocks {
     public static final Block CRACKED_DEEPSLATE_BRICK_SLAB = registerBlock("cracked_deepslate_brick_slab",
             new SlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.CRACKED_DEEPSLATE_BRICKS.getDefaultMapColor())
-                    .strength(3.0F, 6.0F)
+                    .strength(3.5F, 6.0F)
                     .requiresTool()
                     .sounds(BlockSoundGroup.DEEPSLATE_BRICKS)));
 
@@ -387,11 +391,12 @@ public class ModBlocks {
     public static final Block PACKED_MUD_SLAB = registerBlock("packed_mud_slab",
             new SlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.PACKED_MUD.getDefaultMapColor())
-                    .strength(1.5F)
+                    .strength(1.0F, 3.0F)
                     .sounds(BlockSoundGroup.PACKED_MUD)));
 
     public static final Block NETHERRACK_SLAB = registerBlock("netherrack_slab",
-            new SlabBlock(AbstractBlock.Settings.create()
+            new SoilSlabBlock(AbstractBlock.Settings.create()
+                    .requiresTool()
                     .mapColor(Blocks.NETHERRACK.getDefaultMapColor())
                     .strength(0.4F)
                     .sounds(BlockSoundGroup.NETHERRACK)));
@@ -1060,6 +1065,11 @@ public class ModBlocks {
                     .nonOpaque()
                     .sounds(BlockSoundGroup.GRASS)));
 
+    public static final Block FARMLAND_SLAB = registerBlock("farmland_slab",
+            new FarmlandSlabBlock(AbstractBlock.Settings.create().ticksRandomly()
+                    .mapColor(Blocks.FARMLAND.getDefaultMapColor()).strength(0.6F)
+                    .nonOpaque().sounds(BlockSoundGroup.GRAVEL)));
+
     public static final Block COARSE_DIRT_SLAB = registerBlock("coarse_dirt_slab",
             new SlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.COARSE_DIRT.getDefaultMapColor())
@@ -1067,13 +1077,13 @@ public class ModBlocks {
                     .sounds(BlockSoundGroup.GRAVEL)));
 
     public static final Block ROOTED_DIRT_SLAB = registerBlock("rooted_dirt_slab",
-            new SlabBlock(AbstractBlock.Settings.create()
+            new SoilSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.ROOTED_DIRT.getDefaultMapColor())
-                    .strength(0.6F)
+                    .strength(0.5F)
                     .sounds(BlockSoundGroup.ROOTED_DIRT)));
 
     public static final Block MUD_SLAB = registerBlock("mud_slab",
-            new SlabBlock(AbstractBlock.Settings.create()
+            new MudSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.MUD.getDefaultMapColor())
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.MUD)));
@@ -1088,7 +1098,7 @@ public class ModBlocks {
     public static final Block GRAVEL_SLAB = registerBlock("gravel_slab",
             new GravitySlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.GRAVEL.getDefaultMapColor())
-                    .strength(0.5F)
+                    .strength(0.6F)
                     .sounds(BlockSoundGroup.GRAVEL)));
 
     public static final Block SAND_SLAB = registerBlock("sand_slab",
@@ -1127,22 +1137,24 @@ public class ModBlocks {
                     .sounds(BlockSoundGroup.GLASS)));
 
     public static final Block MOSS_SLAB = registerBlock("moss_slab",
-            new SlabBlock(AbstractBlock.Settings.create()
+            new SoilSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.MOSS_BLOCK.getDefaultMapColor())
                     .instrument(NoteBlockInstrument.BASS)
-                    .strength(0.6F)
+                    .strength(0.1F)
                     .sounds(BlockSoundGroup.MOSS_BLOCK)));
 
     public static final Block CALCITE_SLAB = registerBlock("calcite_slab",
             new SlabBlock(AbstractBlock.Settings.create()
+                    .requiresTool()
                     .mapColor(Blocks.CALCITE.getDefaultMapColor())
                     .strength(0.75F)
                     .sounds(BlockSoundGroup.CALCITE)));
 
     public static final Block DRIPSTONE_SLAB = registerBlock("dripstone_slab",
             new SlabBlock(AbstractBlock.Settings.create()
+                    .requiresTool()
                     .mapColor(Blocks.DRIPSTONE_BLOCK.getDefaultMapColor())
-                    .strength(1.5F)
+                    .strength(1.5F, 1.0F)
                     .sounds(BlockSoundGroup.DRIPSTONE_BLOCK)));
 
     public static final Block MAGMA_BLOCK_SLAB = registerBlock("magma_block_slab",
@@ -1158,25 +1170,29 @@ public class ModBlocks {
 
     public static final Block OBSIDIAN_SLAB = registerBlock("obsidian_slab",
             new SlabBlock(AbstractBlock.Settings.create()
+                    .requiresTool()
                     .mapColor(Blocks.OBSIDIAN.getDefaultMapColor())
                     .strength(50.0F, 1200.0F)
                     .sounds(BlockSoundGroup.STONE)));
 
     public static final Block CRYING_OBSIDIAN_SLAB = registerBlock("crying_obsidian_slab",
             new SlabBlock(AbstractBlock.Settings.create()
+                    .requiresTool()
                     .mapColor(Blocks.CRYING_OBSIDIAN.getDefaultMapColor())
                     .strength(50.0F, 1200.0F)
                     .sounds(BlockSoundGroup.STONE)
                     .luminance((state) -> 10)));
 
     public static final Block CRIMSON_NYLIUM_SLAB = registerBlock("crimson_nylium_slab",
-            new SlabBlock(AbstractBlock.Settings.create()
+            new SoilSlabBlock(AbstractBlock.Settings.create().ticksRandomly()
+                    .requiresTool()
                     .mapColor(Blocks.CRIMSON_NYLIUM.getDefaultMapColor())
                     .strength(0.4F)
                     .sounds(BlockSoundGroup.NYLIUM)));
 
     public static final Block WARPED_NYLIUM_SLAB = registerBlock("warped_nylium_slab",
-            new SlabBlock(AbstractBlock.Settings.create()
+            new SoilSlabBlock(AbstractBlock.Settings.create().ticksRandomly()
+                    .requiresTool()
                     .mapColor(Blocks.WARPED_NYLIUM.getDefaultMapColor())
                     .strength(0.4F)
                     .sounds(BlockSoundGroup.NYLIUM)));
@@ -1197,6 +1213,7 @@ public class ModBlocks {
 
     public static final Block BONE_SLAB = registerBlock("bone_slab",
             new SlabBlock(AbstractBlock.Settings.create()
+                    .requiresTool()
                     .mapColor(Blocks.BONE_BLOCK.getDefaultMapColor())
                     .instrument(NoteBlockInstrument.XYLOPHONE)
                     .strength(2.0F)
@@ -1213,25 +1230,28 @@ public class ModBlocks {
 
     public static final Block MANGROVE_ROOT_SLAB = registerBlock("mangrove_root_slab",
             new SlabBlock(AbstractBlock.Settings.create()
+                    .burnable()
                     .mapColor(Blocks.MANGROVE_ROOTS.getDefaultMapColor())
                     .strength(0.7F)
                     .nonOpaque()
-                    .sounds(BlockSoundGroup.ROOTS)));
+                    .sounds(Blocks.MANGROVE_ROOTS.getDefaultState().getSoundGroup())));
 
     public static final Block MUDDY_MANGROVE_ROOT_SLAB = registerBlock("muddy_mangrove_root_slab",
             new SlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.MUDDY_MANGROVE_ROOTS.getDefaultMapColor())
                     .strength(0.7F)
-                    .sounds(BlockSoundGroup.ROOTS)));
+                    .sounds(Blocks.MUDDY_MANGROVE_ROOTS.getDefaultState().getSoundGroup())));
 
     public static final Block MUSHROOM_STEM_SLAB = registerBlock("mushroom_stem_slab",
             new MushroomSlabBlock(AbstractBlock.Settings.create()
+                    .burnable()
                     .mapColor(Blocks.MUSHROOM_STEM.getDefaultMapColor())
                     .strength(0.2F)
                     .sounds(BlockSoundGroup.WOOD)));
 
     public static final Block OAK_LEAF_SLAB = registerBlock("oak_leaf_slab",
             new LeafSlabBlock(AbstractBlock.Settings.create()
+                    .burnable()
                     .mapColor(MapColor.DARK_GREEN)
                     .strength(0.2F)
                     .nonOpaque()
@@ -1239,6 +1259,7 @@ public class ModBlocks {
 
     public static final Block SPRUCE_LEAF_SLAB = registerBlock("spruce_leaf_slab",
             new LeafSlabBlock(AbstractBlock.Settings.create()
+                    .burnable()
                     .mapColor(MapColor.DARK_GREEN)
                     .strength(0.2F)
                     .nonOpaque()
@@ -1246,6 +1267,7 @@ public class ModBlocks {
 
     public static final Block BIRCH_LEAF_SLAB = registerBlock("birch_leaf_slab",
             new LeafSlabBlock(AbstractBlock.Settings.create()
+                    .burnable()
                     .mapColor(MapColor.DARK_GREEN)
                     .strength(0.2F)
                     .nonOpaque()
@@ -1253,6 +1275,7 @@ public class ModBlocks {
 
     public static final Block JUNGLE_LEAF_SLAB = registerBlock("jungle_leaf_slab",
             new LeafSlabBlock(AbstractBlock.Settings.create()
+                    .burnable()
                     .mapColor(MapColor.DARK_GREEN)
                     .strength(0.2F)
                     .nonOpaque()
@@ -1260,6 +1283,7 @@ public class ModBlocks {
 
     public static final Block ACACIA_LEAF_SLAB = registerBlock("acacia_leaf_slab",
             new LeafSlabBlock(AbstractBlock.Settings.create()
+                    .burnable()
                     .mapColor(MapColor.DARK_GREEN)
                     .strength(0.2F)
                     .nonOpaque()
@@ -1267,6 +1291,7 @@ public class ModBlocks {
 
     public static final Block DARK_OAK_LEAF_SLAB = registerBlock("dark_oak_leaf_slab",
             new LeafSlabBlock(AbstractBlock.Settings.create()
+                    .burnable()
                     .mapColor(MapColor.DARK_GREEN)
                     .strength(0.2F)
                     .nonOpaque()
@@ -1274,6 +1299,7 @@ public class ModBlocks {
 
     public static final Block MANGROVE_LEAF_SLAB = registerBlock("mangrove_leaf_slab",
             new LeafSlabBlock(AbstractBlock.Settings.create()
+                    .burnable()
                     .mapColor(MapColor.DARK_GREEN)
                     .strength(0.2F)
                     .nonOpaque()
@@ -1281,6 +1307,7 @@ public class ModBlocks {
 
     public static final Block CHERRY_LEAF_SLAB = registerBlock("cherry_leaf_slab",
             new LeafSlabBlock(AbstractBlock.Settings.create()
+                    .burnable()
                     .mapColor(MapColor.PINK)
                     .strength(0.2F)
                     .nonOpaque()
@@ -1289,6 +1316,7 @@ public class ModBlocks {
 
     public static final Block AZALEA_LEAF_SLAB = registerBlock("azalea_leaf_slab",
             new LeafSlabBlock(AbstractBlock.Settings.create()
+                    .burnable()
                     .mapColor(MapColor.DARK_GREEN)
                     .strength(0.2F)
                     .nonOpaque()
@@ -1297,6 +1325,7 @@ public class ModBlocks {
 
     public static final Block FLOWERING_AZALEA_LEAF_SLAB = registerBlock("flowering_azalea_leaf_slab",
             new LeafSlabBlock(AbstractBlock.Settings.create()
+                    .burnable()
                     .mapColor(MapColor.DARK_GREEN)
                     .strength(0.2F)
                     .nonOpaque()
@@ -1305,12 +1334,14 @@ public class ModBlocks {
 
     public static final Block BROWN_MUSHROOM_SLAB = registerBlock("brown_mushroom_slab",
             new MushroomSlabBlock(AbstractBlock.Settings.create()
+                    .burnable()
                     .mapColor(Blocks.BROWN_MUSHROOM_BLOCK.getDefaultMapColor())
                     .strength(0.2F)
                     .sounds(BlockSoundGroup.WOOD)));
 
     public static final Block RED_MUSHROOM_SLAB = registerBlock("red_mushroom_slab",
             new MushroomSlabBlock(AbstractBlock.Settings.create()
+                    .burnable()
                     .mapColor(Blocks.RED_MUSHROOM_BLOCK.getDefaultMapColor())
                     .strength(0.2F)
                     .sounds(BlockSoundGroup.WOOD)));
@@ -1338,68 +1369,78 @@ public class ModBlocks {
 
     public static final Block TUBE_CORAL_SLAB = registerBlock("tube_coral_slab",
             new AquaticSlabBlock(AbstractBlock.Settings.create()
+                    .requiresTool()
                     .mapColor(Blocks.TUBE_CORAL_BLOCK.getDefaultMapColor())
-                    .strength(0.5F)
+                    .strength(1.5F, 6.0F)
                     .sounds(BlockSoundGroup.CORAL)
                     .instrument(NoteBlockInstrument.BASS)));
 
     public static final Block BRAIN_CORAL_SLAB = registerBlock("brain_coral_slab",
             new AquaticSlabBlock(AbstractBlock.Settings.create()
+                    .requiresTool()
                     .mapColor(Blocks.BRAIN_CORAL_BLOCK.getDefaultMapColor())
-                    .strength(0.5F)
+                    .strength(1.5F, 6.0F)
                     .sounds(BlockSoundGroup.CORAL)
                     .instrument(NoteBlockInstrument.BASS)));
 
     public static final Block BUBBLE_CORAL_SLAB = registerBlock("bubble_coral_slab",
             new AquaticSlabBlock(AbstractBlock.Settings.create()
+                    .requiresTool()
                     .mapColor(Blocks.BUBBLE_CORAL_BLOCK.getDefaultMapColor())
-                    .strength(0.5F)
+                    .strength(1.5F, 6.0F)
                     .sounds(BlockSoundGroup.CORAL)
                     .instrument(NoteBlockInstrument.BASS)));
 
     public static final Block FIRE_CORAL_SLAB = registerBlock("fire_coral_slab",
             new AquaticSlabBlock(AbstractBlock.Settings.create()
+                    .requiresTool()
                     .mapColor(Blocks.FIRE_CORAL_BLOCK.getDefaultMapColor())
-                    .strength(0.5F)
+                    .strength(1.5F, 6.0F)
                     .sounds(BlockSoundGroup.CORAL)
                     .instrument(NoteBlockInstrument.BASS)));
 
     public static final Block HORN_CORAL_SLAB = registerBlock("horn_coral_slab",
             new AquaticSlabBlock(AbstractBlock.Settings.create()
+                    .requiresTool()
                     .mapColor(Blocks.HORN_CORAL_BLOCK.getDefaultMapColor())
-                    .strength(0.5F)
+                    .strength(1.5F, 6.0F)
                     .sounds(BlockSoundGroup.CORAL)
                     .instrument(NoteBlockInstrument.BASS)));
 
     public static final Block DEAD_TUBE_CORAL_SLAB = registerBlock("dead_tube_coral_slab",
             new SlabBlock(AbstractBlock.Settings.create()
+                    .requiresTool()
                     .mapColor(Blocks.DEAD_TUBE_CORAL_BLOCK.getDefaultMapColor())
-                    .strength(0.5F)
-                    .sounds(BlockSoundGroup.CORAL)));
+                    .strength(1.5F, 6.0F)
+                    .sounds(Blocks.DEAD_TUBE_CORAL_BLOCK.getDefaultState().getSoundGroup())));
 
     public static final Block DEAD_BRAIN_CORAL_SLAB = registerBlock("dead_brain_coral_slab",
             new SlabBlock(AbstractBlock.Settings.create()
+                    .requiresTool()
                     .mapColor(Blocks.DEAD_BRAIN_CORAL_BLOCK.getDefaultMapColor())
-                    .strength(0.5F)
-                    .sounds(BlockSoundGroup.CORAL)));
+                    .strength(1.5F, 6.0F)
+                    .sounds(Blocks.DEAD_BRAIN_CORAL_BLOCK.getDefaultState().getSoundGroup())));
 
     public static final Block DEAD_BUBBLE_CORAL_SLAB = registerBlock("dead_bubble_coral_slab",
             new SlabBlock(AbstractBlock.Settings.create()
+                    .requiresTool()
                     .mapColor(Blocks.DEAD_BUBBLE_CORAL_BLOCK.getDefaultMapColor())
-                    .strength(0.5F)
-                    .sounds(BlockSoundGroup.CORAL)));
+                    .strength(1.5F, 6.0F)
+                    .sounds(Blocks.DEAD_BUBBLE_CORAL_BLOCK.getDefaultState().getSoundGroup())));
 
     public static final Block DEAD_FIRE_CORAL_SLAB = registerBlock("dead_fire_coral_slab",
             new SlabBlock(AbstractBlock.Settings.create()
+                    .requiresTool()
                     .mapColor(Blocks.DEAD_FIRE_CORAL_BLOCK.getDefaultMapColor())
-                    .strength(0.5F)
-                    .sounds(BlockSoundGroup.CORAL)));
+                    .strength(1.5F, 6.0F)
+                    .sounds(Blocks.DEAD_FIRE_CORAL_BLOCK.getDefaultState().getSoundGroup())));
 
     public static final Block DEAD_HORN_CORAL_SLAB = registerBlock("dead_horn_coral_slab",
             new SlabBlock(AbstractBlock.Settings.create()
+                    .requiresTool()
                     .mapColor(Blocks.DEAD_HORN_CORAL_BLOCK.getDefaultMapColor())
-                    .strength(0.5F)
-                    .sounds(BlockSoundGroup.CORAL)));
+                    .strength(1.5F, 6.0F)
+                    .sounds(Blocks.DEAD_HORN_CORAL_BLOCK.getDefaultState().getSoundGroup())));
 
     public static final Block SPONGE_SLAB = registerBlock("sponge_slab",
             new AquaticSlabBlock(AbstractBlock.Settings.create()
@@ -1450,9 +1491,14 @@ public class ModBlocks {
     public static final Block SCULK_SLAB = registerBlock("sculk_slab",
             new SlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.SCULK.getDefaultMapColor())
-                    .strength(0.8F)
+                    .strength(0.2F)
                     .sounds(BlockSoundGroup.SCULK)
-                    .instrument(NoteBlockInstrument.BASS)));
+                    .instrument(NoteBlockInstrument.BASS)) {
+                @Override
+                protected void onStacksDropped(BlockState state, ServerWorld world, BlockPos pos, ItemStack tool, boolean dropExperience) {
+                    HalfSourceLoot.sculkExperience(state, world, pos, tool, dropExperience);
+                }
+            });
 
     public static final Block BEDROCK_SLAB = registerBlock("bedrock_slab",
             new SlabBlock(AbstractBlock.Settings.create()
@@ -1470,60 +1516,70 @@ public class ModBlocks {
     // Planks Vertical Slabs
     public static final Block OAK_VERTICAL_SLAB = registerBlock("oak_vertical_slab",
             new VerticalSlabBlock(AbstractBlock.Settings.create()
+                    .burnable()
                     .mapColor(Blocks.OAK_PLANKS.getDefaultMapColor())
                     .strength(2.0F, 3.0F)
                     .sounds(BlockSoundGroup.WOOD)));
 
     public static final Block SPRUCE_VERTICAL_SLAB = registerBlock("spruce_vertical_slab",
             new VerticalSlabBlock(AbstractBlock.Settings.create()
+                    .burnable()
                     .mapColor(Blocks.SPRUCE_PLANKS.getDefaultMapColor())
                     .strength(2.0F, 3.0F)
                     .sounds(BlockSoundGroup.WOOD)));
 
     public static final Block BIRCH_VERTICAL_SLAB = registerBlock("birch_vertical_slab",
             new VerticalSlabBlock(AbstractBlock.Settings.create()
+                    .burnable()
                     .mapColor(Blocks.BIRCH_PLANKS.getDefaultMapColor())
                     .strength(2.0F, 3.0F)
                     .sounds(BlockSoundGroup.WOOD)));
 
     public static final Block JUNGLE_VERTICAL_SLAB = registerBlock("jungle_vertical_slab",
             new VerticalSlabBlock(AbstractBlock.Settings.create()
+                    .burnable()
                     .mapColor(Blocks.JUNGLE_PLANKS.getDefaultMapColor())
                     .strength(2.0F, 3.0F)
                     .sounds(BlockSoundGroup.WOOD)));
 
     public static final Block ACACIA_VERTICAL_SLAB = registerBlock("acacia_vertical_slab",
             new VerticalSlabBlock(AbstractBlock.Settings.create()
+                    .burnable()
                     .mapColor(Blocks.ACACIA_PLANKS.getDefaultMapColor())
                     .strength(2.0F, 3.0F)
                     .sounds(BlockSoundGroup.WOOD)));
 
     public static final Block DARK_OAK_VERTICAL_SLAB = registerBlock("dark_oak_vertical_slab",
             new VerticalSlabBlock(AbstractBlock.Settings.create()
+                    .burnable()
                     .mapColor(Blocks.DARK_OAK_PLANKS.getDefaultMapColor())
                     .strength(2.0F, 3.0F)
                     .sounds(BlockSoundGroup.WOOD)));
 
     public static final Block MANGROVE_VERTICAL_SLAB = registerBlock("mangrove_vertical_slab",
             new VerticalSlabBlock(AbstractBlock.Settings.create()
+                    .burnable()
                     .mapColor(Blocks.MANGROVE_PLANKS.getDefaultMapColor())
                     .strength(2.0F, 3.0F)
                     .sounds(BlockSoundGroup.WOOD)));
 
     public static final Block CHERRY_VERTICAL_SLAB = registerBlock("cherry_vertical_slab",
             new VerticalSlabBlock(AbstractBlock.Settings.create()
+                    .burnable()
                     .mapColor(Blocks.CHERRY_PLANKS.getDefaultMapColor())
                     .strength(2.0F, 3.0F)
                     .sounds(BlockSoundGroup.CHERRY_WOOD)));
 
     public static final Block BAMBOO_VERTICAL_SLAB = registerBlock("bamboo_vertical_slab",
             new VerticalSlabBlock(AbstractBlock.Settings.create()
+                    .burnable()
                     .mapColor(Blocks.BAMBOO_PLANKS.getDefaultMapColor())
                     .strength(2.0F, 3.0F)
                     .sounds(BlockSoundGroup.BAMBOO_WOOD)));
 
     public static final Block BAMBOO_MOSAIC_VERTICAL_SLAB = registerBlock("bamboo_mosaic_vertical_slab",
             new VerticalSlabBlock(AbstractBlock.Settings.create()
+                    .burnable()
                     .mapColor(Blocks.BAMBOO_MOSAIC.getDefaultMapColor())
                     .strength(2.0F, 3.0F)
                     .sounds(BlockSoundGroup.BAMBOO_WOOD)));
@@ -1919,7 +1975,7 @@ public class ModBlocks {
     public static final Block CRACKED_STONE_BRICK_VERTICAL_SLAB = registerBlock("cracked_stone_brick_vertical_slab",
             new VerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.CRACKED_STONE_BRICKS.getDefaultMapColor())
-                    .strength(2.0F, 6.0F)
+                    .strength(1.5F, 6.0F)
                     .requiresTool()
                     .sounds(BlockSoundGroup.STONE)));
 
@@ -1991,19 +2047,19 @@ public class ModBlocks {
                     .mapColor(Blocks.POLISHED_DEEPSLATE.getDefaultMapColor())
                     .strength(3.5F, 6.0F)
                     .requiresTool()
-                    .sounds(BlockSoundGroup.DEEPSLATE)));
+                    .sounds(Blocks.POLISHED_DEEPSLATE.getDefaultState().getSoundGroup())));
 
     public static final Block DEEPSLATE_BRICK_VERTICAL_SLAB = registerBlock("deepslate_brick_vertical_slab",
             new VerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.DEEPSLATE_BRICKS.getDefaultMapColor())
                     .strength(3.5F, 6.0F)
                     .requiresTool()
-                    .sounds(BlockSoundGroup.DEEPSLATE)));
+                    .sounds(Blocks.DEEPSLATE_BRICKS.getDefaultState().getSoundGroup())));
 
     public static final Block CRACKED_DEEPSLATE_BRICK_VERTICAL_SLAB = registerBlock("cracked_deepslate_brick_vertical_slab",
             new VerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.CRACKED_DEEPSLATE_BRICKS.getDefaultMapColor())
-                    .strength(3.0F, 6.0F)
+                    .strength(3.5F, 6.0F)
                     .requiresTool()
                     .sounds(BlockSoundGroup.DEEPSLATE_BRICKS)));
 
@@ -2012,7 +2068,7 @@ public class ModBlocks {
                     .mapColor(Blocks.DEEPSLATE_TILES.getDefaultMapColor())
                     .strength(3.5F, 6.0F)
                     .requiresTool()
-                    .sounds(BlockSoundGroup.DEEPSLATE)));
+                    .sounds(Blocks.DEEPSLATE_TILES.getDefaultState().getSoundGroup())));
 
     public static final Block REINFORCED_DEEPSLATE_VERTICAL_SLAB = registerBlock("reinforced_deepslate_vertical_slab",
             new VerticalSlabBlock(AbstractBlock.Settings.create()
@@ -2056,7 +2112,7 @@ public class ModBlocks {
     public static final Block PACKED_MUD_VERTICAL_SLAB = registerBlock("packed_mud_vertical_slab",
             new VerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.PACKED_MUD.getDefaultMapColor())
-                    .strength(1.5F)
+                    .strength(1.0F, 3.0F)
                     .sounds(BlockSoundGroup.PACKED_MUD)));
 
     public static final Block MUD_BRICK_VERTICAL_SLAB = registerBlock("mud_brick_vertical_slab",
@@ -2072,7 +2128,7 @@ public class ModBlocks {
                     .strength(0.8F, 0.8F)
                     .requiresTool()
                     .instrument(NoteBlockInstrument.BASEDRUM)
-                    .sounds(BlockSoundGroup.SAND)));
+                    .sounds(Blocks.SANDSTONE.getDefaultState().getSoundGroup())));
 
     public static final Block SMOOTH_SANDSTONE_VERTICAL_SLAB = registerBlock("smooth_sandstone_vertical_slab",
             new VerticalSlabBlock(AbstractBlock.Settings.create()
@@ -2084,7 +2140,7 @@ public class ModBlocks {
     public static final Block CUT_SANDSTONE_VERTICAL_SLAB = registerBlock("cut_sandstone_vertical_slab",
             new VerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.CUT_SANDSTONE.getDefaultMapColor())
-                    .strength(2.0F, 6.0F)
+                    .strength(0.8F)
                     .requiresTool()
                     .sounds(BlockSoundGroup.STONE)));
 
@@ -2094,7 +2150,7 @@ public class ModBlocks {
                     .strength(0.8F, 0.8F)
                     .requiresTool()
                     .instrument(NoteBlockInstrument.BASEDRUM)
-                    .sounds(BlockSoundGroup.SAND)));
+                    .sounds(Blocks.RED_SANDSTONE.getDefaultState().getSoundGroup())));
 
     public static final Block SMOOTH_RED_SANDSTONE_VERTICAL_SLAB = registerBlock("smooth_red_sandstone_vertical_slab",
             new VerticalSlabBlock(AbstractBlock.Settings.create()
@@ -2106,7 +2162,7 @@ public class ModBlocks {
     public static final Block CUT_RED_SANDSTONE_VERTICAL_SLAB = registerBlock("cut_red_sandstone_vertical_slab",
             new VerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.CUT_RED_SANDSTONE.getDefaultMapColor())
-                    .strength(2.0F, 6.0F)
+                    .strength(0.8F)
                     .requiresTool()
                     .sounds(BlockSoundGroup.STONE)));
 
@@ -2132,7 +2188,8 @@ public class ModBlocks {
                     .sounds(BlockSoundGroup.STONE)));
 
     public static final Block NETHERRACK_VERTICAL_SLAB = registerBlock("netherrack_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new SoilVerticalSlabBlock(AbstractBlock.Settings.create()
+                    .requiresTool()
                     .mapColor(Blocks.NETHERRACK.getDefaultMapColor())
                     .strength(0.4F)
                     .sounds(BlockSoundGroup.NETHERRACK)));
@@ -2197,7 +2254,7 @@ public class ModBlocks {
     public static final Block POLISHED_BLACKSTONE_VERTICAL_SLAB = registerBlock("polished_blackstone_vertical_slab",
             new VerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.POLISHED_BLACKSTONE.getDefaultMapColor())
-                    .strength(1.5F, 6.0F)
+                    .strength(2.0F, 6.0F)
                     .requiresTool()
                     .sounds(BlockSoundGroup.STONE)));
 
@@ -2339,9 +2396,9 @@ public class ModBlocks {
     public static final Block PETRIFIED_OAK_VERTICAL_SLAB = registerBlock("petrified_oak_vertical_slab",
             new VerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.PETRIFIED_OAK_SLAB.getDefaultMapColor())
-                    .strength(2.0F, 3.0F)
+                    .strength(2.0F, 6.0F)
                     .requiresTool()
-                    .sounds(BlockSoundGroup.WOOD)));
+                    .sounds(Blocks.PETRIFIED_OAK_SLAB.getDefaultState().getSoundGroup())));
 
 
     // Wool Vertical Slabs
@@ -2898,6 +2955,11 @@ public class ModBlocks {
                     .nonOpaque()
                     .sounds(BlockSoundGroup.GRASS)));
 
+    public static final Block FARMLAND_VERTICAL_SLAB = registerBlock("farmland_vertical_slab",
+            new FarmlandVerticalSlabBlock(AbstractBlock.Settings.create().ticksRandomly()
+                    .mapColor(Blocks.FARMLAND.getDefaultMapColor()).strength(0.6F)
+                    .nonOpaque().sounds(BlockSoundGroup.GRAVEL)));
+
     public static final Block COARSE_DIRT_VERTICAL_SLAB = registerBlock("coarse_dirt_vertical_slab",
             new VerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.COARSE_DIRT.getDefaultMapColor())
@@ -2905,13 +2967,13 @@ public class ModBlocks {
                     .sounds(BlockSoundGroup.GRAVEL)));
 
     public static final Block ROOTED_DIRT_VERTICAL_SLAB = registerBlock("rooted_dirt_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new SoilVerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.ROOTED_DIRT.getDefaultMapColor())
-                    .strength(0.6F)
+                    .strength(0.5F)
                     .sounds(BlockSoundGroup.ROOTED_DIRT)));
 
     public static final Block MUD_VERTICAL_SLAB = registerBlock("mud_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new MudVerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.MUD.getDefaultMapColor())
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.MUD)));
@@ -2926,7 +2988,7 @@ public class ModBlocks {
     public static final Block GRAVEL_VERTICAL_SLAB = registerBlock("gravel_vertical_slab",
             new GravityVerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.GRAVEL.getDefaultMapColor())
-                    .strength(0.5F)
+                    .strength(0.6F)
                     .sounds(BlockSoundGroup.GRAVEL)));
 
     public static final Block SAND_VERTICAL_SLAB = registerBlock("sand_vertical_slab",
@@ -2965,22 +3027,24 @@ public class ModBlocks {
                     .sounds(BlockSoundGroup.GLASS)));
 
     public static final Block MOSS_VERTICAL_SLAB = registerBlock("moss_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new SoilVerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.MOSS_BLOCK.getDefaultMapColor())
-                    .strength(0.6F)
+                    .strength(0.1F)
                     .sounds(BlockSoundGroup.MOSS_BLOCK)
                     .instrument(NoteBlockInstrument.BASS)));
 
     public static final Block CALCITE_VERTICAL_SLAB = registerBlock("calcite_vertical_slab",
             new VerticalSlabBlock(AbstractBlock.Settings.create()
+                    .requiresTool()
                     .mapColor(Blocks.CALCITE.getDefaultMapColor())
                     .strength(0.75F)
                     .sounds(BlockSoundGroup.CALCITE)));
 
     public static final Block DRIPSTONE_VERTICAL_SLAB = registerBlock("dripstone_vertical_slab",
             new VerticalSlabBlock(AbstractBlock.Settings.create()
+                    .requiresTool()
                     .mapColor(Blocks.DRIPSTONE_BLOCK.getDefaultMapColor())
-                    .strength(1.5F)
+                    .strength(1.5F, 1.0F)
                     .sounds(BlockSoundGroup.DRIPSTONE_BLOCK)));
 
     public static final Block MAGMA_BLOCK_VERTICAL_SLAB = registerBlock("magma_block_vertical_slab",
@@ -3011,13 +3075,15 @@ public class ModBlocks {
                     .luminance((state) -> 10)));
 
     public static final Block CRIMSON_NYLIUM_VERTICAL_SLAB = registerBlock("crimson_nylium_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new SoilVerticalSlabBlock(AbstractBlock.Settings.create().ticksRandomly()
+                    .requiresTool()
                     .mapColor(Blocks.CRIMSON_NYLIUM.getDefaultMapColor())
                     .strength(0.4F)
                     .sounds(BlockSoundGroup.NYLIUM)));
 
     public static final Block WARPED_NYLIUM_VERTICAL_SLAB = registerBlock("warped_nylium_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new SoilVerticalSlabBlock(AbstractBlock.Settings.create().ticksRandomly()
+                    .requiresTool()
                     .mapColor(Blocks.WARPED_NYLIUM.getDefaultMapColor())
                     .strength(0.4F)
                     .sounds(BlockSoundGroup.NYLIUM)));
@@ -3038,6 +3104,7 @@ public class ModBlocks {
 
     public static final Block BONE_VERTICAL_SLAB = registerBlock("bone_vertical_slab",
             new VerticalSlabBlock(AbstractBlock.Settings.create()
+                    .requiresTool()
                     .mapColor(Blocks.BONE_BLOCK.getDefaultMapColor())
                     .strength(2.0F)
                     .sounds(BlockSoundGroup.BONE)
@@ -3054,25 +3121,28 @@ public class ModBlocks {
 
     public static final Block MANGROVE_ROOT_VERTICAL_SLAB = registerBlock("mangrove_root_vertical_slab",
             new VerticalSlabBlock(AbstractBlock.Settings.create()
+                    .burnable()
                     .mapColor(Blocks.MANGROVE_ROOTS.getDefaultMapColor())
                     .strength(0.7F)
                     .nonOpaque()
-                    .sounds(BlockSoundGroup.ROOTS)));
+                    .sounds(Blocks.MANGROVE_ROOTS.getDefaultState().getSoundGroup())));
 
     public static final Block MUDDY_MANGROVE_ROOT_VERTICAL_SLAB = registerBlock("muddy_mangrove_root_vertical_slab",
             new VerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.MUDDY_MANGROVE_ROOTS.getDefaultMapColor())
                     .strength(0.7F)
-                    .sounds(BlockSoundGroup.ROOTS)));
+                    .sounds(Blocks.MUDDY_MANGROVE_ROOTS.getDefaultState().getSoundGroup())));
 
     public static final Block MUSHROOM_STEM_VERTICAL_SLAB = registerBlock("mushroom_stem_vertical_slab",
             new MushroomVerticalSlabBlock(AbstractBlock.Settings.create()
+                    .burnable()
                     .mapColor(Blocks.MUSHROOM_STEM.getDefaultMapColor())
                     .strength(0.2F)
                     .sounds(BlockSoundGroup.WOOD)));
 
     public static final Block OAK_LEAF_VERTICAL_SLAB = registerBlock("oak_leaf_vertical_slab",
             new LeafVerticalSlabBlock(AbstractBlock.Settings.create()
+                    .burnable()
                     .mapColor(Blocks.OAK_LEAVES.getDefaultMapColor())
                     .strength(0.2F)
                     .nonOpaque()
@@ -3080,6 +3150,7 @@ public class ModBlocks {
 
     public static final Block SPRUCE_LEAF_VERTICAL_SLAB = registerBlock("spruce_leaf_vertical_slab",
             new LeafVerticalSlabBlock(AbstractBlock.Settings.create()
+                    .burnable()
                     .mapColor(Blocks.SPRUCE_LEAVES.getDefaultMapColor())
                     .strength(0.2F)
                     .nonOpaque()
@@ -3087,6 +3158,7 @@ public class ModBlocks {
 
     public static final Block BIRCH_LEAF_VERTICAL_SLAB = registerBlock("birch_leaf_vertical_slab",
             new LeafVerticalSlabBlock(AbstractBlock.Settings.create()
+                    .burnable()
                     .mapColor(Blocks.BIRCH_LEAVES.getDefaultMapColor())
                     .strength(0.2F)
                     .nonOpaque()
@@ -3094,6 +3166,7 @@ public class ModBlocks {
 
     public static final Block JUNGLE_LEAF_VERTICAL_SLAB = registerBlock("jungle_leaf_vertical_slab",
             new LeafVerticalSlabBlock(AbstractBlock.Settings.create()
+                    .burnable()
                     .mapColor(Blocks.JUNGLE_LEAVES.getDefaultMapColor())
                     .strength(0.2F)
                     .nonOpaque()
@@ -3101,6 +3174,7 @@ public class ModBlocks {
 
     public static final Block ACACIA_LEAF_VERTICAL_SLAB = registerBlock("acacia_leaf_vertical_slab",
             new LeafVerticalSlabBlock(AbstractBlock.Settings.create()
+                    .burnable()
                     .mapColor(Blocks.ACACIA_LEAVES.getDefaultMapColor())
                     .strength(0.2F)
                     .nonOpaque()
@@ -3108,6 +3182,7 @@ public class ModBlocks {
 
     public static final Block DARK_OAK_LEAF_VERTICAL_SLAB = registerBlock("dark_oak_leaf_vertical_slab",
             new LeafVerticalSlabBlock(AbstractBlock.Settings.create()
+                    .burnable()
                     .mapColor(Blocks.DARK_OAK_LEAVES.getDefaultMapColor())
                     .strength(0.2F)
                     .nonOpaque()
@@ -3115,6 +3190,7 @@ public class ModBlocks {
 
     public static final Block MANGROVE_LEAF_VERTICAL_SLAB = registerBlock("mangrove_leaf_vertical_slab",
             new LeafVerticalSlabBlock(AbstractBlock.Settings.create()
+                    .burnable()
                     .mapColor(Blocks.MANGROVE_LEAVES.getDefaultMapColor())
                     .strength(0.2F)
                     .nonOpaque()
@@ -3122,33 +3198,38 @@ public class ModBlocks {
 
     public static final Block CHERRY_LEAF_VERTICAL_SLAB = registerBlock("cherry_leaf_vertical_slab",
             new LeafVerticalSlabBlock(AbstractBlock.Settings.create()
+                    .burnable()
                     .mapColor(Blocks.CHERRY_LEAVES.getDefaultMapColor())
                     .strength(0.2F)
                     .nonOpaque()
-                    .sounds(BlockSoundGroup.GRASS)));
+                    .sounds(Blocks.CHERRY_LEAVES.getDefaultState().getSoundGroup())));
 
     public static final Block AZALEA_LEAF_VERTICAL_SLAB = registerBlock("azalea_leaf_vertical_slab",
             new LeafVerticalSlabBlock(AbstractBlock.Settings.create()
+                    .burnable()
                     .mapColor(Blocks.AZALEA_LEAVES.getDefaultMapColor())
                     .strength(0.2F)
                     .nonOpaque()
-                    .sounds(BlockSoundGroup.GRASS)));
+                    .sounds(Blocks.AZALEA_LEAVES.getDefaultState().getSoundGroup())));
 
     public static final Block FLOWERING_AZALEA_LEAF_VERTICAL_SLAB = registerBlock("flowering_azalea_leaf_vertical_slab",
             new LeafVerticalSlabBlock(AbstractBlock.Settings.create()
+                    .burnable()
                     .mapColor(Blocks.FLOWERING_AZALEA_LEAVES.getDefaultMapColor())
                     .strength(0.2F)
                     .nonOpaque()
-                    .sounds(BlockSoundGroup.GRASS)));
+                    .sounds(Blocks.FLOWERING_AZALEA_LEAVES.getDefaultState().getSoundGroup())));
 
     public static final Block BROWN_MUSHROOM_VERTICAL_SLAB = registerBlock("brown_mushroom_vertical_slab",
             new MushroomVerticalSlabBlock(AbstractBlock.Settings.create()
+                    .burnable()
                     .mapColor(Blocks.BROWN_MUSHROOM_BLOCK.getDefaultMapColor())
                     .strength(0.2F)
                     .sounds(BlockSoundGroup.WOOD)));
 
     public static final Block RED_MUSHROOM_VERTICAL_SLAB = registerBlock("red_mushroom_vertical_slab",
             new MushroomVerticalSlabBlock(AbstractBlock.Settings.create()
+                    .burnable()
                     .mapColor(Blocks.RED_MUSHROOM_BLOCK.getDefaultMapColor())
                     .strength(0.2F)
                     .sounds(BlockSoundGroup.WOOD)));
@@ -3176,68 +3257,78 @@ public class ModBlocks {
 
     public static final Block TUBE_CORAL_VERTICAL_SLAB = registerBlock("tube_coral_vertical_slab",
             new AquaticVerticalSlabBlock(AbstractBlock.Settings.create()
+                    .requiresTool()
                     .mapColor(Blocks.TUBE_CORAL_BLOCK.getDefaultMapColor())
-                    .strength(0.5F)
+                    .strength(1.5F, 6.0F)
                     .sounds(BlockSoundGroup.CORAL)
                     .instrument(NoteBlockInstrument.BASS)));
 
     public static final Block BRAIN_CORAL_VERTICAL_SLAB = registerBlock("brain_coral_vertical_slab",
             new AquaticVerticalSlabBlock(AbstractBlock.Settings.create()
+                    .requiresTool()
                     .mapColor(Blocks.BRAIN_CORAL_BLOCK.getDefaultMapColor())
-                    .strength(0.5F)
+                    .strength(1.5F, 6.0F)
                     .sounds(BlockSoundGroup.CORAL)
                     .instrument(NoteBlockInstrument.BASS)));
 
     public static final Block BUBBLE_CORAL_VERTICAL_SLAB = registerBlock("bubble_coral_vertical_slab",
             new AquaticVerticalSlabBlock(AbstractBlock.Settings.create()
+                    .requiresTool()
                     .mapColor(Blocks.BUBBLE_CORAL_BLOCK.getDefaultMapColor())
-                    .strength(0.5F)
+                    .strength(1.5F, 6.0F)
                     .sounds(BlockSoundGroup.CORAL)
                     .instrument(NoteBlockInstrument.BASS)));
 
     public static final Block FIRE_CORAL_VERTICAL_SLAB = registerBlock("fire_coral_vertical_slab",
             new AquaticVerticalSlabBlock(AbstractBlock.Settings.create()
+                    .requiresTool()
                     .mapColor(Blocks.FIRE_CORAL_BLOCK.getDefaultMapColor())
-                    .strength(0.5F)
+                    .strength(1.5F, 6.0F)
                     .sounds(BlockSoundGroup.CORAL)
                     .instrument(NoteBlockInstrument.BASS)));
 
     public static final Block HORN_CORAL_VERTICAL_SLAB = registerBlock("horn_coral_vertical_slab",
             new AquaticVerticalSlabBlock(AbstractBlock.Settings.create()
+                    .requiresTool()
                     .mapColor(Blocks.HORN_CORAL_BLOCK.getDefaultMapColor())
-                    .strength(0.5F)
+                    .strength(1.5F, 6.0F)
                     .sounds(BlockSoundGroup.CORAL)
                     .instrument(NoteBlockInstrument.BASS)));
 
     public static final Block DEAD_TUBE_CORAL_VERTICAL_SLAB = registerBlock("dead_tube_coral_vertical_slab",
             new VerticalSlabBlock(AbstractBlock.Settings.create()
+                    .requiresTool()
                     .mapColor(Blocks.DEAD_TUBE_CORAL_BLOCK.getDefaultMapColor())
-                    .strength(0.5F)
-                    .sounds(BlockSoundGroup.CORAL)));
+                    .strength(1.5F, 6.0F)
+                    .sounds(Blocks.DEAD_TUBE_CORAL_BLOCK.getDefaultState().getSoundGroup())));
 
     public static final Block DEAD_BRAIN_CORAL_VERTICAL_SLAB = registerBlock("dead_brain_coral_vertical_slab",
             new VerticalSlabBlock(AbstractBlock.Settings.create()
+                    .requiresTool()
                     .mapColor(Blocks.DEAD_BRAIN_CORAL_BLOCK.getDefaultMapColor())
-                    .strength(0.5F)
-                    .sounds(BlockSoundGroup.CORAL)));
+                    .strength(1.5F, 6.0F)
+                    .sounds(Blocks.DEAD_BRAIN_CORAL_BLOCK.getDefaultState().getSoundGroup())));
 
     public static final Block DEAD_BUBBLE_CORAL_VERTICAL_SLAB = registerBlock("dead_bubble_coral_vertical_slab",
             new VerticalSlabBlock(AbstractBlock.Settings.create()
+                    .requiresTool()
                     .mapColor(Blocks.DEAD_BUBBLE_CORAL_BLOCK.getDefaultMapColor())
-                    .strength(0.5F)
-                    .sounds(BlockSoundGroup.CORAL)));
+                    .strength(1.5F, 6.0F)
+                    .sounds(Blocks.DEAD_BUBBLE_CORAL_BLOCK.getDefaultState().getSoundGroup())));
 
     public static final Block DEAD_FIRE_CORAL_VERTICAL_SLAB = registerBlock("dead_fire_coral_vertical_slab",
             new VerticalSlabBlock(AbstractBlock.Settings.create()
+                    .requiresTool()
                     .mapColor(Blocks.DEAD_FIRE_CORAL_BLOCK.getDefaultMapColor())
-                    .strength(0.5F)
-                    .sounds(BlockSoundGroup.CORAL)));
+                    .strength(1.5F, 6.0F)
+                    .sounds(Blocks.DEAD_FIRE_CORAL_BLOCK.getDefaultState().getSoundGroup())));
 
     public static final Block DEAD_HORN_CORAL_VERTICAL_SLAB = registerBlock("dead_horn_coral_vertical_slab",
             new VerticalSlabBlock(AbstractBlock.Settings.create()
+                    .requiresTool()
                     .mapColor(Blocks.DEAD_HORN_CORAL_BLOCK.getDefaultMapColor())
-                    .strength(0.5F)
-                    .sounds(BlockSoundGroup.CORAL)));
+                    .strength(1.5F, 6.0F)
+                    .sounds(Blocks.DEAD_HORN_CORAL_BLOCK.getDefaultState().getSoundGroup())));
 
     public static final Block SPONGE_VERTICAL_SLAB = registerBlock("sponge_vertical_slab",
             new AquaticVerticalSlabBlock(AbstractBlock.Settings.create()
@@ -3288,9 +3379,14 @@ public class ModBlocks {
     public static final Block SCULK_VERTICAL_SLAB = registerBlock("sculk_vertical_slab",
             new VerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.SCULK.getDefaultMapColor())
-                    .strength(0.8F)
+                    .strength(0.2F)
                     .sounds(BlockSoundGroup.SCULK)
-                    .instrument(NoteBlockInstrument.BASS)));
+                    .instrument(NoteBlockInstrument.BASS)) {
+                @Override
+                protected void onStacksDropped(BlockState state, ServerWorld world, BlockPos pos, ItemStack tool, boolean dropExperience) {
+                    HalfSourceLoot.sculkExperience(state, world, pos, tool, dropExperience);
+                }
+            });
 
     public static final Block BEDROCK_VERTICAL_SLAB = registerBlock("bedrock_vertical_slab",
             new VerticalSlabBlock(AbstractBlock.Settings.create()
@@ -3329,6 +3425,11 @@ public class ModBlocks {
                     })));
 
 
+
+    static boolean hasLoweredSoilSurface(BlockState state) {
+        return state.isOf(DIRT_PATH_SLAB) || state.isOf(DIRT_PATH_VERTICAL_SLAB)
+                || state.isOf(FARMLAND_SLAB) || state.isOf(FARMLAND_VERTICAL_SLAB);
+    }
 
     private static Block registerBlock(String name, Block block) {
         registerBlockItem(name, block);

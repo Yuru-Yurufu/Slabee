@@ -23,6 +23,12 @@ public final class SpreadingSoil {
         List<Block> sources = new ArrayList<>(2);
         for (var ref : cell.get().components()) {
             Block source = ref.sourceBlock();
+            if (SoilVegetation.nylium(source)) {
+                if (!SoilSurface.nyliumSurvives(world, cell.get(), ref)) {
+                    dead.add(new ComponentReplacement(ref, Blocks.NETHERRACK));
+                }
+                continue;
+            }
             if (source != Blocks.GRASS_BLOCK && source != Blocks.MYCELIUM) continue;
             if (SoilSurface.exposed(ref) && SoilSurface.survives(world, pos, ref.state(), source.getDefaultState())) {
                 if (!sources.contains(source)) sources.add(source);
@@ -49,7 +55,7 @@ public final class SpreadingSoil {
     }
 
     // 両側が候補でも、バニラの次の座標抽選に使う乱数を進めない。
-    private static <T> T select(ServerWorld world, BlockPos pos, List<T> candidates) {
+    public static <T> T select(ServerWorld world, BlockPos pos, List<T> candidates) {
         if (candidates.size() == 1) return candidates.getFirst();
         var random = Random.create(world.getSeed() ^ world.getTime()).nextSplitter().split(pos);
         return candidates.get(random.nextInt(candidates.size()));

@@ -2,6 +2,8 @@ package com.forestotzka.yurufu.slabee.component;
 
 import com.forestotzka.yurufu.slabee.block.AbstractDoubleSlabBlock;
 import com.forestotzka.yurufu.slabee.block.VerticalSlabBlock;
+import com.forestotzka.yurufu.slabee.block.DoubleSlabRenderData;
+import com.forestotzka.yurufu.slabee.block.ModBlocks;
 import net.minecraft.block.*;
 import net.minecraft.block.enums.SlabType;
 import net.minecraft.entity.Entity;
@@ -26,14 +28,24 @@ public record SupportContact(float friction, float velocity, boolean magma, bool
 
     /** 足裏に触れるComponentのうち、Entityの中心に最も近い1つ。バニラの`findSupportingBlockPos`と同じ選び方。 */
     private static SupportContact at(Entity entity, BlockPos pos, BlockState state) {
+        Touch best = closest(entity, pos, state);
+        return best == null ? EMPTY : best.contact;
+    }
+
+    static ComponentRef supportingHalf(Entity entity, BlockPos pos, BlockState state) {
+        Touch best = closest(entity, pos, state);
+        return best == null ? null : best.half;
+    }
+
+    private static Touch closest(Entity entity, BlockPos pos, BlockState state) {
         double x = entity.getX() - pos.getX(), z = entity.getZ() - pos.getZ();
-        SupportContact best = EMPTY;
+        Touch best = null;
         double bestDistance = Double.POSITIVE_INFINITY, bestX = 0, bestZ = 0;
         for (Touch touch : touches(entity, pos, state)) {
             double d = (touch.x - x) * (touch.x - x) + (touch.z - z) * (touch.z - z);
             // 同じ距離ならバニラのBlockPos.compareToと同じく、Zが大きい側、次にXが大きい側。
             if (d < bestDistance || d == bestDistance && (touch.z > bestZ || touch.z == bestZ && touch.x > bestX)) {
-                best = touch.contact;
+                best = touch;
                 bestDistance = d;
                 bestX = touch.x;
                 bestZ = touch.z;
@@ -42,7 +54,7 @@ public record SupportContact(float friction, float velocity, boolean magma, bool
         return best;
     }
 
-    private record Touch(SupportContact contact, double x, double z) {}
+    private record Touch(ComponentRef half, SupportContact contact, double x, double z) {}
 
     private static java.util.List<Touch> touches(Entity entity, BlockPos pos, BlockState state) {
         World world = entity.getWorld();
@@ -61,7 +73,7 @@ public record SupportContact(float friction, float velocity, boolean magma, bool
                 var bounds = shape.getBoundingBox();
                 var contact = new SupportContact(half.block().getSlipperiness(), half.block().getVelocityMultiplier(),
                         half.sourceBlock() == Blocks.MAGMA_BLOCK, half.state().isIn(BlockTags.SOUL_SPEED_BLOCKS));
-                touches.add(new Touch(contact, (bounds.minX + bounds.maxX) / 2, (bounds.minZ + bounds.maxZ) / 2));
+                touches.add(new Touch(half, contact, (bounds.minX + bounds.maxX) / 2, (bounds.minZ + bounds.maxZ) / 2));
                 break;
             }
         }
@@ -115,6 +127,18 @@ public record SupportContact(float friction, float velocity, boolean magma, bool
         if (componentFloor(state)) return at(entity, pos, state).soul;
         BlockState sampled = entity.getWorld().getBlockState(entity.getVelocityAffectingPos());
         return !componentFloor(sampled) && sampled.isIn(BlockTags.SOUL_SPEED_BLOCKS);
+    }
+
+    public static boolean landedOnHay(Entity entity, BlockPos pos, BlockState state) {
+        if (state.isOf(ModBlocks.HAY_SLAB)
+                || state.isOf(ModBlocks.HAY_VERTICAL_SLAB)) return true;
+        if (!(state.getBlock() instanceof AbstractDoubleSlabBlock)
+                || !(entity.getWorld().getBlockEntityRenderData(pos) instanceof DoubleSlabRenderData data)
+                || !(data.positive().isOf(ModBlocks.HAY_SLAB)
+                || data.positive().isOf(ModBlocks.HAY_VERTICAL_SLAB)
+                || data.negative().isOf(ModBlocks.HAY_VERTICAL_SLAB))) return false;
+        var contact = supportingHalf(entity, pos, state);
+        return contact != null && contact.sourceBlock() == Blocks.HAY_BLOCK;
     }
 
     public static void stepOnMagma(World world, BlockPos pos, BlockState state, Entity entity) {

@@ -140,7 +140,8 @@ public class SlabeeUtils {
         NonOpaqueSlabs = new HashSet<>(Set.of(
                 ModBlocks.GLASS_SLAB,
                 ModBlocks.MANGROVE_ROOT_SLAB,
-                ModBlocks.DIRT_PATH_SLAB
+                ModBlocks.DIRT_PATH_SLAB,
+                ModBlocks.FARMLAND_SLAB
         ));
         NonOpaqueSlabs.addAll(StainedGlassSlabs);
         NonOpaqueSlabs.addAll(LeafSlabs);
@@ -148,7 +149,8 @@ public class SlabeeUtils {
         NonOpaqueVerticalSlabs = new HashSet<>(Set.of(
                 ModBlocks.GLASS_VERTICAL_SLAB,
                 ModBlocks.MANGROVE_ROOT_VERTICAL_SLAB,
-                ModBlocks.DIRT_PATH_VERTICAL_SLAB
+                ModBlocks.DIRT_PATH_VERTICAL_SLAB,
+                ModBlocks.FARMLAND_VERTICAL_SLAB
         ));
         NonOpaqueVerticalSlabs.addAll(StainedGlassVerticalSlabs);
         NonOpaqueVerticalSlabs.addAll(LeafVerticalSlabs);
@@ -165,7 +167,8 @@ public class SlabeeUtils {
                 ModBlocks.GLASS_SLAB,
                 ModBlocks.TINTED_GLASS_SLAB,
                 ModBlocks.MANGROVE_ROOT_SLAB,
-                ModBlocks.DIRT_PATH_SLAB
+                ModBlocks.DIRT_PATH_SLAB,
+                ModBlocks.FARMLAND_SLAB
         ));
         SeeThroughSlabs.addAll(StainedGlassSlabs);
         SeeThroughSlabs.addAll(LeafSlabs);
@@ -173,7 +176,8 @@ public class SlabeeUtils {
                 ModBlocks.GLASS_VERTICAL_SLAB,
                 ModBlocks.TINTED_GLASS_VERTICAL_SLAB,
                 ModBlocks.MANGROVE_ROOT_VERTICAL_SLAB,
-                ModBlocks.DIRT_PATH_VERTICAL_SLAB
+                ModBlocks.DIRT_PATH_VERTICAL_SLAB,
+                ModBlocks.FARMLAND_VERTICAL_SLAB
         ));
         SeeThroughVerticalSlabs.addAll(StainedGlassVerticalSlabs);
         SeeThroughVerticalSlabs.addAll(LeafVerticalSlabs);
