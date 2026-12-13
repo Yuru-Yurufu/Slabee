@@ -67,6 +67,7 @@ public final class FarmlandCrops {
     }
 
     public static boolean supportsFruit(BlockView world, BlockPos pos, BlockState floor) {
+        if (FireComponents.bottomSlab(floor)) return false;
         if (floor.getBlock() instanceof AbstractDoubleSlabBlock) {
             if (!(world.getBlockEntityRenderData(pos) instanceof DoubleSlabRenderData halves)) return false;
             return fruitSoil(halves.positive()) && (floor.isOf(ModBlocks.DOUBLE_SLAB_BLOCK) || fruitSoil(halves.negative()));

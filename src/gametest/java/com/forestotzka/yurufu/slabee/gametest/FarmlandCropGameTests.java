@@ -285,16 +285,21 @@ public class FarmlandCropGameTests implements FabricGameTest {
         var root = floor.up();
         for (var gourd : gourds) {
             world.setBlockState(floor, soil(Direction.DOWN, 7));
+            world.setBlockState(floor.west(), half(Blocks.DIRT, Direction.DOWN));
+            world.setBlockState(floor.east(), soil(Direction.DOWN, 7));
+            var stem = gourd.stem().getDefaultState().with(Properties.AGE_7, 7);
+            world.setBlockState(root, stem);
+            var random = Random.create(521);
+            for (int i = 0; i < 128; i++) stem.randomTick(world, root, random);
+            ctx.assertTrue(world.getBlockState(root) == stem && world.isAir(root.west()) && world.isAir(root.east()),
+                    "下付きの土や畑との間に隙間を残して結実しない");
             world.setBlockState(floor.east(), soil(Direction.EAST, 7));
             if (gourd.fruit() == Blocks.MELON) {
-                world.setBlockState(floor.west(), half(Blocks.DIRT, Direction.DOWN));
+                world.setBlockState(floor.west(), half(Blocks.DIRT, Direction.UP));
             } else {
                 pair(world, floor.west(), Direction.NORTH, soil(Direction.NORTH, 1), soil(Direction.SOUTH, 7));
                 pair(world, floor.east(), Direction.NORTH, soil(Direction.NORTH, 7), half(Blocks.STONE, Direction.SOUTH));
             }
-            var stem = gourd.stem().getDefaultState().with(Properties.AGE_7, 7);
-            world.setBlockState(root, stem);
-            var random = Random.create(521);
             for (int i = 0; i < 1024 && world.getBlockState(root) == stem; i++) stem.randomTick(world, root, random);
             ctx.assertTrue(world.getBlockState(root.west()).isOf(gourd.fruit()) && world.getBlockState(root.east()).isAir(),
                     "全面が土・畑のときだけ結実");

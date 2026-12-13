@@ -37,6 +37,7 @@
         "MossPatchMixin",
         "TwistingVinesFeatureMixin",
         "TwistingVinesSupportMixin",
+        "VineBlockMixin",
         "CoralTickMixin",
         "FarmlandTickMixin",
         "MushroomBlockMixin",

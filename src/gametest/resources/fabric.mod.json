@@ -26,6 +26,7 @@
             "com.forestotzka.yurufu.slabee.gametest.FarmlandGameTests",
             "com.forestotzka.yurufu.slabee.gametest.FarmlandCropGameTests",
             "com.forestotzka.yurufu.slabee.gametest.LoweredPlantGameTests",
+            "com.forestotzka.yurufu.slabee.gametest.PlantGapGameTests",
             "com.forestotzka.yurufu.slabee.gametest.LoweredCoverGameTests",
             "com.forestotzka.yurufu.slabee.gametest.AquaticGameTests",
             "com.forestotzka.yurufu.slabee.gametest.DoubleSlabFluidGameTests",
