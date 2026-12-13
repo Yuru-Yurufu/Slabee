@@ -22,6 +22,8 @@
         "ServerPlayerInteractionManagerMixin",
         "BoneMealItemMixin",
         "CoralTickMixin",
+        "FireBlockMixin",
+        "LavaFluidMixin",
         "PlantBlockMixin",
         "PlantPlacementMixin",
         "BlockViewMixin",
