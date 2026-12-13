@@ -24,7 +24,7 @@ public final class LoweredBlocks {
     }
 
     public static boolean candidate(BlockState state) {
-        return cover(state) || fire(state) || LoweredPlants.candidate(state);
+        return cover(state) || fire(state) || FarmlandCrops.crop(state) || LoweredPlants.candidate(state);
     }
 
     public static boolean lowered(BlockView world, BlockPos pos, BlockState state) {
@@ -62,11 +62,13 @@ public final class LoweredBlocks {
 
     // Fire and plants have contact effects separate from solid walking surfaces.
     public static boolean loweredContact(BlockView world, BlockPos pos, BlockState state) {
-        return fire(state) ? FireComponents.bottomSlab(world.getBlockState(pos.down())) : LoweredPlants.lowered(world, pos, state);
+        if (fire(state)) return FireComponents.bottomSlab(world.getBlockState(pos.down()));
+        return FarmlandCrops.lowered(world, pos, state) || LoweredPlants.lowered(world, pos, state);
     }
 
     public static boolean mayContainContactAbove(BlockState state) {
-        return FireComponents.bottomSlab(state) || LoweredPlants.mayContainPlantAbove(state);
+        return FireComponents.bottomSlab(state) || LoweredPlants.mayContainPlantAbove(state)
+                || (state.isOf(Blocks.PITCHER_CROP) && !LoweredPlants.upper(state));
     }
 
     public static boolean mayContainAbove(BlockState state) {
@@ -88,6 +90,13 @@ public final class LoweredBlocks {
             }
         }
         if (FireComponents.bottomSlab(before) != FireComponents.bottomSlab(after) && fire(world.getBlockState(pos.up()))) return 1;
+        if (FarmlandCrops.bottomBed(before) != FarmlandCrops.bottomBed(after)) {
+            BlockState root = world.getBlockState(pos.up());
+            if (FarmlandCrops.crop(root) && !LoweredPlants.upper(root)) {
+                BlockState crown = world.getBlockState(pos.up(2));
+                return crown.isOf(root.getBlock()) && LoweredPlants.upper(crown) ? 2 : 1;
+            }
+        }
         return LoweredPlants.redrawHeight(world, pos, before, after);
     }
 
@@ -98,7 +107,7 @@ public final class LoweredBlocks {
 
     /** Only blocks with a walking surface need to enter the collision iterator's margin. */
     public static boolean collisionCandidate(BlockState state) {
-        return cover(state);
+        return cover(state) || state.isOf(Blocks.PITCHER_CROP);
     }
 
     public static VoxelShape collision(BlockView world, BlockPos pos, BlockState state, VoxelShape shape) {
