@@ -165,6 +165,7 @@ caller to infer it by rereading the world:
 | Outcome | Meaning |
 | --- | --- |
 | `CELL_CLEARED` | No component or fluid remains; the final cell is air. |
+| `IGNITED` | Both components burned and the cleared cell received normal fire or soul fire. |
 | `FLUID_RESTORED` | No component remains, and the single component's held `FluidState` became the cell fluid. |
 | `SINGLEIZED` | One component remains and was converted from a Double container to its correct single shape. |
 | `NO_CHANGE` | Validation failed or the target no longer matched; the transaction emitted no mutation effects. |
@@ -398,9 +399,8 @@ Soul Fire selection is already an owner-approved beta.4 requirement:
   component is mapped to soul sand or soul soil;
 - a horizontal Double uses only its positive upper component for the external top
   surface;
-- a VerticalSlab or DoubleVerticalSlab uses the component contacted by the fire;
-- when the same fire cell contacts both a normal component and a soul-fire-base
-  component, Soul Fire has priority; and
+- a VerticalSlab or DoubleVerticalSlab directly below the fire uses the components
+  on its upper face. If either is a soul-fire base, Soul Fire has priority; and
 - selecting the fire type must not modify the partner component and should retain
   vanilla ignition and extinguishing conditions wherever the one-cell model allows.
 

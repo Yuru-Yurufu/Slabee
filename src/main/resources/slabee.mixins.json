@@ -23,6 +23,8 @@
         "BoneMealItemMixin",
         "CoralTickMixin",
         "FireBlockMixin",
+        "AbstractFireBlockMixin",
+        "SoulFireBlockMixin",
         "LavaFluidMixin",
         "PlantBlockMixin",
         "PlantPlacementMixin",
