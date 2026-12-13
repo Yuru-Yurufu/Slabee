@@ -90,6 +90,12 @@ public final class SoilSurface {
         BlockState above = world.getBlockState(up);
         if (above.isOf(Blocks.SNOW) && above.get(SnowBlock.LAYERS) == 1) return true;
         if (above.getFluidState().getLevel() == 8) return false;
+        return lightPasses(world, pos, soil, vanillaSoil);
+    }
+
+    static boolean lightPasses(WorldView world, BlockPos pos, BlockState soil, BlockState vanillaSoil) {
+        BlockPos up = pos.up();
+        BlockState above = world.getBlockState(up);
         // 単体の下付きでは直上に半マスの空気がある。雪の層だけは草の表面に載る。
         if (soil.getBlock() instanceof SlabBlock && soil.get(SlabBlock.TYPE) == SlabType.BOTTOM && !above.isOf(Blocks.SNOW)) return true;
         var cover = ComponentLookup.resolve(world, up, above);
