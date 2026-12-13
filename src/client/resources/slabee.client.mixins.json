@@ -10,6 +10,7 @@
         "ParticleManagerMixin",
         "CropParticleMixin",
         "BubbleColumnDisplayMixin",
+        "ComponentDisplayMixin",
         "ParticleAtlasAccessor",
         "LoweredModelsMixin",
         "LoweredSmokeMixin",
