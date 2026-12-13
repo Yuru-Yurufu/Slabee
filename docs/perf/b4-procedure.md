@@ -1,8 +1,9 @@
-# B4 performance procedure — version 2
+# B4 performance procedure — version 3
 
 This is the versioned measurement procedure required by the B4 decision in
 [beta4.md](../roadmap/beta4.md#performance-baseline-before-feature-code). Version 2 adds active bubble columns to the Stage 1 pilot,
 moves the fixed measuring machine from the owner's Mac to Purin (Windows), and records the machine state during every run.
+Version 3 adds the Stage 10 combustion scenario.
 Any change to fixtures, durations, controls, or thresholds
 bumps the version and is recorded in the history at the end.
 
@@ -16,9 +17,10 @@ The first three scenarios retain the v1 fixtures, timings, graphics and metrics.
 | Client rendering | `render` | same five fixtures | Client frame time p50/p95/p99, render-thread allocation rate. FPS and MSPT are informational. |
 | Save and reload | `save` | `empty`, `slabee_double_10k`, `vanilla_double_10k`, `single_slab_10k` | Forced-save duration, join and ready durations after reopening, region size, state mismatches after reload. |
 | Active bubble columns | `bubble` | `vanilla`, `single`, `horizontal`, `mixed` | Server MSPT, item update time, velocity checks, measured displacement and frame-time percentiles. |
+| Combustion | `fire` | `vanilla`, `single`, `single_vertical`, `horizontal`, `vertical` | Server MSPT, time per scheduled fire tick, time per tick with burn-out, removals and surviving halves. |
 
-The remaining scenarios (random ticks, scheduled/neighbor bursts, sponge,
-combustion and falling blocks) get a new procedure version when their fixtures
+The remaining scenarios (random ticks, scheduled/neighbor bursts, sponge
+and falling blocks) get a new procedure version when their fixtures
 are introduced, each with its vanilla and Single Slab controls.
 
 ## Fixtures
@@ -71,6 +73,52 @@ Tolerance is 0.000001 blocks/tick. The report also gives net distance travelled
 per item per tick in each direction, excluding recycling. Missing fixtures,
 missing timing samples, population/contact counts other than 512 per tick,
 velocity mismatches or non-positive travel in either direction invalidate a trial.
+
+### Combustion
+
+Each fixture has 256 fires in a 16 × 16 grid, four blocks apart. All five
+arrays have the same chunk alignment and spacing of 1,024 blocks between origins.
+Each normal fire starts at age 15 on full netherrack. Its target is one block
+east, with stone on the other five faces of the target to contain spread.
+Only the active array is lit. Slabee is loaded for every fixture.
+
+| Fixture | Target | Permitted burn-out observed from the west |
+| --- | --- | --- |
+| `vanilla` | Full white wool | Whole block |
+| `single` | Bottom white wool slab | Whole slab |
+| `single_vertical` | East-facing white wool slab | Whole slab even from the west (single-slab rule) |
+| `horizontal` | Red wool above white wool | Red alone, white alone, or both |
+| `vertical` | Red wool east of white wool | White alone, leaving the red east-facing slab |
+
+The vanilla control matches occupied cells, fire count, fuel material and contact
+direction. Vanilla has no vertical wool slab. Every array enables `doFireTick`
+and keeps `randomTickSpeed=0`. Minecraft schedules the normal fire updates.
+The devclient supplies each source its own Minecraft random stream, seeded by
+row-major cell index (0–255) at the start of the window. After each callback,
+it observes the target and restores any consumed wool before another source can
+tick. This keeps the starting fuel and contact geometry fixed throughout the trial.
+The number of callbacks can vary at the edges of a window.
+
+MSPT includes validation, restoration, block-entity ticking and neighbor updates.
+The separate timers cover the production scheduled callback up to its return.
+The report gives mean µs per callback, per callback with intact fuel and per
+callback in which any fuel burned.
+The latter includes the contact checks, rolls, mutation and its notifications.
+It also reports components removed per second, counting a two-half burn as two.
+
+The devclient checks the source fire and intact targets at both ends of the
+window. After each visit it counts an intact target, a whole single/block burn,
+a positive-only burn, a negative-only burn, or a two-half burn. A survivor must
+match the expected material and orientation. Whole-cell consumption may leave
+air or normal fire on the stone base. A valid trial covers every permitted
+outcome in the table, has zero mismatches, and accounts for every callback in
+each of the five fixtures. Per-source visit counts must fit the measured server
+ticks and the normal 30–39 tick rescheduling interval.
+
+Fire uses the fixed idle camera, minimal particles and a 60 FPS cap. The full
+netherrack floor holds the flame at normal height and the scene contains no
+moving collision probes. Lowered-fire rendering and collision would need a
+separate matched camera and entity workload to measure their cost.
 
 ## Fixed controls
 
@@ -169,6 +217,14 @@ night. The pilot report records each window's MAD so that a later version can
 lengthen the windows if the variation is too large. The pilot found the windows
 long enough (see [Pilot result](#pilot-result)).
 
+For `fire`, warm up on the horizontal Double for 10 minutes once all 256 fires
+have ticked. Rotate the five fixtures by trial number. Settle for at least 30 s,
+with all sources ticking, all fixture chunks present on the client and the
+server loaded-chunk count stable for 2 s. Fuel restoration continually dirties
+render sections, so renderer quiescence is unsuitable here. Measure each fixture
+for 3 minutes. The five-trial v3 suite appends `fire` after `bubble` in each
+round, adding about 2 h 18 min plus startup and any additional settling.
+
 ## Running
 
 On Purin (PowerShell, from a clean checkout of the commit to measure):
@@ -208,6 +264,13 @@ For the overnight v2 pilot use a fresh output directory and the defaults. Therma
 load, GPU particles and the uncapped client can affect MSPT. Compare matched
 controls and inspect the five trials' MAD before judging a performance change.
 
+The v2 defaults above refer to the v2 checkout. The v3 runner includes `fire`
+in its default suite. Short combustion check (one trial, six seconds per fixture):
+
+```bash
+SLABEE_B4_WARMUP_SEC=4 SLABEE_B4_SETTLE_SEC=3 SLABEE_B4_MEASURE_SEC=6 tools/b4_run.sh build/b4-fire-smoke 1 fire
+```
+
 A normal feature PR runs only its affected scenarios (`tools/b4_run.sh <dir> 5 idle`).
 Each Stage completion and the beta.4 release candidate run the full suite.
 GitHub Actions never runs or judges this procedure.
@@ -239,6 +302,10 @@ After the full five-trial v2 pilot, generate a separate file with
 The v1 pilot thresholds remain archived for v1 comparisons.
 Changing a threshold or accepting a feature cost is recorded beside its evidence
 in a new version. It is never redefined at release time.
+
+Version 3 applies the existing idle time rule to fire MSPT. The per-callback
+timings and removal rates are descriptive. Any failed combustion check invalidates
+the trial. Versioned fire comparisons require a v3 pilot on Purin.
 
 ## Pilot result
 
@@ -277,6 +344,9 @@ MB per full run) stay outside Git, on Purin under `D:\Dev\Logs\SlabeePerf\<run n
 `docs/perf/runs/<run name>/`, and the PR that cites a run names its folder.
 
 ## History
+
+- v3 (2026-12-13): Added five combustion fixtures, scheduled-tick and burn-out
+  timings, and checks for the surviving wool slots. Full fire pilot pending.
 
 - v2 (2026-12-12, machine 2026-12-13): Added four active bubble tank fixtures after
   Stage 9b. Moved the fixed measuring machine to Purin (owner's decision, 2026-12-13)

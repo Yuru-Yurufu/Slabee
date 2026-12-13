@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """B4 の重さの測定を、決まった手順で繰り返す（手順書：docs/perf/b4-procedure.md）。Windows と macOS の両方で動く。
 
-  python tools/b4_run.py <出力フォルダ> [試行回数=5] [場面="idle render save bubble"] [--repo <測るチェックアウト>]
+  python tools/b4_run.py <出力フォルダ> [試行回数=5] [場面="idle render save bubble fire"] [--repo <測るチェックアウト>]
 
 --repo を付けると、別の作業フォルダ（例：基準のコミット 45d9a4f9 を git worktree で取り出したもの）の
 gradlew runB4 を、このスクリプトと記録・集計の道具で測る。付けなければ、このスクリプトがあるチェックアウトを測る。
@@ -27,7 +27,7 @@ TOOLS = Path(__file__).resolve().parent
 ROOT = TOOLS.parent  # main() で --repo があれば差し替える
 WINDOWS = sys.platform == "win32"
 MAC = sys.platform == "darwin"
-PROCEDURE = "docs/perf/b4-procedure.md v2"
+PROCEDURE = "docs/perf/b4-procedure.md v3"
 
 
 def run(cmd, **kw):
@@ -150,7 +150,7 @@ def record_environment(out, trials, scenarios, lease):
         f"scenarios: {' '.join(scenarios)}",
         f"warmupSec: {os.environ.get('SLABEE_B4_WARMUP_SEC', '600')}",
         f"settleSec: {os.environ.get('SLABEE_B4_SETTLE_SEC', '30')}",
-        f"measureSec: {os.environ.get('SLABEE_B4_MEASURE_SEC', 'default (idle 300, render/bubble 180, save n/a)')}",
+        f"measureSec: {os.environ.get('SLABEE_B4_MEASURE_SEC', 'default (idle 300, render/bubble/fire 180, save n/a)')}",
         f"keepAwake: {'SetThreadExecutionState(system+display)' if WINDOWS else 'caffeinate -dims' if MAC else 'none'}",
         f"purinLease: {lease or 'none'}",
         "--- machine", *machine_lines(),
@@ -196,7 +196,7 @@ def main(argv):
         argv = argv[:i] + argv[i + 2:]
     out = Path(argv[0]).expanduser()
     trials = int(argv[1]) if len(argv) > 1 else 5
-    scenarios = (argv[2] if len(argv) > 2 else "idle render save bubble").split()
+    scenarios = (argv[2] if len(argv) > 2 else "idle render save bubble fire").split()
     out.mkdir(parents=True, exist_ok=True)
     out = out.resolve()
     if (out / "environment.txt").exists():

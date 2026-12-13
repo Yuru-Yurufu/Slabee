@@ -70,6 +70,22 @@ METRICS = {
         "force_mismatches": ("zero", "件", "速度の不一致"),
         "incomplete_ticks": ("zero", "tick", "個体数または接触数の不足・過剰"),
     },
+    "fire": {
+        "mspt_mean": ("idle", "ms", "復元を含むサーバーの1tickの平均"),
+        "mspt_p50": ("idle", "ms", "サーバーの1tick p50"),
+        "mspt_p95": ("idle", "ms", "サーバーの1tick p95"),
+        "mspt_p99": ("idle", "ms", "サーバーの1tick p99"),
+        "fire_tick_us": ("info", "µs", "火の scheduled tick 1回の平均（復元を除く）"),
+        "intact_tick_us": ("info", "µs", "標的が残った scheduled tick 1回の平均（復元を除く）"),
+        "burnout_tick_us": ("info", "µs", "標的が燃えた scheduled tick 1回の平均（復元を除く）"),
+        "scheduled_ticks": ("info", "回", "火の scheduled tick の実行数"),
+        "single_burns": ("info", "件", "バニラ・単体の燃え尽き"),
+        "positive_only": ("info", "件", "正側だけ燃えた"),
+        "negative_only": ("info", "件", "負側だけ燃えた"),
+        "both_burns": ("info", "件", "両側が燃えた"),
+        "removals_per_sec": ("info", "個/s", "1秒あたりに燃えたブロック・ハーフ"),
+        "fire_mismatches": ("zero", "件", "残った素材・向き・火の不一致"),
+    },
     "save": {
         "save_ms": ("burst", "ms", "強制保存の時間"),
         "join_ms": ("burst", "ms", "読み直し：ワールドに入るまで"),
@@ -91,7 +107,7 @@ def percentile(sorted_values, p):
 def trial_metrics(scenario, result):
     """1試行の1つの fixture の結果から、指標の値を出す"""
     m = {}
-    if scenario in ("idle", "render", "bubble"):
+    if scenario in ("idle", "render", "bubble", "fire"):
         ticks = sorted(x / 1000.0 for x in result.get("serverTickMicros", []))
         frames = sorted(x / 1000.0 for x in result.get("frameMicros", []))
         be = result.get("blockEntityTickMicros", [])
@@ -112,6 +128,16 @@ def trial_metrics(scenario, result):
             m["frame_p95"] = percentile(frames, 0.95)
             m["frame_p99"] = percentile(frames, 0.99)
             m["fps_info"] = len(frames) / seconds
+        if scenario == "fire":
+            f = result["fire"]
+            single, pos, neg, both = (f[k] for k in ("singleBurns", "positiveOnlyBurns", "negativeOnlyBurns", "bothBurns"))
+            m.update(fire_tick_us=f["scheduledTickNanos"] / f["scheduledTicks"] / 1000,
+                     intact_tick_us=(f["scheduledTickNanos"] - f["burnoutTickNanos"]) / f["unchanged"] / 1000,
+                     burnout_tick_us=f["burnoutTickNanos"] / (single + pos + neg + both) / 1000,
+                     scheduled_ticks=f["scheduledTicks"], single_burns=single, positive_only=pos,
+                     negative_only=neg, both_burns=both, removals_per_sec=(single + pos + neg + 2 * both) / seconds,
+                     fire_mismatches=f["mismatches"])
+            m = {k: v for k, v in m.items() if k in METRICS["fire"]}
         if scenario == "bubble":
             b = result["bubble"]
             times = sorted(x / 1000.0 for x in b["itemTickMicros"])
@@ -186,6 +212,43 @@ def bubble_errors(doc):
             yield f"{r.get('fixture')}: incomplete samples, motion or force mismatch"
 
 
+def fire_errors(doc):
+    results = doc.get("results", [])
+    names = sorted(r.get("fixture", "") for r in results)
+    if names != ["horizontal", "single", "single_vertical", "vanilla", "vertical"]:
+        yield f"missing or duplicate fire fixture: {names}"
+    if doc.get("environment", {}).get("gameRules", {}).get("doFireTick") != "true":
+        yield "fire ticks disabled or unrecorded"
+    for r in results:
+        if "error" in r:
+            yield r["error"]
+            continue
+        name = r.get("fixture", "?")
+        f = r.get("fire", {})
+        ticks = len(r.get("serverTickMicros", []))
+        counts = [f.get(k) for k in ("singleBurns", "positiveOnlyBurns", "negativeOnlyBurns", "bothBurns")]
+        if not all(isinstance(n, int) and n >= 0 for n in counts):
+            yield f"{name}: missing or invalid burnout counts"
+            continue
+        single, pos, neg, both = counts
+        if name == "horizontal":
+            covered = single == 0 and min(pos, neg, both) > 0
+        elif name == "vertical":
+            covered = neg > 0 and single == pos == both == 0
+        else:
+            covered = single > 0 and pos == neg == both == 0
+        # Vanilla schedules the next visit 30–39 ticks later. Every lane must
+        # run, and the number of visits must fit the measured server window.
+        visits = f.get("scheduledTicks", 0)
+        lo, hi = f.get("minVisits", 0), f.get("maxVisits", 0)
+        if not (ticks and r.get("measuredSeconds", 0) > 0 and covered and f.get("mismatches") == 0
+                and f.get("sources") == 256 and max(1, ticks // 40) <= lo <= hi <= math.ceil(ticks / 30) + 1
+                and lo * 256 <= visits <= hi * 256 and f.get("unchanged", 0) > 0
+                and sum(counts) + f["unchanged"] == visits
+                and 0 < f.get("burnoutTickNanos", 0) < f.get("scheduledTickNanos", 0)):
+            yield f"{name}: incomplete scheduled ticks, timing or invalid burn outcomes"
+
+
 def load_run(run_dir):
     """{場面: {fixture: {指標: [試行ごとの値]}}} と、試行の情報を返す"""
     run_dir = Path(run_dir)
@@ -199,6 +262,10 @@ def load_run(run_dir):
                        "jfr": jfr_evidence(result_file.parent / "recording.jfr")})
         if scenario == "bubble":
             trials[-1]["errors"] = list(bubble_errors(doc))
+        if scenario == "fire":
+            trials[-1]["errors"] = list(fire_errors(doc))
+            if trials[-1]["errors"]:
+                continue
         for result in doc.get("results", []):
             if "fixture" not in result or "error" in result:
                 trials[-1].setdefault("errors", []).append(result.get("error", "unknown"))
@@ -356,7 +423,9 @@ def write_thresholds(run_dir, out_file):
         raise ValueError("Thresholds require valid trials from one procedure version")
     version = versions.pop()
     if version != 1 and Path(out_file).name == "b4-thresholds-v1.json":
-        raise ValueError("Use a separate threshold file for version 2")
+        raise ValueError(f"Use a separate threshold file for version {version}")
+    if version >= 3 and Path(out_file).name == "b4-thresholds-v2.json":
+        raise ValueError(f"Use a separate threshold file for version {version}")
     doc = {
         "version": version,
         "procedure": f"docs/perf/b4-procedure.md v{version}",
@@ -385,6 +454,10 @@ def compare(baseline_dir, candidate_dir, thresholds_file=None):
     cand, candidate_trials = load_run(candidate_dir)
     if any(t.get("errors") for t in baseline_trials + candidate_trials if t["scenario"] == "bubble"):
         raise ValueError("Invalid bubble trial; see report.md")
+    if any(t.get("errors") for t in baseline_trials + candidate_trials if t["scenario"] == "fire"):
+        raise ValueError("Invalid fire trial; see report.md")
+    if "fire" in base and "fire" not in cand:
+        raise ValueError("Missing candidate fire scenario")
     if "bubble" in base and "bubble" not in cand:
         raise ValueError("Missing candidate bubble scenario")
     versioned = {}
@@ -392,6 +465,8 @@ def compare(baseline_dir, candidate_dir, thresholds_file=None):
         thresholds = json.loads(Path(thresholds_file).read_text(encoding="utf-8"))
         if "bubble" in base and thresholds["version"] < 2:
             raise ValueError("Bubble comparisons require v2 thresholds")
+        if "fire" in base and thresholds["version"] < 3:
+            raise ValueError("Fire comparisons require v3 thresholds")
         versioned = thresholds["metrics"]
     lines = [f"# B4 比較", "", f"- 基準：`{baseline_dir}`", f"- 比べる：`{candidate_dir}`",
              f"- しきい値：{thresholds_file or 'この基準の MAD から計算（版付きファイルなし）'}", "",
@@ -433,7 +508,7 @@ def compare(baseline_dir, candidate_dir, thresholds_file=None):
 def main(argv):
     if len(argv) >= 2 and argv[0] == "summarize":
         summary = summarize(argv[1])
-        return int(any(t.get("errors") for t in summary["trials"] if t["scenario"] == "bubble"))
+        return int(any(t.get("errors") for t in summary["trials"] if t["scenario"] in ("bubble", "fire")))
     if len(argv) >= 3 and argv[0] == "thresholds":
         write_thresholds(argv[1], argv[2])
         return 0

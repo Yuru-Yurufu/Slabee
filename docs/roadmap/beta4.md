@@ -693,7 +693,8 @@ gate, not an unanswered design decision. The spike is not the Stage 6 implementa
   owner decisions, exposed floor materials inherit the dimension's infiniburn
   tag, and every single horizontal bottom slab supports floor fire in the cell
   above, with its model, selection, contact and smoke lowered by half a block.
-  Manual burn runs and the B4 combustion scenario remain pending.
+  B4 procedure v3 includes the [combustion fixtures](../perf/b4-procedure.md#combustion).
+  The full performance trial and long manual burn runs remain pending.
 - Dev-environment note: Sodium cannot load in the yarn dev runtime (`getColorIndex`
   name clash in `BakedQuad`). Check it in a production-mapped client instead
   (Loom 1.10+ `ClientProductionRunTask`).
