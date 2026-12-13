@@ -90,6 +90,23 @@ public final class SoilSurface {
         BlockState above = world.getBlockState(up);
         if (above.isOf(Blocks.SNOW) && above.get(SnowBlock.LAYERS) == 1) return true;
         if (above.getFluidState().getLevel() == 8) return false;
+        return lightPasses(world, pos, soil, vanillaSoil);
+    }
+
+    static boolean nyliumSurvives(WorldView world, ComponentContainer cell, ComponentRef soil) {
+        BlockState material = soil.sourceBlock().getDefaultState();
+        if (exposed(soil)) return lightPasses(world, cell.pos(), soil.state(), material);
+        // For a buried lower half the actual cover is its partner. Glass transmits light here, too.
+        var partner = cell.partnerOf(soil).orElseThrow();
+        BlockState cover = partner.sourceBlock() == null ? partner.state() : partner.sourceBlock().getDefaultState();
+        var pos = cell.pos();
+        return ChunkLightProvider.getRealisticOpacity(world, material, pos, cover, pos.up(), Direction.UP,
+                cover.getOpacity(world, pos)) < world.getMaxLightLevel();
+    }
+
+    static boolean lightPasses(WorldView world, BlockPos pos, BlockState soil, BlockState vanillaSoil) {
+        BlockPos up = pos.up();
+        BlockState above = world.getBlockState(up);
         // 単体の下付きでは直上に半マスの空気がある。雪の層だけは草の表面に載る。
         if (soil.getBlock() instanceof SlabBlock && soil.get(SlabBlock.TYPE) == SlabType.BOTTOM && !above.isOf(Blocks.SNOW)) return true;
         var cover = ComponentLookup.resolve(world, up, above);

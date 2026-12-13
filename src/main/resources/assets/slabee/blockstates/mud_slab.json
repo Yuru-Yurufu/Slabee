@@ -4,7 +4,7 @@
             "model": "slabee:block/mud_slab"
         },
         "type=double": {
-            "model": "minecraft:block/mud"
+            "model": "slabee:block/mud_double"
         },
         "type=top": {
             "model": "slabee:block/mud_slab_top"

@@ -104,6 +104,8 @@ public enum DoubleSlabVariant implements StringIdentifiable {
         if (block == ModBlocks.FARMLAND_SLAB || block == ModBlocks.FARMLAND_VERTICAL_SLAB) return FARMLAND;
         if (block == ModBlocks.ICE_SLAB || block == ModBlocks.ICE_VERTICAL_SLAB) return ICE;
         if (block == ModBlocks.GRASS_SLAB || block == ModBlocks.GRASS_VERTICAL_SLAB
+                || block == ModBlocks.CRIMSON_NYLIUM_SLAB || block == ModBlocks.CRIMSON_NYLIUM_VERTICAL_SLAB
+                || block == ModBlocks.WARPED_NYLIUM_SLAB || block == ModBlocks.WARPED_NYLIUM_VERTICAL_SLAB
                 || block == ModBlocks.MYCELIUM_SLAB || block == ModBlocks.MYCELIUM_VERTICAL_SLAB) return SPREADABLE;
         DoubleSlabVariant variant = null;
         if (block instanceof SlabBlock) {

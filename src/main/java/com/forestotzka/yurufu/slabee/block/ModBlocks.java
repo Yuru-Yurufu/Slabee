@@ -395,7 +395,7 @@ public class ModBlocks {
                     .sounds(BlockSoundGroup.PACKED_MUD)));
 
     public static final Block NETHERRACK_SLAB = registerBlock("netherrack_slab",
-            new SlabBlock(AbstractBlock.Settings.create()
+            new SoilSlabBlock(AbstractBlock.Settings.create()
                     .requiresTool()
                     .mapColor(Blocks.NETHERRACK.getDefaultMapColor())
                     .strength(0.4F)
@@ -1077,13 +1077,13 @@ public class ModBlocks {
                     .sounds(BlockSoundGroup.GRAVEL)));
 
     public static final Block ROOTED_DIRT_SLAB = registerBlock("rooted_dirt_slab",
-            new SlabBlock(AbstractBlock.Settings.create()
+            new SoilSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.ROOTED_DIRT.getDefaultMapColor())
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.ROOTED_DIRT)));
 
     public static final Block MUD_SLAB = registerBlock("mud_slab",
-            new SlabBlock(AbstractBlock.Settings.create()
+            new MudSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.MUD.getDefaultMapColor())
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.MUD)));
@@ -1137,7 +1137,7 @@ public class ModBlocks {
                     .sounds(BlockSoundGroup.GLASS)));
 
     public static final Block MOSS_SLAB = registerBlock("moss_slab",
-            new SlabBlock(AbstractBlock.Settings.create()
+            new SoilSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.MOSS_BLOCK.getDefaultMapColor())
                     .instrument(NoteBlockInstrument.BASS)
                     .strength(0.1F)
@@ -1184,14 +1184,14 @@ public class ModBlocks {
                     .luminance((state) -> 10)));
 
     public static final Block CRIMSON_NYLIUM_SLAB = registerBlock("crimson_nylium_slab",
-            new SlabBlock(AbstractBlock.Settings.create()
+            new SoilSlabBlock(AbstractBlock.Settings.create().ticksRandomly()
                     .requiresTool()
                     .mapColor(Blocks.CRIMSON_NYLIUM.getDefaultMapColor())
                     .strength(0.4F)
                     .sounds(BlockSoundGroup.NYLIUM)));
 
     public static final Block WARPED_NYLIUM_SLAB = registerBlock("warped_nylium_slab",
-            new SlabBlock(AbstractBlock.Settings.create()
+            new SoilSlabBlock(AbstractBlock.Settings.create().ticksRandomly()
                     .requiresTool()
                     .mapColor(Blocks.WARPED_NYLIUM.getDefaultMapColor())
                     .strength(0.4F)
@@ -2188,7 +2188,7 @@ public class ModBlocks {
                     .sounds(BlockSoundGroup.STONE)));
 
     public static final Block NETHERRACK_VERTICAL_SLAB = registerBlock("netherrack_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new SoilVerticalSlabBlock(AbstractBlock.Settings.create()
                     .requiresTool()
                     .mapColor(Blocks.NETHERRACK.getDefaultMapColor())
                     .strength(0.4F)
@@ -2967,13 +2967,13 @@ public class ModBlocks {
                     .sounds(BlockSoundGroup.GRAVEL)));
 
     public static final Block ROOTED_DIRT_VERTICAL_SLAB = registerBlock("rooted_dirt_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new SoilVerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.ROOTED_DIRT.getDefaultMapColor())
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.ROOTED_DIRT)));
 
     public static final Block MUD_VERTICAL_SLAB = registerBlock("mud_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new MudVerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.MUD.getDefaultMapColor())
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.MUD)));
@@ -3027,7 +3027,7 @@ public class ModBlocks {
                     .sounds(BlockSoundGroup.GLASS)));
 
     public static final Block MOSS_VERTICAL_SLAB = registerBlock("moss_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new SoilVerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.MOSS_BLOCK.getDefaultMapColor())
                     .strength(0.1F)
                     .sounds(BlockSoundGroup.MOSS_BLOCK)
@@ -3075,14 +3075,14 @@ public class ModBlocks {
                     .luminance((state) -> 10)));
 
     public static final Block CRIMSON_NYLIUM_VERTICAL_SLAB = registerBlock("crimson_nylium_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new SoilVerticalSlabBlock(AbstractBlock.Settings.create().ticksRandomly()
                     .requiresTool()
                     .mapColor(Blocks.CRIMSON_NYLIUM.getDefaultMapColor())
                     .strength(0.4F)
                     .sounds(BlockSoundGroup.NYLIUM)));
 
     public static final Block WARPED_NYLIUM_VERTICAL_SLAB = registerBlock("warped_nylium_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new SoilVerticalSlabBlock(AbstractBlock.Settings.create().ticksRandomly()
                     .requiresTool()
                     .mapColor(Blocks.WARPED_NYLIUM.getDefaultMapColor())
                     .strength(0.4F)

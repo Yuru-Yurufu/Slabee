@@ -90,6 +90,12 @@ public class BakedHalvesModel extends ForwardingBakedModel {
         int minBlockLight = half.getLuminance();
 
         context.pushTransform(quad -> {
+            // The lower mud half has no exposed top in a horizontal Double.
+            if (half.isOf(ModBlocks.MUD_SLAB) && half.get(net.minecraft.block.SlabBlock.TYPE) == net.minecraft.block.enums.SlabType.BOTTOM) {
+                for (int i = 0; i < 4; i++) {
+                    if (quad.y(i) == 6 / 16F) quad.pos(i, quad.x(i), .5F, quad.z(i));
+                }
+            }
             Direction cullFace = quad.cullFace();
             if (cullFace != null) {
                 BlockPos otherPos = pos.offset(cullFace);
