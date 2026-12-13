@@ -2,10 +2,17 @@
     "required": true,
     "minVersion": "0.8",
     "package": "com.forestotzka.yurufu.slabee.devclient.mixin",
+    "plugin": "com.forestotzka.yurufu.slabee.devclient.mixin.B4MixinSelector",
     "compatibilityLevel": "JAVA_21",
     "mixins": [
         "WorldBlockEntityTickMixin",
-        "FireTickMixin"
+        "FireTickMixin",
+        "BurstWorldMixin",
+        "BurstNeighborMixin",
+        "BurstQueueMixin",
+        "SpongeSearchMixin",
+        "SpongeDrainMixin",
+        "SpongeComponentDrainMixin"
     ],
     "client": [
         "TextureManagerMixin"

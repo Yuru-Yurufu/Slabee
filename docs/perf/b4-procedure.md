@@ -1,9 +1,9 @@
-# B4 performance procedure — version 3
+# B4 performance procedure — version 4
 
 This is the versioned measurement procedure required by the B4 decision in
 [beta4.md](../roadmap/beta4.md#performance-baseline-before-feature-code). Version 2 adds active bubble columns to the Stage 1 pilot,
 moves the fixed measuring machine from the owner's Mac to Purin (Windows), and records the machine state during every run.
-Version 3 adds the Stage 10 combustion scenario.
+Version 3 adds combustion. Version 4 adds the four Stage 14 workloads.
 Any change to fixtures, durations, controls, or thresholds
 bumps the version and is recorded in the history at the end.
 
@@ -18,10 +18,10 @@ The first three scenarios retain the v1 fixtures, timings, graphics and metrics.
 | Save and reload | `save` | `empty`, `slabee_double_10k`, `vanilla_double_10k`, `single_slab_10k` | Forced-save duration, join and ready durations after reopening, region size, state mismatches after reload. |
 | Active bubble columns | `bubble` | `vanilla`, `single`, `horizontal`, `mixed` | Server MSPT, item update time, velocity checks, measured displacement and frame-time percentiles. |
 | Combustion | `fire` | `vanilla`, `single`, `single_vertical`, `horizontal`, `vertical` | Server MSPT, time per scheduled fire tick, time per tick with burn-out, removals and surviving halves. |
-
-The remaining scenarios (random ticks, scheduled/neighbor bursts, sponge
-and falling blocks) get a new procedure version when their fixtures
-are introduced, each with its vanilla and Single Slab controls.
+| Grass, copper and leaves | `random` | `vanilla`, `single`, `double` | Random callbacks by material, spread, oxidation, decay and callback time per transition. |
+| Scheduled and neighbor updates | `burst` | Same three | Block/fluid dispatches, repeated neighbor notifications, peak pending ticks and completed changes. |
+| Sponge absorption | `sponge` | Same three | Search visits, overlapping water hits, unique removals, repeated drain attempts and wet components. |
+| Mass falling | `falling` | Same three | Released units, carriers, landing time, final material counts, drops, losses and duplicates. |
 
 ## Fixtures
 
@@ -119,6 +119,30 @@ Fire uses the fixed idle camera, minimal particles and a 60 FPS cap. The full
 netherrack floor holds the flame at normal height and the scene contains no
 moving collision probes. Lowered-fire rendering and collision would need a
 separate matched camera and entity workload to measure their cost.
+
+### Stage 14 workloads
+
+Each control occupies the same 8 × 8 grid with six blocks between centers.
+Vanilla uses full blocks with Slabee loaded. Single uses one active half per
+cell. Double uses the same half with the partner specified below. The arrays
+share chunk alignment, fixed camera, 60 FPS cap and minimal particles. Each
+trial warms up in a separate Double array. Fixture order rotates between trials.
+The complete server waves include fixture restoration, work and end-state checks.
+MSPT covers all three. Callback and absorption timers exclude fixture setup.
+
+| Scenario | One wave | Evidence required |
+| --- | --- | --- |
+| `random`, 20 ticks | 22 grass sources each have eight fresh dirt targets of the same fixture type. 21 fresh cut-copper cells and 21 unsupported natural oak-leaf cells complete the grid. Singles face up and Doubles have stone below. Each lane gets up to 16 calls to its live state's random-tick handler, stopping once its source changes. Minecraft random seed = wave number. Ambient random ticking stays off and leaf loot is disabled. | All three controls must agree on per-material callback counts, grass targets converted, exposed copper and decayed leaves. Double must preserve its stone partner. Time per transition divides total callback time by all three transition counts. This measures dispatched behavior at a fixed input rate; natural chunk sampling frequency is outside the measurement. |
+| `burst`, 120 ticks | A stone placement/removal sends neighbor updates to each dry tube coral. Beside it, one forced random tick melts ice in a lit two-cell trough. Minecraft schedules the subsequent water and coral updates. Doubles have stone below. | Each lane must melt, fill the second cell and finish with dead coral. Count actual block/fluid dispatches and neighbor notifications inside the fixture. A repeat is the same directed face notified twice or more in one tick. `queueMax` samples the overworld's combined pending block/fluid ticks immediately after fixture enqueue calls. Server ms per 1,000 events includes the whole wave. |
+| `sponge`, 20 ticks | Refill eight sources around each dry sponge, then send one neighbor notification. A horizontal Double has two dry sponge halves reaching the same ring. | Count actual breadth-first predicate visits, accepted water positions and drain attempts. Each lane must drain all eight cells once. Double must reach each twice, drain it once and wet both halves. Time per 1,000 wet units includes the triggering notification and search probes. |
+| `falling`, 40 ticks | Remove supports under 64 cells eight blocks above a flat landing pad. Sand and red sand alternate. Single faces east. Double adds the other material on the west. | Count distinct observed carriers, peak simultaneous carriers and ticks until the last lands. Check each lane and material separately, including remaining shaft blocks, carriers and item stack counts. Expect 64 landed units per wave for vanilla/single and 128 for Double, with zero drops, missing units or duplicates. |
+
+Each window starts when all lane chunks can tick and runs for a whole number
+of waves, rounding a shortened window up. The report rejects missing controls,
+incomplete server samples and inconsistent work totals before aggregating times.
+For a five-trial run, inspect the per-trial work counts alongside median and MAD.
+The timing probes themselves contribute to MSPT. In particular, `queueMax` reads
+both schedulers and sponge timings include the traversal counters.
 
 ## Fixed controls
 
@@ -275,6 +299,40 @@ A normal feature PR runs only its affected scenarios (`tools/b4_run.sh <dir> 5 i
 Each Stage completion and the beta.4 release candidate run the full suite.
 GitHub Actions never runs or judges this procedure.
 
+### Purin pilot for the four new scenarios
+
+After the current overnight run finishes, use a clean checkout of the recorded
+v4 commit, Purin server mode and High performance. Leave the timing overrides
+unset and use a fresh output path. From PowerShell:
+
+```powershell
+python tools\b4_run.py D:\Dev\Logs\SlabeePerf\stage14-v4-pilot 5 "random burst sponge falling"
+```
+
+Allow 7–8 hours for the four new scenarios. At 20 TPS the 20 fresh JVMs
+require 20 × (10 min warm-up + 3 × (0.5 min settle + 3 min measurement))
+= 6 h 50 min before startup, chunk readiness and reporting. All nine scenarios
+take approximately 17–19 hours for five trials using the earlier suite estimates.
+A second checkout for comparison takes another run of the same duration.
+
+Check for 20 successful trials and three controls per trial in `summary.json`.
+Review `monitor.md`, `environment.txt`, the JFR evidence, the measured waves,
+MSPT and frame-time distributions, queue peaks and conservation checks.
+Record flagged windows and repeat affected trials under matching conditions.
+Retain the raw files and commit the pilot summary as described under Raw data.
+After review, generate the separate v4 calibration with:
+
+```powershell
+python tools\b4_report.py thresholds D:\Dev\Logs\SlabeePerf\stage14-v4-pilot docs\perf\b4-thresholds-v4.json
+```
+
+The existing burst-time rule gives candidate thresholds for MSPT and frame
+times. Review the medians, MADs and candidate values before adopting them.
+Work counters determine trial validity and describe throughput. Comparisons
+without a calibrated file report the new timings as informational.
+For a short instrument check use one trial and e.g. 1/2/7 seconds for
+warm-up/settle/measure. Keep those results separate from the pilot.
+
 ## Thresholds
 
 `tools/b4_report.py` computes, per scenario, fixture, and metric, the median of the
@@ -344,6 +402,8 @@ MB per full run) stay outside Git, on Purin under `D:\Dev\Logs\SlabeePerf\<run n
 `docs/perf/runs/<run name>/`, and the PR that cites a run names its folder.
 
 ## History
+
+- v4 (2026-12-13): Added random, scheduled/neighbor, sponge and falling workloads. Purin calibration pending.
 
 - v3 (2026-12-13): Added five combustion fixtures, scheduled-tick and burn-out
   timings, and checks for the surviving wool slots. Full fire pilot pending.

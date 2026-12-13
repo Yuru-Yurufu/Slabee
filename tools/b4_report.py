@@ -96,6 +96,86 @@ METRICS = {
 }
 
 
+# v4 pilot metrics stay descriptive until a calibrated thresholds file is supplied.
+WORK_COUNTS = {
+    "random": "grassCalls copperCalls leafCalls spread oxidized decayed callbackNanos",
+    "burst": "blockTicks fluidTicks neighbors repeatNeighbors queueMax melted flowed deadCoral",
+    "sponge": "visited waterHits overlap drainCalls repeatDrains removed wet absorbNanos",
+    "falling": "released carriers peakCarriers landingTicks landed drops lost duplicated",
+}
+WORK_PERIOD = {"random": 20, "burst": 120, "sponge": 20, "falling": 40}
+for scenario, counters in WORK_COUNTS.items():
+    metrics = {k: ("info", "ms", k) for k in
+               ("mspt_mean", "mspt_p50", "mspt_p95", "mspt_p99", "frame_p50", "frame_p95", "frame_p99")}
+    for k in ("waves ticks mismatches " + counters).split():
+        metrics[k] = ("info", "ns" if k.endswith("Nanos") else "count", k)
+    if scenario == "random":
+        metrics["ms_per_1k_callbacks"] = ("info", "ms", "Callback time per 1,000 calls")
+        metrics["callbacks_per_sec"] = ("info", "回/s", "Random callbacks")
+        metrics["us_per_transition"] = ("info", "µs", "Callback time per changed cell")
+    if scenario == "sponge":
+        metrics["ms_per_1k_wet"] = ("info", "ms", "Absorption time per 1,000 wet components")
+    if scenario == "burst":
+        metrics["server_ms"] = ("info", "ms", "Server tick time across waves")
+        metrics["ms_per_1k_events"] = ("info", "ms", "Server time per 1,000 dispatches")
+    if scenario == "falling":
+        metrics["ms_per_1k_landed"] = ("info", "ms", "Server time per 1,000 landed units")
+        metrics["ticks_to_land"] = ("info", "tick", "Mean time until the final carrier landed")
+    METRICS[scenario] = metrics
+
+
+def work_errors(doc):
+    scenario = doc["scenario"]
+    results = doc.get("results", [])
+    if sorted(r.get("fixture", "") for r in results) != ["double", "single", "vanilla"]:
+        yield "missing or duplicate v4 fixture"
+    yield from (r["error"] for r in results if "error" in r)
+    period = WORK_PERIOD[scenario]
+    seconds = doc.get("measureSeconds", 0)
+    if doc.get("procedureVersion") != 4 or type(seconds) is not int or seconds <= 0:
+        yield "invalid v4 measurement window"
+        return
+    waves = math.ceil(seconds * 20 / period)
+    for r in results:
+        name = r.get("fixture", "?")
+        w = r.get("work", {})
+        required = ("waves ticks mismatches " + WORK_COUNTS[scenario]).split()
+        if not all(type(w.get(k)) is int and w[k] >= 0 for k in required):
+            yield f"{name}: missing or invalid work counters ({r.get('error', 'incomplete')})"
+            continue
+        cells = waves * 64
+        units = cells * (2 if name == "double" else 1)
+        samples_ok = all(isinstance(a, list) and a and all(type(v) is int and v >= 0 for v in a) and max(a) > 0
+                         for a in (r.get("serverTickMicros"), r.get("frameMicros")))
+        valid = (samples_ok and not r.get("error") and r.get("components") == 64
+                 and r.get("measuredSeconds", 0) > 0 and w["mismatches"] == 0
+                 and w["waves"] == waves and w["ticks"] == len(r.get("serverTickMicros", [])) == waves * period)
+        if scenario == "random":
+            valid = (valid and w["grassCalls"] == 22 * 16 * waves and w["leafCalls"] == w["decayed"] == 21 * waves
+                     and 21 * waves <= w["copperCalls"] <= 21 * 16 * waves and 0 < w["oxidized"] <= 21 * waves
+                     and 0 < w["spread"] <= 22 * 8 * waves and w["callbackNanos"] > 0)
+        elif scenario == "burst":
+            valid = (valid and w["melted"] == w["flowed"] == w["deadCoral"] == cells
+                     and w["blockTicks"] >= cells and w["fluidTicks"] >= cells and w["queueMax"] >= 64
+                     and w["neighbors"] >= cells and 0 <= w["repeatNeighbors"] <= w["neighbors"])
+        elif scenario == "sponge":
+            valid = (valid and w["wet"] == units and w["removed"] == w["drainCalls"] == cells * 8
+                     and w["waterHits"] == units * 8 and w["overlap"] == (units - cells) * 8
+                     and w["visited"] >= w["waterHits"] and w["repeatDrains"] == 0 and w["absorbNanos"] > 0)
+        else:
+            valid = (valid and w["released"] == w["carriers"] == w["landed"] == units
+                     and 0 < w["peakCarriers"] <= units // waves and waves < w["landingTicks"] <= period * waves
+                     and w["drops"] == w["lost"] == w["duplicated"] == 0)
+        if not valid:
+            yield f"{name}: incomplete work or sample window: {w}"
+    if scenario == "random" and len(results) == 3:
+        # Identical per-wave seeds and starting materials must produce comparable work.
+        keys = ("grassCalls", "copperCalls", "leafCalls", "spread", "oxidized", "decayed")
+        totals = [tuple(r.get("work", {}).get(k) for k in keys) for r in results]
+        if any(total != totals[0] for total in totals[1:]):
+            yield "random callback or transition totals differ between matched controls"
+
+
 def percentile(sorted_values, p):
     if not sorted_values:
         return float("nan")
@@ -107,7 +187,7 @@ def percentile(sorted_values, p):
 def trial_metrics(scenario, result):
     """1試行の1つの fixture の結果から、指標の値を出す"""
     m = {}
-    if scenario in ("idle", "render", "bubble", "fire"):
+    if scenario in ("idle", "render", "bubble", "fire") or scenario in WORK_COUNTS:
         ticks = sorted(x / 1000.0 for x in result.get("serverTickMicros", []))
         frames = sorted(x / 1000.0 for x in result.get("frameMicros", []))
         be = result.get("blockEntityTickMicros", [])
@@ -128,6 +208,23 @@ def trial_metrics(scenario, result):
             m["frame_p95"] = percentile(frames, 0.95)
             m["frame_p99"] = percentile(frames, 0.99)
             m["fps_info"] = len(frames) / seconds
+        if scenario in WORK_COUNTS:
+            w = result["work"]
+            m.update(w)
+            if scenario == "random":
+                calls = w["grassCalls"] + w["copperCalls"] + w["leafCalls"]
+                m["callbacks_per_sec"] = calls / seconds
+                m["ms_per_1k_callbacks"] = w["callbackNanos"] / 1000 / calls
+                m["us_per_transition"] = w["callbackNanos"] / 1000 / (w["spread"] + w["oxidized"] + w["decayed"])
+            elif scenario == "burst":
+                m["server_ms"] = sum(ticks)
+                m["ms_per_1k_events"] = sum(ticks) * 1000 / (w["blockTicks"] + w["fluidTicks"] + w["neighbors"])
+            elif scenario == "sponge":
+                m["ms_per_1k_wet"] = w["absorbNanos"] / 1000 / w["wet"]
+            else:
+                m["ms_per_1k_landed"] = sum(ticks) * 1000 / w["landed"]
+                m["ticks_to_land"] = w["landingTicks"] / w["waves"]
+            return {k: v for k, v in m.items() if k in METRICS[scenario]}
         if scenario == "fire":
             f = result["fire"]
             single, pos, neg, both = (f[k] for k in ("singleBurns", "positiveOnlyBurns", "negativeOnlyBurns", "bothBurns"))
@@ -260,6 +357,13 @@ def load_run(run_dir):
         trials.append({"scenario": scenario, "trial": doc["trial"], "file": str(result_file.relative_to(run_dir)),
                        "procedureVersion": doc.get("procedureVersion", 1), "trialSeconds": doc.get("trialSeconds"), "environment": doc.get("environment"),
                        "jfr": jfr_evidence(result_file.parent / "recording.jfr")})
+        if scenario in WORK_COUNTS:
+            trials[-1]["window"] = [doc.get(k) for k in ("warmupSeconds", "settleSeconds", "measureSeconds")]
+            trials[-1]["errors"] = list(work_errors(doc))
+            if result_file.parent.parent.name != scenario or result_file.parent.name != f"trial-{doc['trial']}":
+                trials[-1]["errors"].append("scenario or trial does not match output directory")
+            if trials[-1]["errors"]:
+                continue
         if scenario == "bubble":
             trials[-1]["errors"] = list(bubble_errors(doc))
         if scenario == "fire":
@@ -275,6 +379,22 @@ def load_run(run_dir):
             fixture_metrics = data.setdefault(scenario, {}).setdefault(result["fixture"], {})
             for name, value in trial_metrics(scenario, result).items():
                 fixture_metrics.setdefault(name, []).append(value)
+    # A crashed JVM can leave no JSON. Recover the intended v4 run matrix from the runner log.
+    events = run_dir / "events.jsonl"
+    if events.exists():
+        observed = {(t["scenario"], t["trial"]) for t in trials}
+        for line in events.read_text(encoding="utf-8").splitlines():
+            event = json.loads(line)
+            if event["event"] == "run-start":
+                for scenario in set(event["scenarios"]).intersection(WORK_COUNTS):
+                    for trial in range(1, event["trials"] + 1):
+                        if (scenario, trial) not in observed:
+                            trials.append({"scenario": scenario, "trial": trial, "procedureVersion": 4,
+                                           "errors": ["missing result.json"]})
+            if event["event"] == "trial-end" and event["scenario"] in WORK_COUNTS and event["status"] != 0:
+                for t in trials:
+                    if (t["scenario"], t["trial"]) == (event["scenario"], event["trial"]):
+                        t.setdefault("errors", []).append(f"JVM exit {event['status']}")
     return data, trials
 
 
@@ -380,16 +500,27 @@ def render_summary(summary):
         lines.append("値は試行の中央値（MAD）。")
         lines.append("")
         names = list(METRICS.get(scenario, {}).keys())
-        header = "| fixture | " + " | ".join(f"{n}（{METRICS[scenario][n][1]}）" for n in names) + " |"
-        lines.append(header)
-        lines.append("|" + " --- |" * (len(names) + 1))
-        for fixture, metrics in fixtures.items():
-            cells = []
+        if scenario in WORK_COUNTS:
+            controls = ("vanilla", "single", "double")
+            lines.extend(["| 指標 | vanilla | single | double |", "| --- | --- | --- | --- |"])
             for n in names:
-                s = metrics.get(n)
                 unit = METRICS[scenario][n][1]
-                cells.append("-" if s is None else f"{fmt(s['median'], unit)}（{fmt(s['mad'], unit)}）")
-            lines.append(f"| {fixture} | " + " | ".join(cells) + " |")
+                cells = []
+                for control in controls:
+                    stat = fixtures[control][n]
+                    cells.append(f"{fmt(stat['median'], unit)}（{fmt(stat['mad'], unit)}）")
+                lines.append(f"| {n}（{unit}） | " + " | ".join(cells) + " |")
+        else:
+            header = "| fixture | " + " | ".join(f"{n}（{METRICS[scenario][n][1]}）" for n in names) + " |"
+            lines.append(header)
+            lines.append("|" + " --- |" * (len(names) + 1))
+            for fixture, metrics in fixtures.items():
+                cells = []
+                for n in names:
+                    s = metrics.get(n)
+                    unit = METRICS[scenario][n][1]
+                    cells.append("-" if s is None else f"{fmt(s['median'], unit)}（{fmt(s['mad'], unit)}）")
+                lines.append(f"| {fixture} | " + " | ".join(cells) + " |")
         lines.append("")
         # 1,000個あたりの増分（何も置いていない場所との差）
         empty = fixtures.get("empty")
@@ -424,6 +555,14 @@ def write_thresholds(run_dir, out_file):
     version = versions.pop()
     if version != 1 and Path(out_file).name == "b4-thresholds-v1.json":
         raise ValueError(f"Use a separate threshold file for version {version}")
+    if version >= 4 and Path(out_file).name == "b4-thresholds-v3.json":
+        raise ValueError("Use a separate threshold file for version 4")
+    pilot = [t for t in summary["trials"] if t["scenario"] in WORK_COUNTS]
+    if pilot:
+        for scenario in WORK_COUNTS:
+            group = [t for t in pilot if t["scenario"] == scenario]
+            if sorted(t["trial"] for t in group) != list(range(1, 6)) or any(t["window"] != [600, 30, 180] for t in group):
+                raise ValueError("v4 calibration requires all four scenarios, five full trials each")
     if version >= 3 and Path(out_file).name == "b4-thresholds-v2.json":
         raise ValueError(f"Use a separate threshold file for version {version}")
     doc = {
@@ -438,6 +577,8 @@ def write_thresholds(run_dir, out_file):
         for fixture, metrics in fixtures.items():
             for name, s in metrics.items():
                 kind, unit, _ = METRICS.get(scenario, {}).get(name, ("info", "", ""))
+                if scenario in WORK_COUNTS and name.startswith(("mspt_", "frame_p")):
+                    kind = "burst"
                 if kind in ("info",):
                     continue
                 entry = {"kind": kind, "unit": unit, "pilotMedian": s["median"], "pilotMad": s["mad"]}
@@ -460,6 +601,19 @@ def compare(baseline_dir, candidate_dir, thresholds_file=None):
         raise ValueError("Missing candidate fire scenario")
     if "bubble" in base and "bubble" not in cand:
         raise ValueError("Missing candidate bubble scenario")
+    for t in baseline_trials + candidate_trials:
+        if t["scenario"] in WORK_COUNTS and t.get("errors"):
+            raise ValueError(f"Invalid {t['scenario']} trial; see report.md")
+    for scenario in WORK_COUNTS:
+        if scenario not in base:
+            if scenario in cand:
+                raise ValueError(f"Missing baseline {scenario} scenario")
+            continue
+        if scenario not in cand:
+            raise ValueError(f"Missing candidate {scenario} scenario")
+        windows = {tuple(t["window"]) for t in baseline_trials + candidate_trials if t["scenario"] == scenario}
+        if len(windows) != 1:
+            raise ValueError(f"Incompatible {scenario} measurement windows")
     versioned = {}
     if thresholds_file:
         thresholds = json.loads(Path(thresholds_file).read_text(encoding="utf-8"))
@@ -467,6 +621,8 @@ def compare(baseline_dir, candidate_dir, thresholds_file=None):
             raise ValueError("Bubble comparisons require v2 thresholds")
         if "fire" in base and thresholds["version"] < 3:
             raise ValueError("Fire comparisons require v3 thresholds")
+        if set(base).intersection(WORK_COUNTS) and thresholds["version"] < 4:
+            raise ValueError("Stage 14 scenario comparisons require v4 thresholds")
         versioned = thresholds["metrics"]
     lines = [f"# B4 比較", "", f"- 基準：`{baseline_dir}`", f"- 比べる：`{candidate_dir}`",
              f"- しきい値：{thresholds_file or 'この基準の MAD から計算（版付きファイルなし）'}", "",
@@ -483,6 +639,10 @@ def compare(baseline_dir, candidate_dir, thresholds_file=None):
                 c = statistics.median(other)
                 delta = c - b
                 key = f"{scenario}/{fixture}/{name}"
+                if scenario in WORK_COUNTS and thresholds_file and name.startswith(("mspt_", "frame_p")):
+                    if key not in versioned:
+                        raise ValueError(f"Missing calibrated v4 threshold for {key}")
+                    kind = versioned[key]["kind"]
                 if kind == "info":
                     verdict, t = "参考", None
                 elif kind == "zero":
@@ -501,6 +661,8 @@ def compare(baseline_dir, candidate_dir, thresholds_file=None):
                 lines.append(f"| {key} | {fmt(b, unit)} | {fmt(c, unit)} | {fmt(delta, unit)} | {fmt(t, unit)} | {verdict} |")
     lines.append("")
     lines.append(f"後退・失敗：{regressions} 件")
+    if not thresholds_file and set(base).intersection(WORK_COUNTS):
+        lines.append("新しい4場面の時間は参考値。性能判定には Purin の v4 しきい値を使う。")
     print("\n".join(lines))
     return regressions
 
@@ -508,7 +670,7 @@ def compare(baseline_dir, candidate_dir, thresholds_file=None):
 def main(argv):
     if len(argv) >= 2 and argv[0] == "summarize":
         summary = summarize(argv[1])
-        return int(any(t.get("errors") for t in summary["trials"] if t["scenario"] in ("bubble", "fire")))
+        return int(any(t.get("errors") for t in summary["trials"] if t["scenario"] in ("bubble", "fire") or t["scenario"] in WORK_COUNTS))
     if len(argv) >= 3 and argv[0] == "thresholds":
         write_thresholds(argv[1], argv[2])
         return 0
