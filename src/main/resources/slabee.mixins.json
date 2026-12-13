@@ -38,6 +38,8 @@
         "SoulFireBlockMixin",
         "LavaFluidMixin",
         "DoubleSlabGravityTickMixin",
+        "CropBlockMixin",
+        "StemBlockMixin",
         "PlantBlockMixin",
         "PlantPlacementMixin",
         "BlockViewMixin",
