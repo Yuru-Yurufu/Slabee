@@ -763,9 +763,10 @@ gate, not an unanswered design decision. The spike is not the Stage 6 implementa
   and the non-leaf loot and XP rules below for later Stage 14 PRs.
 - 2026-12-13: Stage 14 A2 piston and sculk safety. Powered pistons exercised
   both Single shapes for all 266 materials (532 block registrations). Each has `NORMAL` piston behavior.
-  The two bedrock halves refuse movement through hardness −1. All other Singles
-  move. Vanilla checks the full block IDs for obsidian, crying obsidian and
-  reinforced deepslate, so their halves can move. Horizontal and both vertical Double
+  The two bedrock halves refuse movement through hardness −1. Vanilla checks the
+  full block IDs for obsidian, crying obsidian and reinforced deepslate, so their
+  halves originally moved; the owner chose vanilla parity on 2026-12-14, and those
+  six halves now use `BLOCK` piston behavior. All other Singles move. Horizontal and both vertical Double
   containers refuse push and sticky pull because they have block entities.
   Tests cover the 12-cell limit, 13 cells, a blocked destination, moving Singles
   saved mid-stroke, light and mushroom face state in reloaded Doubles, and the
@@ -1160,9 +1161,9 @@ recorded beside its evidence rather than being redefined at release time.
   beta.4 stability checks around a vanilla catalyst remain in scope.
 - Component-only piston movement, moving-component payloads, and component-level
   push-chain/recombination logic. Beta.4 verifies cell-level safety only.
-  Owner ideas for a later update (2026-12-13): a pushed half could join an
-  opposite half in the destination cell to form a Double; a Double could move as
-  one unit, with both halves following a sticky piston or slime block like a
+  Owner ideas for a later update (2026-12-13; Double movement targeted at
+  beta.5): a pushed half could join an opposite half in the destination cell to
+  form a Double; a Double could move as one unit, with both halves following a sticky piston or slime block like a
   vanilla double slab; a Double containing an immovable half stays immovable.
 
 These exclusions do not excuse regressions in current mappings. They prevent the
