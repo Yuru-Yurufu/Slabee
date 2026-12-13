@@ -58,7 +58,6 @@ abstract class FallingBlockPayloadMixin implements FallingCarrier {
             ci.cancel();
             return;
         }
-        if (destroyedOnLanding && entity.isOnGround()) return;
-        if (FallingTransfer.afterMove(world, entity, slabee$payload)) ci.cancel();
+        if (FallingTransfer.afterMove(world, entity, slabee$payload, destroyedOnLanding)) ci.cancel();
     }
 }

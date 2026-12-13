@@ -370,7 +370,6 @@ public class FallingGameTests implements FabricGameTest {
             s.inventory(total, 0);
             ctx.assertFalse(FallingTransfer.start(s.world(), ref, s.world()::spawnEntity), "full support");
             s.startTransport();
-            if (material == Blocks.WHITE_CONCRETE_POWDER) FallingTransfer.start(s.world(), ref, s.world()::spawnEntity);
             if (paired && side == Direction.UP) {
                 ctx.assertTrue(ComponentLookup.get(s.world(), s.source, ref.location()).orElseThrow().equals(ref), "upper must stay on partner");
                 s.inventory(2, 0);
@@ -556,6 +555,142 @@ public class FallingGameTests implements FabricGameTest {
         if (expected == Landing.DROP) s.expectDrop(arriving.getBlock());
         s.world().removeBlock(at.up(), false);
         s.clear();
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "powder_water")
+    public void fastPowderSweepsSourcesButOnlyDetectsFlowAtItsEndpoint(TestContext ctx) {
+        var s = new Shaft(ctx);
+        var flowing = Blocks.WATER.getDefaultState().with(Properties.LEVEL_15, 4);
+        for (var water : List.of(Blocks.WATER.getDefaultState(), flowing)) for (boolean fast : List.of(false, true)) {
+            s.prepare(Blocks.BLUE_CONCRETE_POWDER, Direction.UP, false);
+            var at = s.source.down(3);
+            s.world().setBlockState(at, water, Block.FORCE_STATE);
+            s.startTransport();
+            var entity = s.onlyCarrier();
+            if (fast) {
+                entity.setVelocity(0, -5, 0);
+                tick(entity);
+                ctx.assertTrue(entity.getY() < at.getY(), "both endpoints should be dry");
+            }
+            finishFlight(ctx, entity);
+            if (fast && water == flowing) {
+                s.expect(at, flowing);
+                s.expect(s.landing(), half(Blocks.BLUE_CONCRETE_POWDER, Direction.DOWN));
+            } else {
+                s.expect(at, half(Blocks.BLUE_CONCRETE, Direction.DOWN).with(Properties.WATERLOGGED, water != flowing));
+                s.expect(s.landing(), Blocks.AIR.getDefaultState());
+            }
+            s.inventory(1, 0);
+            // Run the full vanilla block down the same shaft with the same water and velocity.
+            s.world().setBlockState(s.landing(), Blocks.AIR.getDefaultState());
+            s.world().setBlockState(at, water, Block.FORCE_STATE);
+            var powder = Blocks.BLUE_CONCRETE_POWDER.getDefaultState();
+            s.world().setBlockState(s.source, powder);
+            var vanilla = FallingBlockEntity.spawnFromBlock(s.world(), s.source, powder);
+            if (fast) vanilla.setVelocity(0, -5, 0);
+            finishFlight(ctx, vanilla);
+            if (fast && water == flowing) {
+                s.expect(at, flowing);
+                s.expect(s.landing(), powder);
+            } else {
+                s.expect(at, Blocks.BLUE_CONCRETE.getDefaultState());
+                s.expect(s.landing(), Blocks.AIR.getDefaultState());
+            }
+            s.world().setBlockState(at, Blocks.AIR.getDefaultState());
+            s.clear();
+        }
+        ctx.complete();
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "powder_water")
+    public void sweptSourceInBottomCellHardensBeforeVoidRemoval(TestContext ctx) {
+        var world = ctx.getWorld();
+        var bottom = ctx.getAbsolutePos(new BlockPos(1, 0, 1)).withY(world.getBottomY());
+        var s = new Shaft(ctx, bottom, bottom.up(4));
+        var terrain = new HashMap<BlockPos, BlockState>();
+        try {
+            for (int i = 0; i <= 4; i++) {
+                var at = bottom.up(i);
+                terrain.put(at, world.getBlockState(at));
+                world.setBlockState(at, Blocks.AIR.getDefaultState(), Block.FORCE_STATE);
+            }
+            s.prepare(Blocks.YELLOW_CONCRETE_POWDER, Direction.UP, false);
+            world.setBlockState(bottom, Blocks.WATER.getDefaultState(), Block.FORCE_STATE);
+            s.startTransport();
+            var entity = s.onlyCarrier();
+            entity.setVelocity(0, -6, 0);
+            tick(entity);
+            ctx.assertTrue(entity.isRemoved() && entity.getY() < bottom.getY(), "cross water before leaving the world");
+            s.expect(bottom, half(Blocks.YELLOW_CONCRETE, Direction.DOWN).with(Properties.WATERLOGGED, true));
+            s.inventory(1, 0);
+        } finally {
+            terrain.forEach((at, state) -> world.setBlockState(at, state, Block.FORCE_STATE));
+        }
+        ctx.complete();
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "powder_water")
+    public void waterAtTheLandingSlotConvertsOnlyTheArrivingPowder(TestContext ctx) {
+        var s = new Shaft(ctx);
+        for (var side : List.of(Direction.WEST, Direction.SOUTH, Direction.UP)) {
+            var wood = half(Blocks.BIRCH_PLANKS, side.getOpposite());
+            for (boolean logged : List.of(false, true)) {
+                var ref = s.prepare(Blocks.RED_CONCRETE_POWDER, side, false);
+                s.world().setBlockState(s.landing(), wood.with(Properties.WATERLOGGED, logged));
+                // Dry partner, exposed side water (upper slot uses a horizontal neighbor).
+                var water = s.landing().offset(side == Direction.UP ? Direction.NORTH : side);
+                if (!logged) s.world().setBlockState(water, Blocks.WATER.getDefaultState(), Block.FORCE_STATE);
+                s.startTransport();
+                var restored = reloadInFlight(s, s.onlyCarrier(), ref);
+                finishFlight(ctx, restored);
+                var cell = ComponentLookup.resolve(s.world(), s.landing()).orElseThrow();
+                ctx.assertTrue(cell.isDouble() && cell.components().stream().anyMatch(r -> r.state() == half(Blocks.RED_CONCRETE, side))
+                        && cell.components().stream().anyMatch(r -> r.state() == wood), "wet landing in " + side + " slot");
+                s.inventory(2, 0);
+                if (!logged) s.world().setBlockState(water, Blocks.AIR.getDefaultState());
+                s.clear();
+            }
+        }
+        ctx.complete();
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "powder_water")
+    public void waterArrivingDuringTakeoffKeepsExactlyOneConcreteHalf(TestContext ctx) {
+        var s = new Shaft(ctx);
+        var ref = s.prepare(Blocks.CYAN_CONCRETE_POWDER, Direction.WEST, true);
+        s.world().breakBlock(s.source.down(), false);
+        boolean started = FallingTransfer.start(s.world(), ref, carrier -> {
+            if (!s.world().spawnEntity(carrier)) return false;
+            s.world().setBlockState(s.source.west(), Blocks.WATER.getDefaultState());
+            return true;
+        });
+        ctx.assertFalse(started, "stale powder carrier must be discarded");
+        var cell = ComponentLookup.resolve(s.world(), s.source).orElseThrow();
+        ctx.assertTrue(cell.isDouble() && cell.components().getFirst().state() == half(Blocks.OAK_PLANKS, Direction.EAST)
+                && cell.components().getLast().state() == half(Blocks.CYAN_CONCRETE, Direction.WEST), "wrong halves after race");
+        s.inventory(2, 0);
+        ctx.complete();
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "powder_water")
+    public void cancelDropAlsoDiscardsPowderWhenWaterEndsTheFlight(TestContext ctx) {
+        var s = new Shaft(ctx);
+        s.prepare(Blocks.GREEN_CONCRETE_POWDER, Direction.EAST, false);
+        var water = s.source.down(3);
+        s.world().setBlockState(water, Blocks.WATER.getDefaultState(), Block.FORCE_STATE);
+        s.startTransport();
+        var original = s.onlyCarrier();
+        var nbt = save(ctx, original);
+        nbt.putBoolean("CancelDrop", true);
+        original.discard();
+        var restored = (FallingBlockEntity)EntityType.getEntityFromNbt(nbt, s.world()).orElseThrow();
+        ctx.assertTrue(s.world().spawnEntity(restored), "restore CancelDrop carrier");
+        restored.setVelocity(0, -5, 0);
+        tick(restored);
+        ctx.assertTrue(restored.isRemoved() && !restored.isOnGround(), "water should end CancelDrop flight");
+        s.expect(water, Blocks.WATER.getDefaultState());
+        s.inventory(0, 0);
+        ctx.complete();
     }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "b1")
@@ -886,6 +1021,15 @@ public class FallingGameTests implements FabricGameTest {
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "b1_chunk", tickLimit = SlabeeTestUtil.CHUNK_RELOAD_TICKS)
     public void crossingGravelSurvivesRealChunkUnload(TestContext ctx) {
+        crossingChunk(ctx, Blocks.GRAVEL, Blocks.GRAVEL);
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "powder_chunk", tickLimit = SlabeeTestUtil.CHUNK_RELOAD_TICKS)
+    public void crossingPowderHardensAfterRealChunkUnload(TestContext ctx) {
+        crossingChunk(ctx, Blocks.MAGENTA_CONCRETE_POWDER, Blocks.MAGENTA_CONCRETE);
+    }
+
+    private static void crossingChunk(TestContext ctx, Block material, Block result) {
         var world = ctx.getWorld();
         var west = new ChunkPos(ctx.getAbsolutePos(new BlockPos(2048, 1, 2048)));
         var east = new ChunkPos(west.x + 1, west.z);
@@ -896,14 +1040,14 @@ public class FallingGameTests implements FabricGameTest {
         world.setChunkForced(east.x, east.z, true);
         ctx.createTimedTaskRunner().createAndAdd(() -> {
             ctx.assertTrue(world.shouldTickEntity(from) && world.shouldTickEntity(landing), "waiting for both entity-ticking chunks");
-        }).createAndAddReported(() -> crossAndUnload(ctx, shaft, west, east));
+        }).createAndAddReported(() -> crossAndUnload(ctx, shaft, west, east, material, result));
     }
 
-    private static void crossAndUnload(TestContext ctx, Shaft shaft, ChunkPos west, ChunkPos east) {
+    private static void crossAndUnload(TestContext ctx, Shaft shaft, ChunkPos west, ChunkPos east, Block material, Block result) {
         var world = shaft.world();
         var from = shaft.source;
         var landing = shaft.landing();
-        var ref = shaft.prepare(Blocks.GRAVEL, Direction.NORTH, true);
+        var ref = shaft.prepare(material, Direction.NORTH, true);
         world.setBlockState(landing, Blocks.WATER.getDefaultState(), Block.FORCE_STATE);
         shaft.startTransport();
         var original = shaft.onlyCarrier();
@@ -931,10 +1075,10 @@ public class FallingGameTests implements FabricGameTest {
             shaft.inventory(1, 1);
             shaft.expect(from, half(Blocks.OAK_PLANKS, Direction.SOUTH));
         }).createAndAdd(() -> {
-            ctx.assertTrue(world.getBlockState(landing).isOf(half(Blocks.GRAVEL, Direction.NORTH).getBlock()), "waiting for landing after reload");
+            ctx.assertTrue(world.getBlockState(landing).isOf(half(result, Direction.NORTH).getBlock()), "waiting for landing after reload");
         }).createAndAddReported(() -> {
             try {
-                shaft.expect(landing, half(Blocks.GRAVEL, Direction.NORTH).with(Properties.WATERLOGGED, true));
+                shaft.expect(landing, half(result, Direction.NORTH).with(Properties.WATERLOGGED, true));
                 shaft.expect(from, half(Blocks.OAK_PLANKS, Direction.SOUTH));
                 shaft.inventory(2, 0);
                 ctx.assertTrue(world.getEntity(original.getUuid()) == null, "carrier survived landing");
