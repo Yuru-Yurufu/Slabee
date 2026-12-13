@@ -26,6 +26,7 @@ public class DoubleSlabBlockModelLoadingPlugin implements ModelLoadingPlugin {
     public void onInitializeModelLoader(Context context) {
         // モデルの読み込み（起動時・リソースの再読み込み時）のたびに、古いテクスチャ配置のメッシュを捨てる
         AbstractConnectGlassModel.clearMeshCaches();
+        MushroomSlabModels.register(context);
 
         // 【描画の試作】焼き上がったダブルハーフのモデルを包み、普通のハーフもチャンクの描画に焼き込む
         context.modifyModelAfterBake().register((model, ctx) -> {
@@ -203,7 +204,7 @@ public class DoubleSlabBlockModelLoadingPlugin implements ModelLoadingPlugin {
     /** 専用のガラスモデルで描く種類か。それ以外のハーフは、元のハーフのモデルで描く */
     private static boolean hasGlassModel(String variant) {
         return switch (variant) {
-            case "normal", "non_opaque", "spreadable", "ice" -> false;
+            case "normal", "non_opaque", "spreadable", "ice", "oxidizable" -> false;
             default -> true;
         };
     }

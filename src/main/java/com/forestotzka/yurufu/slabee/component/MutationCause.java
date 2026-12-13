@@ -30,7 +30,7 @@ public record MutationCause(Kind kind, @Nullable Entity entity, ItemStack tool) 
         NATURAL(false, false),
         /** 葉の自然消滅。葉ハーフだけが道具なしでドロップする */
         LEAF_DECAY(true, false),
-        /** 燃えて消えた。ドロップ・効果なし（バニラの火と同じ） */
+        /** 燃えて消えた。ドロップ・破壊音なし、ハーフごとに BLOCK_DESTROY */
         COMBUSTION(false, false),
         /** 落下するブロックに移った。ハーフは消えずに移動するので、ドロップ・効果なし */
         FALLING_TRANSFER(false, false);
