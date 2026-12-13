@@ -240,7 +240,7 @@ public class LoweredPlantGameTests implements FabricGameTest {
             var bottom = SlabeeTestUtil.half(source, Direction.DOWN);
             world.setBlockState(floor, bottom);
             Block existing = source == Blocks.MOSS_BLOCK ? Blocks.FLOWERING_AZALEA : Blocks.WARPED_FUNGUS;
-            ctx.assertTrue(existing.getDefaultState().canPlaceAt(world, owner), "既存の植生は置ける " + existing);
+            ctx.assertFalse(existing.getDefaultState().canPlaceAt(world, owner), "下げられない植生は置けない " + existing);
             for (Block excluded : List.of(existing, Blocks.AZALEA, Blocks.OAK_SAPLING, Blocks.CRIMSON_FUNGUS,
                     Blocks.BROWN_MUSHROOM, Blocks.TWISTING_VINES, Blocks.HANGING_ROOTS)) {
                 ctx.assertFalse(LoweredPlants.lowered(world, owner, excluded.getDefaultState()), "対象外 " + excluded);
