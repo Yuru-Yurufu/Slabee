@@ -4,6 +4,11 @@ import com.forestotzka.yurufu.slabee.SlabeeUtils;
 import com.forestotzka.yurufu.slabee.network.BreakOverlaySync;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.forestotzka.yurufu.slabee.component.WaxAdvancement;
+import com.llamalad7.mixinextras.sugar.Local;
+import net.minecraft.advancement.criterion.ItemCriterion;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.ItemUsageContext;
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
@@ -24,6 +29,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ServerPlayerInteractionManager.class)
 public class ServerPlayerInteractionManagerMixin {
+
+    // アイテム使用成功時の既存の進捗判定に、変更前の銅を渡す。
+    @WrapOperation(method = "interactBlock", at = @At(value = "INVOKE", ordinal = 1,
+            target = "Lnet/minecraft/advancement/criterion/ItemCriterion;trigger(Lnet/minecraft/server/network/ServerPlayerEntity;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/item/ItemStack;)V"))
+    private void checkWaxAdvancement(ItemCriterion criterion, ServerPlayerEntity user, BlockPos pos, ItemStack stack,
+                                     Operation<Void> original, @Local ItemUsageContext context) {
+        var check = ((WaxAdvancement.Context) context).slabee$getWaxCheck();
+        if (check == null) original.call(criterion, user, pos, stack);
+        else check.run(() -> original.call(criterion, user, pos, stack));
+    }
 
     @Shadow @Final protected ServerPlayerEntity player;
     @Shadow private boolean mining;
