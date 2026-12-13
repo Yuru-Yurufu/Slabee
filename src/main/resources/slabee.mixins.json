@@ -43,6 +43,7 @@
         "RaycastContextAccessor",
         "DegradableMixin",
         "SpreadableBlockMixin",
+        "HoeItemMixin",
         "ShovelItemMixin",
         "SlabBlockMixin",
         "SnowBlockMixin"

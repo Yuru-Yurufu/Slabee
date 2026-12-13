@@ -14,7 +14,7 @@ public class DoubleSlabBlockEntity extends AbstractDoubleSlabBlockEntity {
 
     @Override
     public VoxelShape getPositiveOutlineShape() {
-        if (this.positiveSlabState.isOf(ModBlocks.DIRT_PATH_SLAB)) {
+        if (ModBlocks.hasLoweredSoilSurface(this.positiveSlabState)) {
             return DirtPathSlabBlock.TOP_SHAPE;
         } else {
             return Block.createCuboidShape(0.0, 8.0, 0.0, 16.0, 16.0, 16.0);
