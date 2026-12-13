@@ -132,19 +132,8 @@ public class DoubleVerticalSlabBlock extends AbstractDoubleSlabBlock {
     @Override
     protected VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
         if (world.getBlockEntity(pos) instanceof DoubleVerticalSlabBlockEntity entity) {
-            boolean bl1 = ModBlocks.hasLoweredSoilSurface(entity.getPositiveSlabState());
-            boolean bl2 = ModBlocks.hasLoweredSoilSurface(entity.getNegativeSlabState());
-            if (bl1 && bl2) {
-                return DIRT_PATH_COLLISION_SHAPE;
-            } else if (bl1) {
-                if (entity.isX()) return DIRT_PATH_COLLISION_SHAPE_EAST;
-                else return DIRT_PATH_COLLISION_SHAPE_SOUTH;
-            } else if (bl2) {
-                if (entity.isX()) return DIRT_PATH_COLLISION_SHAPE_WEST;
-                else return DIRT_PATH_COLLISION_SHAPE_NORTH;
-            }
+            return VoxelShapes.union(entity.getPositiveOutlineShape(), entity.getNegativeOutlineShape());
         }
-
         return VoxelShapes.fullCube();
     }
 

@@ -2,6 +2,8 @@ package com.forestotzka.yurufu.slabee.component;
 
 import com.forestotzka.yurufu.slabee.block.AbstractDoubleSlabBlock;
 import com.forestotzka.yurufu.slabee.block.VerticalSlabBlock;
+import com.forestotzka.yurufu.slabee.block.DoubleSlabRenderData;
+import com.forestotzka.yurufu.slabee.block.ModBlocks;
 import net.minecraft.block.*;
 import net.minecraft.block.enums.SlabType;
 import net.minecraft.entity.Entity;
@@ -125,6 +127,18 @@ public record SupportContact(float friction, float velocity, boolean magma, bool
         if (componentFloor(state)) return at(entity, pos, state).soul;
         BlockState sampled = entity.getWorld().getBlockState(entity.getVelocityAffectingPos());
         return !componentFloor(sampled) && sampled.isIn(BlockTags.SOUL_SPEED_BLOCKS);
+    }
+
+    public static boolean landedOnHay(Entity entity, BlockPos pos, BlockState state) {
+        if (state.isOf(ModBlocks.HAY_SLAB)
+                || state.isOf(ModBlocks.HAY_VERTICAL_SLAB)) return true;
+        if (!(state.getBlock() instanceof AbstractDoubleSlabBlock)
+                || !(entity.getWorld().getBlockEntityRenderData(pos) instanceof DoubleSlabRenderData data)
+                || !(data.positive().isOf(ModBlocks.HAY_SLAB)
+                || data.positive().isOf(ModBlocks.HAY_VERTICAL_SLAB)
+                || data.negative().isOf(ModBlocks.HAY_VERTICAL_SLAB))) return false;
+        var contact = supportingHalf(entity, pos, state);
+        return contact != null && contact.sourceBlock() == Blocks.HAY_BLOCK;
     }
 
     public static void stepOnMagma(World world, BlockPos pos, BlockState state, Entity entity) {
