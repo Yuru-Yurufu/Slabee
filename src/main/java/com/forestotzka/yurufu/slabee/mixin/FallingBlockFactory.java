@@ -1,4 +1,4 @@
-package com.forestotzka.yurufu.slabee.gametest.mixin;
+package com.forestotzka.yurufu.slabee.mixin;
 
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.FallingBlockEntity;
