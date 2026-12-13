@@ -26,20 +26,10 @@ import net.minecraft.world.event.GameEvent;
 
 import static com.forestotzka.yurufu.slabee.gametest.SlabeeTestUtil.half;
 import static com.forestotzka.yurufu.slabee.gametest.SlabeeTestUtil.pair;
+import static com.forestotzka.yurufu.slabee.gametest.SlabeeTestUtil.rolls;
 
 public class CombustionGameTests implements FabricGameTest {
     private static final BlockPos CENTER = new BlockPos(2, 4, 2);
-
-    private static CheckedRandom rolls(int... values) {
-        return new CheckedRandom(0) {
-            int index;
-            @Override public int nextInt(int bound) {
-                int value = values[index++];
-                if (value < 0 || value >= bound) throw new AssertionError("抽選範囲 " + value + "/" + bound);
-                return value;
-            }
-        };
-    }
 
     private static void woodenPair(ServerWorld world, BlockPos pos) {
         pair(world, pos, Direction.UP, half(Blocks.OAK_LOG, Direction.UP), half(Blocks.WHITE_WOOL, Direction.DOWN));
