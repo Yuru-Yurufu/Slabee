@@ -28,7 +28,6 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.BlockBreakingInfo;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.ChunkSectionPos;
 import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.world.BlockRenderView;
 import org.jetbrains.annotations.Nullable;
@@ -82,19 +81,14 @@ public abstract class WorldRendererMixin {
         return LoweredBlocks.outline(world, pos, state, shape);
     }
 
-    @Shadow public abstract void scheduleBlockRender(int x, int y, int z);
+    @Shadow public abstract void scheduleBlockRenders(int minX, int minY, int minZ, int maxX, int maxY, int maxZ);
 
     @Inject(method = "scheduleBlockRerenderIfNeeded", at = @At("RETURN"))
     private void redrawLoweredSection(BlockPos pos, BlockState before, BlockState after, CallbackInfo ci) {
         if (world == null) return;
         int height = LoweredBlocks.redrawHeight(world, pos, before, after);
         if (height == 0) return;
-        int x = ChunkSectionPos.getSectionCoord(pos.getX());
-        int z = ChunkSectionPos.getSectionCoord(pos.getZ());
-        int root = ChunkSectionPos.getSectionCoord(pos.getY() + 1);
-        int top = ChunkSectionPos.getSectionCoord(pos.getY() + height);
-        scheduleBlockRender(x, root, z);
-        if (top != root) scheduleBlockRender(x, top, z);
+        scheduleBlockRenders(pos.getX(), pos.getY() + 1, pos.getZ(), pos.getX(), pos.getY() + height, pos.getZ());
     }
 
     @Inject(method = "drawBlockOutline", at = @At("HEAD"), cancellable = true)

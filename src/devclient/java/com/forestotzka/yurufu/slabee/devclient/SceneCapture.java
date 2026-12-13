@@ -10,6 +10,8 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.block.Block;
+import net.minecraft.block.Blocks;
+import net.minecraft.block.SnowBlock;
 import net.minecraft.client.MinecraftClient;
 import com.mojang.blaze3d.platform.GlDebugInfo;
 import net.minecraft.client.option.CloudRenderMode;
@@ -68,7 +70,8 @@ import java.util.stream.Stream;
 public class SceneCapture implements ClientModInitializer {
     private static final Logger LOGGER = LoggerFactory.getLogger("SlabeeScene");
     private static final boolean FALLING = "falling".equals(setting("SLABEE_SCENE_ONLY", "slabee.scene.only"));
-    private static final String WORLD_NAME = FALLING ? "slabee-b1-scene" : "slabee-scene";
+    private static final boolean COVERS = "covers".equals(setting("SLABEE_SCENE_ONLY", "slabee.scene.only"));
+    private static final String WORLD_NAME = COVERS ? "slabee-covers-scene" : FALLING ? "slabee-b1-scene" : "slabee-scene";
     private static final int GROUP_SIZE = 6;
     private static final int MAX_TOTAL_TICKS = 20 * 60 * 45;
 
@@ -232,6 +235,11 @@ public class SceneCapture implements ClientModInitializer {
             world.setWeather(1000000, 0, false, false);
             baseY = world.getTopY(Heightmap.Type.MOTION_BLOCKING, 0, 0);
 
+            if (COVERS) {
+                server.getPlayerManager().getPlayerList().getFirst().changeGameMode(GameMode.SPECTATOR);
+                buildCovers(world);
+                return;
+            }
             if (mushroomOnly) {
                 MushroomScene.build(world, baseY);
                 shots.add(new View("mushroom_above", 5.5, baseY + 14, -7, 0, 42, "茶・赤・柄の単体と異素材のDouble"));
@@ -359,6 +367,31 @@ public class SceneCapture implements ClientModInitializer {
                 "バニラのダブルハーフ（オーク/石）100x100 = 10,000個"));
     }
 
+    private void buildCovers(ServerWorld world) {
+        var layers = List.of(1, 4, 5, 8);
+        var carpets = List.of(Blocks.RED_CARPET, Blocks.MOSS_CARPET, Blocks.BLUE_CARPET);
+        var floors = List.of(Blocks.STONE_SLAB, ModBlocks.DIRT_PATH_SLAB, ModBlocks.FARMLAND_SLAB);
+        for (int x = 0; x < 4; x++) {
+            var floor = new BlockPos(x, baseY + 1, 0);
+            world.setBlockState(floor.down(), Blocks.SMOOTH_STONE.getDefaultState());
+            world.setBlockState(floor, Blocks.STONE_SLAB.getDefaultState());
+            world.setBlockState(floor.up(), Blocks.SNOW.getDefaultState().with(SnowBlock.LAYERS, layers.get(x)));
+        }
+        for (int x = 0; x < 5; x++) {
+            var floor = new BlockPos(x, baseY + 1, 6);
+            world.setBlockState(floor.down(), Blocks.SMOOTH_STONE.getDefaultState());
+            var base = x < 3 ? floors.get(x) : x == 3 ? ModBlocks.GRASS_SLAB : ModBlocks.NETHERRACK_SLAB;
+            var top = x < 3 ? carpets.get(x) : x == 3 ? Blocks.POPPY : Blocks.FIRE;
+            world.setBlockState(floor, base.getDefaultState());
+            world.setBlockState(floor.up(), top.getDefaultState());
+        }
+        shots.add(new View("snow_layers", 3, baseY + 1.4, 4.2, 166, 18, "下付きの雪。左から1・4・5・8層"));
+        shots.add(new View("carpets_flower_fire", 3.4, baseY + 1.4, 10.5, 169, 17, "石・道・畑のカーペット、草花、床火"));
+        shots.add(new View("snow_cracks", 3, baseY + 1.4, 4.2, 166, 18, "4層と8層のヒビ"));
+        shots.add(new View("cover_particles", 3.4, baseY + 1.4, 10.5, 169, 17, "赤と青のカーペット側面を掘る粒子"));
+        cracks.put("snow_cracks", List.of(new BlockPos(1, baseY + 2, 0), new BlockPos(3, baseY + 2, 0)));
+    }
+
     private static String idsOf(List<Block> blocks) {
         List<String> ids = new ArrayList<>();
         for (Block b : blocks) ids.add(Registries.BLOCK.getId(b).toString());
@@ -419,6 +452,11 @@ public class SceneCapture implements ClientModInitializer {
         if (client.world != null) {
             for (int i = 0; i < crackPositions.size(); i++) {
                 client.world.setBlockBreakingInfo(-1000 - i, crackPositions.get(i), 9);
+            }
+        }
+        if (client.world != null && view.name().equals("cover_particles")) {
+            for (int x : List.of(0, 2)) {
+                client.particleManager.addBlockBreakingParticles(new BlockPos(x, baseY + 2, 6), Direction.SOUTH);
             }
         }
         if (!moveAndSettle(client, view, 40)) return;

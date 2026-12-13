@@ -41,6 +41,8 @@
         "PlantBlockMixin",
         "PlantPlacementMixin",
         "BlockViewMixin",
+        "LoweredCollisionMixin",
+        "CoverPlacementMixin",
         "RaycastContextAccessor",
         "DegradableMixin",
         "SpreadableBlockMixin",

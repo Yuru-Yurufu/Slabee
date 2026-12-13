@@ -61,18 +61,18 @@ public abstract class EntityMixin {
             contact.call(state, world, pos, entity);
             return;
         }
-        boolean lowered = LoweredBlocks.lowered(world, pos, state);
+        boolean lowered = LoweredBlocks.loweredContact(world, pos, state);
         if (lowered && LoweredBlocks.fire(state)) slabee$shiftedFireContact = true;
         if (!lowered || entity.getBoundingBox().minY + 1e-7 < pos.getY() + 1 - LoweredBlocks.DROP) {
             contact.call(state, world, pos, entity);
         }
-        if (!LoweredBlocks.mayContainAbove(state)) return;
+        if (!LoweredBlocks.mayContainContactAbove(state)) return;
         double top = entity.getBoundingBox().maxY - 1e-7;
         // 上のセルにも入った場合は、そのセルの通常の走査で一度だけ呼ばれる。
         if (top < pos.getY() + 1 - LoweredBlocks.DROP || top >= pos.getY() + 1) return;
         BlockPos above = pos.up();
         BlockState upper = world.getBlockState(above);
-        if (LoweredBlocks.lowered(world, above, upper)) {
+        if (LoweredBlocks.loweredContact(world, above, upper)) {
             contact.call(upper, world, above, entity);
             if (LoweredBlocks.fire(upper)) slabee$shiftedFireContact = true;
         }

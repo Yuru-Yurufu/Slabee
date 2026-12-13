@@ -90,8 +90,8 @@ public final class SoilSurface {
         BlockState above = world.getBlockState(up);
         if (above.isOf(Blocks.SNOW) && above.get(SnowBlock.LAYERS) == 1) return true;
         if (above.getFluidState().getLevel() == 8) return false;
-        // 単体の下付きハーフは上に半マスの空気があるので、真上のブロックでは枯れない（横ダブルの下側は exposed で除く）
-        if (soil.getBlock() instanceof SlabBlock && soil.get(SlabBlock.TYPE) == SlabType.BOTTOM) return true;
+        // 単体の下付きでは直上に半マスの空気がある。雪の層だけは草の表面に載る。
+        if (soil.getBlock() instanceof SlabBlock && soil.get(SlabBlock.TYPE) == SlabType.BOTTOM && !above.isOf(Blocks.SNOW)) return true;
         var cover = ComponentLookup.resolve(world, up, above);
         if (cover.isPresent()) {
             return VoxelShapes.matchesAnywhere(footprint(soil), underside(world, up, cover.get(), true), BooleanBiFunction.ONLY_FIRST);
@@ -103,11 +103,13 @@ public final class SoilSurface {
     public static boolean supportsSnow(BlockView world, ComponentContainer floor) {
         VoxelShape top = VoxelShapes.empty();
         for (var half : floor.components()) {
-            if (!half.reachesCellFace(Direction.UP)) continue;
+            boolean bottom = half.isSingle() && FireComponents.bottomSlab(half.state());
+            if (!bottom && !half.reachesCellFace(Direction.UP)) continue;
             BlockState material = half.sourceBlock() == null ? half.state() : half.sourceBlock().getDefaultState();
             if (material.isIn(BlockTags.SNOW_LAYER_CANNOT_SURVIVE_ON)) continue;
+            VoxelShape shape = half.state().getCollisionShape(world, floor.pos());
             VoxelShape support = material.isIn(BlockTags.SNOW_LAYER_CAN_SURVIVE_ON) ? footprint(half.state())
-                    : half.state().getCollisionShape(world, floor.pos()).getFace(Direction.UP);
+                    : (bottom ? shape.offset(0, .5, 0) : shape).getFace(Direction.UP);
             top = VoxelShapes.union(top, support);
         }
         return !VoxelShapes.matchesAnywhere(VoxelShapes.fullCube(), top, BooleanBiFunction.ONLY_FIRST);
