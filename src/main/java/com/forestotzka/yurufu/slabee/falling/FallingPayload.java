@@ -1,4 +1,4 @@
-package com.forestotzka.yurufu.slabee.gametest.falling;
+package com.forestotzka.yurufu.slabee.falling;
 
 import com.forestotzka.yurufu.slabee.block.ModBlocks;
 import com.forestotzka.yurufu.slabee.block.VerticalSlabBlock;
@@ -15,7 +15,7 @@ import net.minecraft.util.math.Direction;
 
 import java.util.Set;
 
-/** B1 v1. The vanilla render state and the persisted component must describe the same half. */
+/** Schema v1. The vanilla render state and the persisted component must describe the same half. */
 public record FallingPayload(BlockState state, ContainerKind kind, ComponentLocation slot, Direction.Axis axis) {
     public static final String KEY = "slabee:falling_component";
 
@@ -35,12 +35,6 @@ public record FallingPayload(BlockState state, ContainerKind kind, ComponentLoca
     Direction side() {
         if (state.getBlock() instanceof VerticalSlabBlock) return state.get(VerticalSlabBlock.FACING);
         return state.get(SlabBlock.TYPE) == SlabType.TOP ? Direction.UP : Direction.DOWN;
-    }
-
-    BlockState hardened() {
-        if (state.isOf(ModBlocks.WHITE_CONCRETE_POWDER_SLAB)) return ModBlocks.WHITE_CONCRETE_SLAB.getStateWithProperties(state);
-        if (state.isOf(ModBlocks.WHITE_CONCRETE_POWDER_VERTICAL_SLAB)) return ModBlocks.WHITE_CONCRETE_VERTICAL_SLAB.getStateWithProperties(state);
-        return state;
     }
 
     public NbtCompound write() {
