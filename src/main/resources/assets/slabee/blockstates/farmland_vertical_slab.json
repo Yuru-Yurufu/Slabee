@@ -1,0 +1,118 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "is_double": "false",
+        "facing": "west",
+        "moisture": "0|1|2|3|4|5|6"
+      },
+      "apply": {
+        "model": "slabee:block/farmland_vertical_slab",
+        "uvlock": true,
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "is_double": "false",
+        "facing": "north",
+        "moisture": "0|1|2|3|4|5|6"
+      },
+      "apply": {
+        "model": "slabee:block/farmland_vertical_slab",
+        "uvlock": true,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "is_double": "false",
+        "facing": "east",
+        "moisture": "0|1|2|3|4|5|6"
+      },
+      "apply": {
+        "model": "slabee:block/farmland_vertical_slab",
+        "uvlock": true,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "is_double": "false",
+        "facing": "south",
+        "moisture": "0|1|2|3|4|5|6"
+      },
+      "apply": {
+        "model": "slabee:block/farmland_vertical_slab",
+        "uvlock": true,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "is_double": "true",
+        "moisture": "0|1|2|3|4|5|6"
+      },
+      "apply": {
+        "model": "minecraft:block/farmland"
+      }
+    },
+    {
+      "when": {
+        "is_double": "false",
+        "facing": "west",
+        "moisture": "7"
+      },
+      "apply": {
+        "model": "slabee:block/farmland_vertical_slab_moist",
+        "uvlock": true,
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "is_double": "false",
+        "facing": "north",
+        "moisture": "7"
+      },
+      "apply": {
+        "model": "slabee:block/farmland_vertical_slab_moist",
+        "uvlock": true,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "is_double": "false",
+        "facing": "east",
+        "moisture": "7"
+      },
+      "apply": {
+        "model": "slabee:block/farmland_vertical_slab_moist",
+        "uvlock": true,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "is_double": "false",
+        "facing": "south",
+        "moisture": "7"
+      },
+      "apply": {
+        "model": "slabee:block/farmland_vertical_slab_moist",
+        "uvlock": true,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "is_double": "true",
+        "moisture": "7"
+      },
+      "apply": {
+        "model": "minecraft:block/farmland_moist"
+      }
+    }
+  ]
+}

@@ -1,8 +1,19 @@
 package com.forestotzka.yurufu.slabee.datagen;
 
 import com.forestotzka.yurufu.slabee.block.ModBlocks;
+import com.forestotzka.yurufu.slabee.block.VerticalSlabBlock;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricBlockLootTableProvider;
+import net.minecraft.block.Block;
+import net.minecraft.block.SlabBlock;
+import net.minecraft.block.enums.SlabType;
+import net.minecraft.loot.LootPool;
+import net.minecraft.loot.LootTable;
+import net.minecraft.loot.condition.BlockStatePropertyLootCondition;
+import net.minecraft.loot.entry.ItemEntry;
+import net.minecraft.loot.function.SetCountLootFunction;
+import net.minecraft.loot.provider.number.ConstantLootNumberProvider;
+import net.minecraft.predicate.StatePredicate;
 import net.minecraft.registry.RegistryWrapper;
 
 import java.util.concurrent.CompletableFuture;
@@ -14,6 +25,10 @@ public class ModLootTableProvider extends FabricBlockLootTableProvider {
 
     @Override
     public void generate() {
+        dirtDrops(ModBlocks.FARMLAND_SLAB, ModBlocks.DIRT_SLAB, StatePredicate.Builder.create().exactMatch(SlabBlock.TYPE, SlabType.DOUBLE));
+        dirtDrops(ModBlocks.FARMLAND_VERTICAL_SLAB, ModBlocks.DIRT_VERTICAL_SLAB, StatePredicate.Builder.create().exactMatch(VerticalSlabBlock.IS_DOUBLE, true));
+        dirtDrops(ModBlocks.DIRT_PATH_SLAB, ModBlocks.DIRT_SLAB, StatePredicate.Builder.create().exactMatch(SlabBlock.TYPE, SlabType.DOUBLE));
+        dirtDrops(ModBlocks.DIRT_PATH_VERTICAL_SLAB, ModBlocks.DIRT_VERTICAL_SLAB, StatePredicate.Builder.create().exactMatch(VerticalSlabBlock.IS_DOUBLE, true));
         /*addDrop(ModBlocks.OAK_LOG_SLAB);
         addDrop(ModBlocks.SPRUCE_LOG_SLAB);
         addDrop(ModBlocks.BIRCH_LOG_SLAB);
@@ -59,7 +74,6 @@ public class ModLootTableProvider extends FabricBlockLootTableProvider {
         addDrop(ModBlocks.CRACKED_STONE_BRICK_SLAB);
         addDrop(ModBlocks.DEEPSLATE_SLAB);
         addDrop(ModBlocks.CRACKED_DEEPSLATE_BRICK_SLAB);
-        addDrop(ModBlocks.REINFORCED_DEEPSLATE_SLAB);
         addDrop(ModBlocks.PACKED_MUD_SLAB);
         addDrop(ModBlocks.NETHERRACK_SLAB);
         addDrop(ModBlocks.CRACKED_NETHER_BRICK_SLAB);
@@ -292,7 +306,6 @@ public class ModLootTableProvider extends FabricBlockLootTableProvider {
         addDrop(ModBlocks.DEEPSLATE_BRICK_VERTICAL_SLAB);
         addDrop(ModBlocks.CRACKED_DEEPSLATE_BRICK_VERTICAL_SLAB);
         addDrop(ModBlocks.DEEPSLATE_TILE_VERTICAL_SLAB);
-        addDrop(ModBlocks.REINFORCED_DEEPSLATE_VERTICAL_SLAB);
         addDrop(ModBlocks.TUFF_VERTICAL_SLAB);
         addDrop(ModBlocks.POLISHED_TUFF_VERTICAL_SLAB);
         addDrop(ModBlocks.TUFF_BRICK_VERTICAL_SLAB);
@@ -483,5 +496,13 @@ public class ModLootTableProvider extends FabricBlockLootTableProvider {
         addDrop(ModBlocks.HAY_VERTICAL_SLAB);
         addDrop(ModBlocks.HONEYCOMB_VERTICAL_SLAB);
         addDrop(ModBlocks.SCULK_VERTICAL_SLAB);*/
+    }
+
+    private void dirtDrops(Block farmland, Block dirt, StatePredicate.Builder doubled) {
+        var count = SetCountLootFunction.builder(ConstantLootNumberProvider.create(2))
+                .conditionally(BlockStatePropertyLootCondition.builder(farmland).properties(doubled));
+        var entry = applyExplosionDecay(farmland, ItemEntry.builder(dirt).apply(count));
+        addDrop(farmland, LootTable.builder().pool(LootPool.builder()
+                .rolls(ConstantLootNumberProvider.create(1)).with(entry)));
     }
 }

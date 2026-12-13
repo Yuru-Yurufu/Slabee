@@ -26,6 +26,8 @@ public record MutationCause(Kind kind, @Nullable Entity entity, ItemStack tool) 
         CREATIVE_BREAK(false, true),
         /** 道具でハーフを変えた。使用音と耐久は機能側が扱う */
         ITEM_USE(false, false),
+        /** Water bottles emit their own vanilla FLUID_PLACE event. */
+        POUR_WATER(false, false),
         /** 自然変化。取り除く場合の素材ごとのドロップは呼び出し側が出す */
         NATURAL(false, false),
         /** 葉の自然消滅。葉ハーフだけが道具なしでドロップする */
@@ -89,6 +91,10 @@ public record MutationCause(Kind kind, @Nullable Entity entity, ItemStack tool) 
 
     public static MutationCause itemUse(PlayerEntity player, ItemStack tool) {
         return new MutationCause(Kind.ITEM_USE, player, tool);
+    }
+
+    public static MutationCause pour(@Nullable PlayerEntity player, ItemStack bottle) {
+        return new MutationCause(Kind.POUR_WATER, player, bottle);
     }
 
     public static MutationCause natural() {

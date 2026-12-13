@@ -23,17 +23,18 @@ public final class LoweredBlockModel extends ForwardingBakedModel {
 
     @Override
     public void emitBlockQuads(BlockRenderView world, BlockState state, BlockPos pos, Supplier<Random> random, RenderContext context) {
-        boolean lowered = LoweredBlocks.lowered(world, pos, state);
-        if (lowered) {
+        float drop = (float) LoweredBlocks.drop(world, pos, state);
+        if (drop != 0) {
             context.pushTransform(quad -> {
-                for (int i = 0; i < 4; i++) quad.pos(i, quad.x(i), quad.y(i) - (float) LoweredBlocks.DROP, quad.z(i));
+                if (LoweredBlocks.cover(state)) quad.cullFace(null);
+                for (int i = 0; i < 4; i++) quad.pos(i, quad.x(i), quad.y(i) - drop, quad.z(i));
                 return true;
             });
         }
         try {
             wrapped.emitBlockQuads(world, state, pos, random, context);
         } finally {
-            if (lowered) context.popTransform();
+            if (drop != 0) context.popTransform();
         }
     }
 }

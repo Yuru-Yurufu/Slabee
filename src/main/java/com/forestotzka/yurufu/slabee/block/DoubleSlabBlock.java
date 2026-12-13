@@ -31,8 +31,8 @@ public class DoubleSlabBlock extends AbstractDoubleSlabBlock {
     protected VoxelShape getCullingShape(BlockState state, BlockView world, BlockPos pos) {
         return switch (calcCullingShapeType(state)) {
             case FULL -> VoxelShapes.fullCube();
-            case POSITIVE -> (world.getBlockEntity(pos) instanceof DoubleSlabBlockEntity e && e.getPositiveSlabState().isOf(ModBlocks.DIRT_PATH_SLAB)) ? DirtPathSlabBlock.TOP_SHAPE : UP_OPAQUE_SHAPE;
-            case NEGATIVE -> (world.getBlockEntity(pos) instanceof DoubleSlabBlockEntity e && e.getNegativeSlabState().isOf(ModBlocks.DIRT_PATH_SLAB)) ? DirtPathSlabBlock.BOTTOM_SHAPE : DOWN_OPAQUE_SHAPE;
+            case POSITIVE -> (world.getBlockEntity(pos) instanceof DoubleSlabBlockEntity e && ModBlocks.hasLoweredSoilSurface(e.getPositiveSlabState())) ? DirtPathSlabBlock.TOP_SHAPE : UP_OPAQUE_SHAPE;
+            case NEGATIVE -> (world.getBlockEntity(pos) instanceof DoubleSlabBlockEntity e && ModBlocks.hasLoweredSoilSurface(e.getNegativeSlabState())) ? DirtPathSlabBlock.BOTTOM_SHAPE : DOWN_OPAQUE_SHAPE;
             default -> VoxelShapes.empty();
         };
     }
@@ -40,40 +40,26 @@ public class DoubleSlabBlock extends AbstractDoubleSlabBlock {
     public static VoxelShape getLightingShape(BlockState state, BlockView world, BlockPos pos) {
         return switch (calcLightingShapeType(state)) {
             case FULL -> VoxelShapes.fullCube();
-            case POSITIVE -> (world.getBlockEntity(pos) instanceof DoubleSlabBlockEntity e && e.getPositiveSlabState().isOf(ModBlocks.DIRT_PATH_SLAB)) ? DirtPathSlabBlock.TOP_SHAPE : UP_OPAQUE_SHAPE;
-            case NEGATIVE -> (world.getBlockEntity(pos) instanceof DoubleSlabBlockEntity e && e.getNegativeSlabState().isOf(ModBlocks.DIRT_PATH_SLAB)) ? DirtPathSlabBlock.BOTTOM_SHAPE : DOWN_OPAQUE_SHAPE;
+            case POSITIVE -> (world.getBlockEntity(pos) instanceof DoubleSlabBlockEntity e && ModBlocks.hasLoweredSoilSurface(e.getPositiveSlabState())) ? DirtPathSlabBlock.TOP_SHAPE : UP_OPAQUE_SHAPE;
+            case NEGATIVE -> (world.getBlockEntity(pos) instanceof DoubleSlabBlockEntity e && ModBlocks.hasLoweredSoilSurface(e.getNegativeSlabState())) ? DirtPathSlabBlock.BOTTOM_SHAPE : DOWN_OPAQUE_SHAPE;
             default -> VoxelShapes.empty();
         };
     }
 
     protected VoxelShape getSidesShape(BlockState state, BlockView world, BlockPos pos) {
-        if (world.getBlockEntity(pos) instanceof DoubleSlabBlockEntity entity) {
-            if (entity.getPositiveSlabState().isOf(ModBlocks.DIRT_PATH_SLAB)) {
-                return DIRT_PATH_COLLISION_SHAPE;
-            }
-        }
-
-        return VoxelShapes.fullCube();
+        return getOutlineShape(state, world, pos, ShapeContext.absent());
     }
 
+    @Override
     protected VoxelShape getCameraCollisionShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
-        if (world.getBlockEntity(pos) instanceof DoubleSlabBlockEntity entity) {
-            if (entity.getPositiveSlabState().isOf(ModBlocks.DIRT_PATH_SLAB)) {
-                return DIRT_PATH_COLLISION_SHAPE;
-            }
-        }
-
-        return VoxelShapes.fullCube();
+        return getOutlineShape(state, world, pos, context);
     }
 
     @Override
     protected VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
         if (world.getBlockEntity(pos) instanceof DoubleSlabBlockEntity entity) {
-            if (entity.getPositiveSlabState().isOf(ModBlocks.DIRT_PATH_SLAB)) {
-                return DIRT_PATH_COLLISION_SHAPE;
-            }
+            return entity.outlineShape();
         }
-
         return VoxelShapes.fullCube();
     }
 
