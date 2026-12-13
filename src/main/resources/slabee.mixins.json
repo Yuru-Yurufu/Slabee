@@ -36,6 +36,7 @@
         "AbstractFireBlockMixin",
         "SoulFireBlockMixin",
         "LavaFluidMixin",
+        "DoubleSlabGravityTickMixin",
         "PlantBlockMixin",
         "PlantPlacementMixin",
         "BlockViewMixin",

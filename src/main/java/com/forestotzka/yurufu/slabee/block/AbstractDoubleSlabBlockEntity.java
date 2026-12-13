@@ -11,6 +11,7 @@ import com.forestotzka.yurufu.slabee.component.MushroomFaces;
 import com.forestotzka.yurufu.slabee.component.persistence.ComponentStateCodec.*;
 import com.forestotzka.yurufu.slabee.component.persistence.ComponentStateCodec;
 import com.forestotzka.yurufu.slabee.component.persistence.Diagnostics;
+import com.forestotzka.yurufu.slabee.falling.FallingTransfer;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.ShapeContext;
@@ -347,6 +348,14 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
         return !hasPendingRead() && (LeafDistance.isHalf(positiveSlabState) || LeafDistance.isHalf(negativeSlabState));
     }
 
+    void scheduleGravity(ServerWorld server) {
+        if (pendingRead == null && (FallingTransfer.hasGravity(positiveSlabState.getBlock())
+                || FallingTransfer.hasGravity(negativeSlabState.getBlock()))) {
+            // A separate scheduler key keeps path, bubble and coral deadlines independent.
+            FallingTransfer.schedule(server, pos, ModBlocks.SAND_SLAB);
+        }
+    }
+
     boolean hasAquaticHalf() {
         return pendingRead == null && (AquaticComponents.reactive(positiveSlabState.getBlock())
                 || AquaticComponents.reactive(negativeSlabState.getBlock()));
@@ -405,6 +414,7 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
         positiveSlabState = positive;
         negativeSlabState = negative;
         pendingRead = null;
+        scheduleGravity(server);
         // 保存形式だけの移行は次の通常保存に任せる。外側が同じなら隣には通知しない。
         if (hasLeafHalf()) LeafDistance.scheduleDouble(server, pos);
         LeafDistance.wakeNeighbors(server, pos, positive, negative);
@@ -476,6 +486,7 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
         pendingRead = null;
         if ((read != null || notifyNeighbors) && hasLeafHalf()) LeafDistance.scheduleDouble(world, pos);
         if (read != null && !notifyNeighbors) LeafDistance.wakeNeighbors(world, pos, positive, negative);
+        scheduleGravity(world);
         if (beforeNotify != null) beforeNotify.run();
         if (notifyNeighbors) {
             markDirty();

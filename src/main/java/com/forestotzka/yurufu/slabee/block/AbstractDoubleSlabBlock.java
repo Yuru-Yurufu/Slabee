@@ -269,6 +269,7 @@ public abstract class AbstractDoubleSlabBlock extends BlockWithEntity implements
             entity.updateMushroomFaces(server, direction, neighborState, neighborPos);
             if (entity.hasLeafHalf()) LeafDistance.scheduleDouble(server, pos);
             if (entity.hasAquaticHalf()) AquaticComponents.scheduleCoral(server, pos);
+            if (direction == Direction.DOWN) entity.scheduleGravity(server);
             if (direction == Direction.UP) entity.refreshSnow(server, neighborState.isIn(BlockTags.SNOW));
         }
         if (direction == Direction.UP && world instanceof ServerWorld server
