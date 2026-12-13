@@ -1,5 +1,7 @@
 package com.forestotzka.yurufu.slabee.component;
 
+import com.forestotzka.yurufu.slabee.block.ModBlocks;
+import com.forestotzka.yurufu.slabee.block.AbstractDoubleSlabBlock;
 import com.forestotzka.yurufu.slabee.block.VerticalSlabBlock;
 import net.minecraft.block.*;
 import net.minecraft.block.enums.SlabType;
@@ -61,6 +63,26 @@ public final class SoilSurface {
             return !VoxelShapes.matchesAnywhere(footprint(half), underside(world, up, cover.get(), false), BooleanBiFunction.AND);
         }
         return !flatten && (!above.isSolid() || above.getBlock() instanceof FenceGateBlock);
+    }
+
+    public static boolean farmlandCovered(BlockView world, BlockPos pos, BlockState soil) {
+        if (soil.isOf(ModBlocks.FARMLAND_SLAB) && soil.get(SlabBlock.TYPE) == SlabType.BOTTOM) return false;
+        BlockPos up = pos.up();
+        BlockState above = world.getBlockState(up);
+        if (above.isAir() || above.getBlock() instanceof FenceGateBlock || above.getBlock() instanceof PistonExtensionBlock) return false;
+        var cover = ComponentLookup.resolve(world, up, above);
+        VoxelShape area = soil.getBlock() instanceof VerticalSlabBlock && soil.get(VerticalSlabBlock.IS_DOUBLE)
+                ? VoxelShapes.fullCube() : footprint(soil);
+        if (cover.isEmpty()) {
+            return above.isSolid() && !(above.getBlock() instanceof AbstractDoubleSlabBlock)
+                    && VoxelShapes.matchesAnywhere(area, above.getCollisionShape(world, up).getFace(Direction.DOWN), BooleanBiFunction.AND);
+        }
+        for (var half : cover.get().components()) {
+            BlockState material = half.sourceBlock() == null ? half.state() : half.sourceBlock().getDefaultState();
+            if (material.isSolid() && VoxelShapes.matchesAnywhere(area,
+                    half.state().getCollisionShape(world, up).getFace(Direction.DOWN), BooleanBiFunction.AND)) return true;
+        }
+        return false;
     }
 
     static boolean survives(WorldView world, BlockPos pos, BlockState soil, BlockState vanillaSoil) {
