@@ -26,10 +26,11 @@ import java.util.Map;
  * 同じ位置に「上（正）側の素材」で置く。
  */
 final class B4Fixtures {
-    enum Kind { EMPTY, SLABEE_DOUBLE, VANILLA_DOUBLE, SINGLE_SLAB, BUBBLE }
+    enum Kind { EMPTY, SLABEE_DOUBLE, VANILLA_DOUBLE, SINGLE_SLAB, BUBBLE, FIRE }
 
     record Fixture(String name, Kind kind, int width, int depth, String note) {
         int count() {
+            if (kind == Kind.FIRE) return B4Fire.SOURCES;
             return kind == Kind.EMPTY ? 0 : width * depth;
         }
     }
@@ -63,6 +64,7 @@ final class B4Fixtures {
     static int originX(Fixture fixture) {
         // 水槽はどの配置でも同じチャンク内に収める。
         if (fixture.kind() == Kind.BUBBLE) return 2048 + 1024 * B4Bubbles.FIXTURES.indexOf(fixture);
+        if (fixture.kind() == Kind.FIRE) return 2048 + 1024 * B4Fire.FIXTURES.indexOf(fixture);
         return 2000 + GRID_FIXTURES.indexOf(fixture) * 1000;
     }
 
@@ -74,6 +76,7 @@ final class B4Fixtures {
 
     /** fixture を組み立てる（サーバーのスレッドで呼ぶ）。置いた数を返す */
     static int build(ServerWorld world, int y, Fixture fixture, int originX, int originZ) {
+        if (fixture.kind() == Kind.FIRE) return B4Fire.build(world, y, fixture, originX, originZ);
         if (fixture.kind() == Kind.BUBBLE) return B4Bubbles.build(world, y, fixture, originX, originZ);
         if (fixture.kind() == Kind.EMPTY) return 0;
         List<Block> palette = palette();
