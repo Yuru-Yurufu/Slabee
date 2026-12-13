@@ -35,6 +35,7 @@
         "PlantPlacementMixin",
         "BlockViewMixin",
         "RaycastContextAccessor",
+        "DegradableMixin",
         "SpreadableBlockMixin",
         "ShovelItemMixin",
         "SlabBlockMixin",

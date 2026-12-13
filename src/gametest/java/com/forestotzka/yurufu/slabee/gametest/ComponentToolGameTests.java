@@ -80,7 +80,8 @@ public class ComponentToolGameTests implements FabricGameTest {
             pair(world, pos, Direction.UP, half(COPPER.get(1), Direction.UP), half(COPPER.get(3), Direction.DOWN));
             try (var probe = new ReplacementProbe(world, pos, () -> expectPair(ctx, pos, Direction.UP, WAXED.get(1), WAXED.get(3)))) {
                 ctx.assertTrue(use(player, pos, Hand.OFF_HAND, Direction.UP), "両方ロウ引き");
-                ctx.assertTrue(probe.dirty == 1 && probe.listeners == 1 && probe.neighbors == 1 && probe.writes == 0, "中身を一括同期");
+                ctx.assertTrue(probe.dirty == 1 && probe.listeners == 1 && probe.neighbors == 1 && probe.writes == 1
+                        && !world.getBlockState(pos).hasRandomTicks(), "ロウ引きで酸化の tick 対象から外して一括同期");
                 ctx.assertTrue(wax.getCount() == 2 && probe.waxEvents == 1 && probe.toolCriteria == 1 && earned(player, "wax_on"), "消費・演出・進捗が各1回");
             }
             pair(world, pos, Direction.EAST, half(COPPER.get(3), Direction.EAST), half(WAXED.get(2), Direction.WEST));
@@ -160,6 +161,7 @@ public class ComponentToolGameTests implements FabricGameTest {
                 player.setStackInHand(Hand.MAIN_HAND, new ItemStack(Items.IRON_AXE));
                 ctx.assertTrue(use(player, pos, Hand.MAIN_HAND, side), "ロウだけを外す");
                 expectPair(ctx, pos, side, COPPER.get(i), Blocks.STONE);
+                ctx.assertTrue(ctx.getBlockState(POS).hasRandomTicks() == (i < 3), "ロウ取り後の酸化可否");
                 ctx.assertTrue(use(player, pos, Hand.MAIN_HAND, side) == (i > 0), "酸化を1段階戻す");
                 expectPair(ctx, pos, side, COPPER.get(Math.max(0, i - 1)), Blocks.STONE);
                 var water = half(COPPER.get(i), side).with(Properties.WATERLOGGED, true);
