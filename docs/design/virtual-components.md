@@ -510,42 +510,13 @@ their exact one matching Leaf Slab result. Creative, Fire, and other no-loot
 mutation causes produce nothing. A mixed Double evaluates only the removed
 component's leaf species.
 
-This transform is required to match expected values, not the exact full-block loot
-distribution. This section is the single source of truth for the formal suite's
-seed literals and trial-count representation:
-
-- `LEAF_LOOT_FORMAL_SEEDS = [0x534C414245453031L, 0x534C414245453032L, 0x534C414245453033L]`;
-- `LEAF_LOOT_FORMAL_TRIALS_PER_CONDITION = 1_000_000`.
-
-For each of the three fixed seeds and every probabilistic loot condition, execute
-`n = LEAF_LOOT_FORMAL_TRIALS_PER_CONDITION` paired trials. For each target item in
-trial `i`, define:
-
-- `V_i`: item count produced by one mapped vanilla leaf block;
-- `S_i`: total item count produced by two same-species Slabee leaf components; and
-- `D_i = S_i - V_i`.
-
-Let `mean_D` be the sample mean of the `D_i` values and let `s_D` be their sample
-standard deviation, calculated with denominator `n - 1`. Calculate
-`SE_D = s_D / sqrt(n)`. A seed/condition/item passes only when
-`abs(mean_D) <= 5 * SE_D`. Treat the trials as paired observations and calculate
-the standard error directly from `D_i`; do not add the vanilla-side and Slabee-side
-sample variances as if the samples were independent. If `s_D = 0`, pass only when
-`mean_D = 0`; otherwise fail. Every fixed seed, every probabilistic condition, and
-every target item must pass. This is an expected-value test and does not require
-identical distributions.
-
-Shears, Silk Touch, Creative, Fire, and other deterministic outcomes use exact
-equality assertions instead of the statistical criterion. Normal CI contains only
-short deterministic unit tests and fixtures, including fixed-seed reproducibility,
-duplicate vanilla-loot evaluation, partner leakage, whole-result thinning, and
-stack-count modification checks. The separate formal statistical task runs at
-Stage 12 completion and is rerun unchanged by Stage 14 before beta.4 release, not
-on every CI run.
-
-The B3 Decision has no remaining feasibility gate, but it waits for the common
-component/loot foundation and ordered Leaves Stage work, so its readiness is
-`Pending dependency`, not an unanswered design decision.
+**【所有者決定・2026-12-13】** A stack of size `k` contributes `k/2` items in
+expectation. Summing over all stacks gives two same-species halves the mean yield
+of one vanilla leaf under the same conditions. Individual breaks can yield more
+than a vanilla block or nothing at all. Normal CI checks the algorithm directly
+with fixed random sequences, including the number of table evaluations, separate
+rolls for simultaneously generated stacks, intact counts, and exact tool and
+no-loot outcomes. These checks are the B3 release evidence.
 
 ## Event and performance policy
 
@@ -716,7 +687,7 @@ feature scope:
 | B4 baseline pilot | Stage 1 B4 baseline PR and pilot | Versioned procedure, fixed fixture/configuration, raw/JFR data, comparison report, and pilot-versioned thresholds. |
 | A1 bubble feasibility | Stage 9 bubble feasibility spike task | Approach/failure/performance/constraint report and primary acceptance evidence; the conditional fallback uses this same report plus Japanese owner reporting and explicit approval. |
 | Huge-mushroom asset/UV feasibility | Stage 11 steps 1–2 | Existing-asset/UV sufficiency record or exact owner-facing gap report; no separate PR. |
-| B3 formal leaf-loot evidence | Stage 12 formal task, rerun unchanged by Stage 14 before release | Deterministic exact assertions and paired-difference report for every fixed seed, condition, and target item. |
+| B3 leaf loot | Stage 12 GameTests in normal CI | Fixed-seed vanilla table and per-stack roll checks, plus exact tool and no-loot outcomes. |
 | B1 falling-payload feasibility | Stage 13 opening spike | Reviewed conservation, persistence, landing/recombination, hardening, rollback, and chunk-boundary artifact. |
 
 Soul Fire and combustion are Stage 10 work, ice melt is Stage 9 work, and the
@@ -734,8 +705,7 @@ through A5 and B1 through B4 have recorded answers. B1/B2 implementation readine
 A1 bubble feasibility, the Stage 11 huge-mushroom asset/UV task, and B4 final
 thresholds remain gated by the work units in the traceability table; a failed gate
 must return to owner review rather than silently changing the approved behavior or
-transport. B3 formal evidence is produced by the same task at Stage 12 completion
-and Stage 14 pre-release, not by a second feasibility gate.
+transport. Normal CI provides the B3 evidence.
 
 Roadmap readiness terms have distinct meanings: `Blocked by design decision` is
 reserved for an unanswered Owner Decision or Technical Decision. `Pending
