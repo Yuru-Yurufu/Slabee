@@ -86,17 +86,37 @@ propertyだけが不正ならそのBlockのdefault値を使います。Block ID�
 
 ## 所有者が決定した製品仕様
 
+### 銅の自然酸化
+
+**【所有者決定・2026-12-13】** 距離4以内の近傍はセル単位で数えます。ロウなしの銅が入った1セルの合計は1個です。単体や銅＋石、銅＋ロウ付き銅は、ロウなしの銅の段階に1個。ロウなしの銅2枚は各0.5個で、同じ段階なら合わせて1個です。ロウ付き銅と銅以外は寄与しません。
+
+- 対象セルの相方は近傍から除きます。別セルに若い銅が0.5個でもあれば、その回の酸化は止まります。
+- 同じ乱数・同じ近傍では、バニラと成否および抽選後の乱数が完全一致することを確かめます。独立試行では、遷移率の差の絶対値がその差の標準誤差3個分以内を合格とします。
+
+### 銅のロウ引き・ロウ取り・酸化戻しと剥皮
+
+**【所有者決定・2026-12-13】** スニーク中は破壊と同じ側の1枚だけを操作します。通常時は、セル内で操作できるハーフをまとめて変えます。斧は各素材に対するバニラの操作を1回ずつ適用します。例えばロウ付き銅と酸化銅の組み合わせでは、片側のロウを取り、もう片側の酸化を1段階戻します。
+
+- 2枚変えても、ハニカムの消費・斧の耐久・音・粒子・進捗判定は1操作分です。
+- 左手に盾があるとき、右手の斧は通常時には働かず、スニーク中なら狙った側だけを操作できます。
+
 ### 原木のAXISと剥皮
 
 **【所有者決定】** 原木系Slabの`AXIS`対応はbeta.4対象外です。現在の固定された木目方向を意図的な仕様として維持します。
 
 - `AXIS`対応には切断面用アセット、新BlockState、model variantが必要です。
 - 必要なアセットを用意できる将来の候補として記録します。
-- 斧による剥皮はbeta.4対象です。固定方向のまま、選択Componentだけを対応するstripped系Slabへ置換します。
+- 斧による剥皮はbeta.4対象です。上記の対象選択に従い、木目の固定方向を保ったまま対応するstripped系Slabへ置換します。
 
 ### 巨大キノコの面表示
 
 **【所有者決定】** 赤色／茶色のキノコブロックとキノコの柄について、Minecraft 1.21.1の6方向面状態、外側・内側・柄テクスチャ、生成・配置・隣接・破壊時挙動をbeta.4対象にします。
+
+**【所有者決定・2026-12-13】** 同じ素材がその面の全面を覆ったときだけ、その面を内側（`false`）にします。赤・茶・柄は別素材です。判定は接している両側でそれぞれ行い、一度内側になった面は相手を外しても内側のままです。
+
+- 赤いフルブロックの横に赤い下付きハーフを置くと、ハーフの側面だけが内側になります。
+- 同じ段の赤ハーフを横に並べると、向かい合う両面が内側になります。上付きと下付きを横に並べても面は重なりません。
+- 同素材のDoubleは中央の両面が内側になります。異素材の相方を重ねると、それまでの面の値を保ちます。
 
 - 水平、縦、両DoubleでComponentごとの状態を保存します。
 - 相方除去で新しく露出する面、保存再読込、単体化、モデル表示をテストします。
@@ -163,11 +183,13 @@ propertyだけが不正ならそのBlockのdefault値を使います。Block ID�
 
 **【所有者決定】** 葉lootはbeta.4必須で、距離計算・自然消滅の実装可否とは別項目です。ハサミ／Silk Touchは対象Componentに対応する葉Slabを1個落とします。通常破壊／自然消滅は元の葉の苗木・棒・リンゴ等とFortune条件を維持し、1 Componentはバニラ1ブロックの半分、同種2 Componentの合計は1ブロック相当の期待値を目標にします。Mixed Doubleは対象側だけ評価し、creative、Fire等のno-loot原因は0個です。
 
-**【技術Decision】** 各Componentで元のバニラ葉lootをFortuneを含む元のloot contextで1回評価します。生成された通常lootの各`ItemStack`を個別に、互いに独立した50%抽選で保持または破棄します。loot結果全体を1回の50%抽選へ掛けず、保持した`ItemStack`内の`count`も変更しません。Shears／Silk Touchは確定dropなのでthinningせず、no-loot原因は0個です。2枚合計の期待値をバニラ葉1個と一致させ、分布が完全一致しないことは許容します。抽選は固定seedで再現可能にし、通常CIと正式統計taskを下記のとおり分離します。
+**【技術Decision】** 各Componentで元のバニラ葉lootをFortuneを含む元のloot contextで1回評価します。生成された通常lootの各`ItemStack`を個別に、互いに独立した50%抽選で保持または破棄します。loot結果全体を1回の50%抽選へ掛けず、保持した`ItemStack`内の`count`も変更しません。Shears／Silk Touchは確定dropなのでthinningせず、no-loot原因は0個です。2枚合計の期待値をバニラ葉1個と一致させ、分布が完全一致しないことは許容します。
 
-正式統計検証では固定seedを3本使用し、各seed・各確率条件につき`n = 1,000,000`の対応あり試行を行います。対象Itemについて、試行`i`のバニラ葉1個の個数を`V_i`、同種のSlabee葉Component 2枚の合計個数を`S_i`、差を`D_i = S_i - V_i`とします。`D_i`の標本平均を`mean_D`、標本標準偏差を`s_D`、差の標準誤差を`SE_D = s_D / sqrt(n)`とし、`abs(mean_D) <= 5 * SE_D`を合格条件とします。vanilla側とSlabee側を独立標本として標本分散を単純加算しません。`s_D = 0`なら`mean_D = 0`の場合だけ合格です。全固定seed・全確率条件・全対象Itemで合格を要求します。これは期待値一致だけの検査で、分布の完全一致は要求しません。
+**【所有者決定・2026-12-13】** 個数が `k` のスタックを半々で残せば、その期待値は `k/2` です。同じ条件の同種の葉2枚を壊せば、合計の期待値はバニラの葉1個分になります。一度の破壊でそれ以上出たり、何も出なかったりして構いません。通常CIの短い固定乱数GameTestで、樹種の表の評価回数、スタックごとの独立した抽選と個数、確定ドロップ・無ドロップを確認すれば十分です。
 
-Shears、Silk Touch、Creative、Fire等の決定的結果は統計検査へ混ぜず完全一致でassertします。正式統計taskはStage 12完了時に実行し、同じtaskをStage 14のbeta.4リリース前に再実行します。通常CIには入れず、短い決定的単体テストとfixtureだけを入れます。固定seedの値、定数名、試行数の実装表現、対応あり標本の標準誤差式は技術設計の[`Leaf loot`](../design/virtual-components.md#leaf-loot)を唯一の正本とします。
+### 葉の寿命
+
+**【所有者決定・2026-12-13】** 古いワールドで設置由来が分からない葉ハーフはすべて永続とし、建築の葉を保ちます。同じセルで接する葉2枚の間では原木からの距離は増えず、隣のセルに渡るときに1増えます。距離と自然消滅はStage 12の後半で実装します。
 
 ### Pumpkin carving
 
@@ -207,9 +229,20 @@ beta.4では、現行Sculk Slabをvanilla Catalyst周辺で配置・破壊・保
 
 ### B1. 落下Componentの状態運搬
 
-**【技術Decision】** vanilla `FallingBlockEntity`へSlabee専用のnamespaced payloadを追加します。専用EntityとFabric Data Attachmentは現時点では採用しません。readinessは`Pending feasibility spike`です。
+**【技術Decision】** vanilla `FallingBlockEntity`へSlabee専用のnamespaced payloadを追加します。専用EntityとFabric Data Attachmentは現時点では採用しません。B1 の gate は所有者レビューを通過しました。
 
-payloadはschema version、component BlockState、container kind、slot、vertical axisを保存します。他Modブロックは明示的なadapter登録がある場合だけ許可します。最初は独立spikeとし、落下中の保存・再読込、元セルの相方保持、着地時のSingle配置／再結合、重複・消失防止、Concrete Powder硬化、spawn失敗時rollback、チャンク境界を検証します。spikeが成功するまで本実装へ進みません。
+payloadはschema version、component BlockState、container kind、slot、vertical axisを保存します。他Modブロックは明示的なadapter登録がある場合だけ許可します。独立spikeで、落下中の保存・再読込、元セルの相方保持、着地時のSingle配置／再結合、重複・消失防止、Concrete Powder硬化、spawn失敗時rollback、チャンク境界を検証しました。[B1 試作記録](../design/b1-falling-payload.ja.md)
+
+**【所有者決定・2026-12-13】** 着地はバニラの落下個体の箱が止まったマスで決めます。そのマスが下向きの自動設置で上書きでき、到着する状態を設置でき、直下を砂が通過できない場合、横は下付き、縦は元の向きで置きます。普通の階段の低い段や柵の柱から外れた側に縦ハーフが来ても、バニラの砂と同じ高さに乗ります。
+
+合体するのは次の2通りです。
+
+1. 横ハーフが下付きハーフのあるマスに止まれば、既存の1枚を下に残し、落ちてきた1枚を上に重ねます。
+2. 縦ハーフが同じ軸の反対側の縦ハーフの上に止まり、空いた側にはまれば、向きを保って重ねます。
+
+松明や、縦ハーフが下付きハーフに落ちた場合は、個体のドロップ設定と `doEntityDrops` が両方有効なら該当ハーフ1枚を落とします。奈落では消滅します。
+
+**PR 2 の自然落下**でも、横 Double の上側は下の相方に支えられます。それ以外の落ち始めは、直下のマスをバニラ砂が通過できる場合（`FallingBlock.canFallThrough`）、または上記の2通りに合体できる場合です。階段や柵に乗った縦ハーフは、片側の足元にすき間があってもその位置に留まります。
 
 ### B2. BlockState永続化
 
@@ -217,7 +250,7 @@ payloadはschema version、component BlockState、container kind、slot、vertic
 
 ### B3. 葉loot
 
-**【技術Decision】** 上記「葉のloot parity」の`ItemStack`単位50% thinning方式を採用します。Decisionは回答済みでB3固有のfeasibility gateはありませんが、共通Component／loot基盤の先行PR待ちなのでreadinessは`Pending dependency`です。各stackを独立抽選し、結果全体の一括抽選とstack内`count`の縮小を禁止します。最初のleaf-loot PRは、共通loot変換、Shears／Silk Touch／no-lootの完全一致assert、Fortuneを渡す短い決定的単体テストとfixture、正式統計検証を別taskとして実行できる仕組みまでを範囲とします。全条件の正式検証を毎回のCIへ入れません。
+**【技術Decision】** 上記「葉のloot parity」の計算を使います。B3の証拠は通常CIの固定乱数GameTestで確認します。
 
 ### B4. 性能baseline
 
@@ -246,8 +279,8 @@ payloadはschema version、component BlockState、container kind、slot、vertic
 | B4 baseline pilot | Stage 1のB4 baseline PRとpilot | 版管理された測定手順、固定fixture／設定、raw／JFR出力、比較report、pilot後閾値 |
 | A1 Bubble feasibility | Stage 9のbubble feasibility spike task | 試行方式、失敗条件、性能値、残る制約、第一目標の合格証拠を含むspike report。fallback時は同じreportを使う日本語報告と所有者の明示承認も必要 |
 | 巨大キノコasset／UV feasibility | Stage 11の手順1〜2 | 既存texture／UVで足りることを示すreview記録、または不足点を特定した所有者向けreport。独立PRではない |
-| B3葉loot正式証拠 | Stage 12完了時の正式統計taskと、Stage 14での同一taskのrelease前再実行 | 全固定seed・確率条件・対象Itemの対応あり差の統計reportと決定的条件の完全一致report。2回目も同じtask／定数を使う |
-| B1 falling payload feasibility | Stage 13冒頭のspike | 落下中save/reload、相方保持、着地／再結合、無消失・無複製、Concrete Powder、spawn rollback、chunk境界のreview済みartifact |
+| B3 葉のドロップ | Stage 12の通常CI | 固定乱数で樹種の表の評価回数、各スタックの抽選と個数、確定・無ドロップを検証 |
+| B1 falling payload feasibility | Stage 13冒頭のspike | 落下中save/reload、相方保持、着地／再結合、無消失・無複製、Concrete Powder、spawn rollback、chunk境界を確認。[2026-12-13 所有者レビュー通過](../design/b1-falling-payload.ja.md) |
 
 Soul Fire／同時燃焼はStage 10、氷融解はStage 9、追加Planned項目はStage 14の既存作業です。これらに別の独立gateを設けません。Stageの完了条件はそのStageが作る証拠であり、別名のgateとして重複させません。
 
@@ -283,7 +316,7 @@ Soul Fire／同時燃焼はStage 10、氷融解はStage 9、追加Planned項目�
 
 - 巨大キノコの面表示。asset／UV gateは既存Stage 11の手順1〜2で完了させます。
 - Soul Fire。独立gateはなく、既存Stage 10で実装・検証します。
-- 同時燃焼、片側落下、氷融解水、縦の混在泡。落下だけがB1 spike、泡だけがA1 feasibility spikeの成功後に本実装します。同時燃焼はStage 10、氷融解水はStage 9に統合され、別名のgateを設けません。
+- 同時燃焼、片側落下、氷融解水、縦の混在泡。片側落下の運搬と着地は PR 1、自然落下の開始は PR 2 で扱います。泡はA1 feasibility spikeの対象です。同時燃焼はStage 10、氷融解水はStage 9に統合され、別名のgateを設けません。
 - クワ・水入り瓶・泥から粘土等の土系変換、干草の落下ダメージ軽減、特殊loot・経験値・Piglin反応、装飾用の固有粒子。独立feasibility gateはなく、共通依存完了後に既存Stage 14の最初の作業項目で完了させます。
 
 ### beta.4対象外・将来候補
@@ -311,7 +344,7 @@ Soul Fire／同時燃焼はStage 10、氷融解はStage 9、追加Planned項目�
 - 巨大キノコはasset確認だけでなく、実装、全形状、新露出面、保存、同期、描画の全試験が成功する。
 - Stage 1の永続化spike PRが承認され、Stage 6で新旧NBT、fallback、initial chunk data、同期、dirty/listener、Single化、Double維持、chunk再読込を完了する。
 - ピストンのセル単位動作にComponent／BE消失、複製、NBT破損、client/server不一致がなく、危険な経路は安全に拒否される。
-- `ItemStack`単位の独立50% thinningによるleaf-loot Decisionを実装し、結果全体の一括抽選とstack内`count`変更がないことを確認する。Shears／Silk Touch／Creative／Fire等は完全一致assert、確率条件は技術設計の正本に定めた3固定seed・各`n = 1,000,000`の対応あり差`D_i`と`abs(mean_D) <= 5 * SE_D`基準（`s_D = 0`規則を含む）を全対象Itemで満たす。同じ正式taskをStage 12完了時とStage 14のbeta.4リリース前に実行し、lifecycle完了とは別に判定する。
+- 葉のドロップは、通常CIの固定乱数GameTestでスタック単位の抽選と個数、道具・原因ごとの結果を確認する。
 - bubbleは第一目標とfallbackの合格条件を別に評価する。第一目標が未完成または一部失敗しただけでfallbackへ移行せず、表現制約・互換性・安定性・B4性能基準の根拠を日本語で報告して所有者の明示承認を得る。fallbackも不合格なら別の近似へ自動移行しない。
 - 全Doubleへの無条件tickがなく、既存tickerも削除または実測で正当化される。
 - baseline PRでpilot・版管理した測定手順とmetric単位が一致する最終閾値を、固定環境のリリース候補測定が満たす。server MSPTとclient frame timeを別々に判定し、GitHub Actions共有runnerを性能合否へ使用しない。
@@ -325,12 +358,12 @@ Stage 1で列挙したA1〜A5の製品仕様とB1〜B4の技術方式には、�
 
 - Q1／A1: 第一目標はバニラに合わせた接触方式（全力の接触、同じ向きはセルごとに1回、厚さで強さ、ボートはバニラの処理順。2026-12-12に面積加重から変更）、fallbackは固定露出上面積加重。物理と表示を一致。`Pending feasibility spike`。
 - Q2／A2: Component独立燃焼、片側消失時Fireなし、両側消失時だけバニラ条件でFire／Soul Fireまたはair。
-- Q3／B1: vanilla `FallingBlockEntity`のSlabee namespaced payload。独立spike待ち。
+- Q3／B1: vanilla `FallingBlockEntity`のSlabee namespaced payload。2026-12-13にB1の所有者レビューを通過。
 - Q6／A3: waterlog可能な相方はwaterlogged化、不可なら水抑制、セル全消失時はdimension規則。
 - Q7／A4: Pumpkin carvingはDeferredで、release-gate後の再検討候補。
 - Q8／A5: Required／Planned／Deferredを項目別に確定。
 - B2: versioned filtered BlockState NBT。Decision回答済み、`Pending feasibility spike`。
-- B3: vanilla leaf loot評価後の`ItemStack`別独立50% thinning。Decision回答済み、共通Component／loot基盤待ちの`Pending dependency`。
+- B3: 元の樹種の表を1回評価し、スタックごとに独立して50%で保持。プレイヤー破壊を通常CIで検証し、自然消滅はStage 12の後半で接続。
 - B4: 固定環境baselineと暫定閾値。Decision回答済みで、最終閾値を版管理するbaseline pilot待ちの`Pending feasibility spike`。
 
-現時点で`Blocked by design decision`に当たるStage 1項目はありません。B1／B2のspike、A1のfeasibility spike、Stage 11の巨大キノコasset／UV task、B4のpilotは`Pending feasibility spike`、B3とroadmapの後続機能は必要な共通基盤・先行Stageに応じて`Pending dependency`です。B3正式統計はStage 12とStage 14で同じtaskを実行するrelease証拠であり、別のfeasibility gateではありません。A1のfallbackは根拠付きの日本語報告と所有者の明示承認なしに採用せず、fallback自身が不合格なら別の近似へ勝手に進みません。
+現時点で`Blocked by design decision`に当たるStage 1項目はありません。B2のspike、A1のfeasibility spike、Stage 11の巨大キノコasset／UV task、B4のpilotは`Pending feasibility spike`、roadmapの後続機能は必要な共通基盤・先行Stageに応じて`Pending dependency`です。A1のfallbackは根拠付きの日本語報告と所有者の明示承認なしに採用せず、fallback自身が不合格なら別の近似へ勝手に進みません。

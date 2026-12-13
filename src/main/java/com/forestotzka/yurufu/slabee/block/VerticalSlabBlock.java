@@ -1,6 +1,7 @@
 package com.forestotzka.yurufu.slabee.block;
 
 import com.forestotzka.yurufu.slabee.block.enums.VerticalSlabAxis;
+import com.forestotzka.yurufu.slabee.falling.FallingTransfer;
 import com.forestotzka.yurufu.slabee.registry.tag.ModBlockTags;
 import com.forestotzka.yurufu.slabee.registry.tag.ModItemTags;
 import com.forestotzka.yurufu.slabee.state.property.ModProperties;
@@ -16,6 +17,7 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemPlacementContext;
 import net.minecraft.item.ItemStack;
 import net.minecraft.registry.tag.FluidTags;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.state.StateManager;
 import net.minecraft.state.property.BooleanProperty;
 import net.minecraft.state.property.DirectionProperty;
@@ -169,6 +171,15 @@ public class VerticalSlabBlock extends Block implements Waterloggable {
             world.scheduleFluidTick(pos, Fluids.WATER, Fluids.WATER.getTickRate(world));
         }
 
+        // A fence or wall below this partner may extend into its free slot.
+        if (direction == Direction.DOWN && !state.get(IS_DOUBLE) && world instanceof ServerWorld server) {
+            var above = pos.up();
+            var block = server.getBlockState(above).getBlock();
+            if (block instanceof GravityVerticalSlabBlock) FallingTransfer.schedule(server, above, block);
+            else if (block instanceof DoubleVerticalSlabBlock && server.getBlockEntity(above) instanceof AbstractDoubleSlabBlockEntity pair) {
+                pair.scheduleGravity(server);
+            }
+        }
         return super.getStateForNeighborUpdate(state, direction, neighborState, world, pos, neighborPos);
     }
 

@@ -9,7 +9,12 @@
     "entrypoints": {
         "main": ["com.forestotzka.yurufu.slabee.gametest.ForeignSlabs", "com.forestotzka.yurufu.slabee.gametest.ForeignFlower", "com.forestotzka.yurufu.slabee.gametest.ShutdownWatchdog"],
         "fabric-gametest": [
+            "com.forestotzka.yurufu.slabee.gametest.FallingGameTests",
+            "com.forestotzka.yurufu.slabee.gametest.ConcretePowderGameTests",
             "com.forestotzka.yurufu.slabee.gametest.StackingGameTests",
+            "com.forestotzka.yurufu.slabee.gametest.MushroomFaceGameTests",
+            "com.forestotzka.yurufu.slabee.gametest.ComponentToolGameTests",
+            "com.forestotzka.yurufu.slabee.gametest.CopperOxidationGameTests",
             "com.forestotzka.yurufu.slabee.gametest.SoilGameTests",
             "com.forestotzka.yurufu.slabee.gametest.LoweredPlantGameTests",
             "com.forestotzka.yurufu.slabee.gametest.AquaticGameTests",
@@ -27,6 +32,8 @@
             "com.forestotzka.yurufu.slabee.gametest.PlayerBreakGameTests",
             "com.forestotzka.yurufu.slabee.gametest.MixinGameTests",
             "com.forestotzka.yurufu.slabee.gametest.LightingGameTests",
+            "com.forestotzka.yurufu.slabee.gametest.LeafLootGameTests",
+            "com.forestotzka.yurufu.slabee.gametest.LeafLifecycleGameTests",
             "com.forestotzka.yurufu.slabee.gametest.InnerFaceGameTests",
             "com.forestotzka.yurufu.slabee.gametest.PersistenceSpikeGameTests",
             "com.forestotzka.yurufu.slabee.gametest.ComponentPersistenceGameTests",

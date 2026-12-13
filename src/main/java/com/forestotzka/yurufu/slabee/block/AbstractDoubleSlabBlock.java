@@ -9,11 +9,14 @@ import com.forestotzka.yurufu.slabee.component.ComponentLookup;
 import com.forestotzka.yurufu.slabee.component.BubbleSource;
 import com.forestotzka.yurufu.slabee.component.ComponentMutations;
 import com.forestotzka.yurufu.slabee.component.ComponentReplacement;
+import com.forestotzka.yurufu.slabee.component.CopperOxidation;
 import com.forestotzka.yurufu.slabee.component.GrassVegetation;
+import com.forestotzka.yurufu.slabee.component.LeafDistance;
 import com.forestotzka.yurufu.slabee.component.IceMelting;
 import com.forestotzka.yurufu.slabee.component.MutationCause;
 import com.forestotzka.yurufu.slabee.component.SpreadingSoil;
 import com.forestotzka.yurufu.slabee.component.SupportContact;
+import com.forestotzka.yurufu.slabee.falling.ConcretePowderHardening;
 import com.forestotzka.yurufu.slabee.state.property.ModProperties;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.block.*;
@@ -22,6 +25,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.mob.PiglinBrain;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.registry.tag.BlockTags;
+import net.minecraft.registry.tag.FluidTags;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.state.StateManager;
 import net.minecraft.state.property.EnumProperty;
@@ -77,8 +81,12 @@ public abstract class AbstractDoubleSlabBlock extends BlockWithEntity implements
     /** 外側の設置通知は、両側の状態が揃ってから1回だけ出す。 */
     public static @Nullable BlockState stack(World world, BlockPos pos, BlockState existing, BlockState added,
                                             boolean existingPositive, BlockState outer) {
-        BlockState positive = existingPositive ? existing : added;
-        BlockState negative = existingPositive ? added : existing;
+        // Stacking displaces the single's water. Resolve contact while that fluid is still available.
+        boolean water = existing.getFluidState().isIn(FluidTags.WATER);
+        BlockState retained = ConcretePowderHardening.single(world, pos, existing, water);
+        added = ConcretePowderHardening.single(world, pos, added, water);
+        BlockState positive = existingPositive ? retained : added;
+        BlockState negative = existingPositive ? added : retained;
         BlockState state = SlabeeUtils.getAbstractState(positive, negative, outer);
         if (!world.setBlockState(pos, state, Block.FORCE_STATE)) return null;
         if (world.getBlockEntity(pos) instanceof AbstractDoubleSlabBlockEntity entity && entity.setSlabs(positive, negative, !existingPositive, existingPositive)) {
@@ -196,7 +204,7 @@ public abstract class AbstractDoubleSlabBlock extends BlockWithEntity implements
 
     @Override
     protected boolean hasRandomTicks(BlockState state) {
-        return contains(state, DoubleSlabVariant.SPREADABLE) || contains(state, DoubleSlabVariant.ICE);
+        return state.get(POSITIVE_SLAB).hasRandomTicks() || state.get(NEGATIVE_SLAB).hasRandomTicks();
     }
 
     private static boolean contains(BlockState state, DoubleSlabVariant variant) {
@@ -207,6 +215,8 @@ public abstract class AbstractDoubleSlabBlock extends BlockWithEntity implements
     protected void randomTick(BlockState state, ServerWorld world, BlockPos pos, Random random) {
         if (contains(state, DoubleSlabVariant.ICE)) IceMelting.tick(world, pos, state);
         if (contains(state, DoubleSlabVariant.SPREADABLE)) SpreadingSoil.tick(world, pos, random);
+        if (contains(state, DoubleSlabVariant.OXIDIZABLE)) CopperOxidation.tick(world, pos, random);
+        if (contains(state, DoubleSlabVariant.DECAYING_LEAF)) LeafDistance.decay(world, pos);
     }
 
     private static final int SCHEDULED_TICK_DELAY = 20;
@@ -261,12 +271,16 @@ public abstract class AbstractDoubleSlabBlock extends BlockWithEntity implements
     }
 
     protected BlockState getStateForNeighborUpdate(BlockState state, Direction direction, BlockState neighborState, WorldAccess world, BlockPos pos, BlockPos neighborPos) {
-        if (world instanceof ServerWorld server && world.getBlockEntity(pos) instanceof AbstractDoubleSlabBlockEntity entity && entity.hasAquaticHalf()) {
-            AquaticComponents.scheduleCoral(server, pos);
-        }
-        if (direction == Direction.UP && world instanceof ServerWorld server
-                && world.getBlockEntity(pos) instanceof AbstractDoubleSlabBlockEntity entity) {
-            entity.refreshSnow(server, neighborState.isIn(BlockTags.SNOW));
+        if (world instanceof ServerWorld server && world.getBlockEntity(pos) instanceof AbstractDoubleSlabBlockEntity entity) {
+            entity.updateMushroomFaces(server, direction, neighborState, neighborPos);
+            if (entity.hasLeafHalf()) LeafDistance.scheduleDouble(server, pos);
+            if (entity.hasAquaticHalf()) AquaticComponents.scheduleCoral(server, pos);
+            if (direction != Direction.DOWN && neighborState.getFluidState().isIn(FluidTags.WATER) && entity.hasPowderHalf()) {
+                ComponentLookup.resolve(world, pos).ifPresent(cell -> ConcretePowderHardening.harden(server, cell));
+                state = world.getBlockState(pos);
+            }
+            if (direction == Direction.DOWN) entity.scheduleGravity(server);
+            if (direction == Direction.UP) entity.refreshSnow(server, neighborState.isIn(BlockTags.SNOW));
         }
         if (direction == Direction.UP && world instanceof ServerWorld server
                 && !blockedPaths(world, pos, state).isEmpty()) {
