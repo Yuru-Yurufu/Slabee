@@ -1,5 +1,6 @@
 package com.forestotzka.yurufu.slabee.mixin;
 
+import com.forestotzka.yurufu.slabee.block.ModBlocks;
 import com.forestotzka.yurufu.slabee.component.LoweredPlants;
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.BlockState;
@@ -22,11 +23,12 @@ abstract class PlantPlacementMixin {
     @Inject(method = "canPlaceAt", at = @At("HEAD"), cancellable = true)
     private void grassSlabFloor(WorldView world, BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
         BlockState state = asBlockState();
-        if (!LoweredPlants.candidate(state) && !(state.getBlock() instanceof PlantBlock && state.isIn(BlockTags.FLOWERS))
+        if (!LoweredPlants.grassOrFlower(state) && !(state.getBlock() instanceof PlantBlock && state.isIn(BlockTags.FLOWERS))
                 && !(state.getBlock() instanceof SaplingBlock) && !state.isIn(BlockTags.SAPLINGS)) return;
-        if (!LoweredPlants.upper(state) && !state.getOrEmpty(Properties.HANGING).orElse(false)
-                && LoweredPlants.floor(world.getBlockState(pos.down()))) {
-            cir.setReturnValue(LoweredPlants.supported(world, pos, state));
+        if (LoweredPlants.upper(state) || state.getOrEmpty(Properties.HANGING).orElse(false)) return;
+        BlockState bed = world.getBlockState(pos.down());
+        if (bed.isOf(ModBlocks.GRASS_SLAB) && LoweredPlants.floor(bed)) {
+            cir.setReturnValue(LoweredPlants.supported(world, pos, state, bed));
         }
     }
 }

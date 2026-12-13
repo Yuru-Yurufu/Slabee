@@ -4,6 +4,7 @@ import com.forestotzka.yurufu.slabee.Slabee;
 import com.forestotzka.yurufu.slabee.SlabeeUtils;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.minecraft.block.*;
+import net.minecraft.block.piston.PistonBehavior;
 import net.minecraft.block.enums.NoteBlockInstrument;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.Item;
@@ -385,7 +386,8 @@ public class ModBlocks {
             new SlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.REINFORCED_DEEPSLATE.getDefaultMapColor())
                     .strength(55.0F, 1200.0F)
-                    .requiresTool()
+                    .dropsNothing()
+                    .pistonBehavior(PistonBehavior.BLOCK)
                     .sounds(BlockSoundGroup.DEEPSLATE)));
 
     public static final Block PACKED_MUD_SLAB = registerBlock("packed_mud_slab",
@@ -1173,6 +1175,7 @@ public class ModBlocks {
                     .requiresTool()
                     .mapColor(Blocks.OBSIDIAN.getDefaultMapColor())
                     .strength(50.0F, 1200.0F)
+                    .pistonBehavior(PistonBehavior.BLOCK)
                     .sounds(BlockSoundGroup.STONE)));
 
     public static final Block CRYING_OBSIDIAN_SLAB = registerBlock("crying_obsidian_slab",
@@ -1180,6 +1183,7 @@ public class ModBlocks {
                     .requiresTool()
                     .mapColor(Blocks.CRYING_OBSIDIAN.getDefaultMapColor())
                     .strength(50.0F, 1200.0F)
+                    .pistonBehavior(PistonBehavior.BLOCK)
                     .sounds(BlockSoundGroup.STONE)
                     .luminance((state) -> 10)));
 
@@ -2074,7 +2078,8 @@ public class ModBlocks {
             new VerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.REINFORCED_DEEPSLATE.getDefaultMapColor())
                     .strength(55.0F, 1200.0F)
-                    .requiresTool()
+                    .dropsNothing()
+                    .pistonBehavior(PistonBehavior.BLOCK)
                     .sounds(BlockSoundGroup.DEEPSLATE)));
 
     public static final Block TUFF_VERTICAL_SLAB = registerBlock("tuff_vertical_slab",
@@ -3064,6 +3069,7 @@ public class ModBlocks {
                     .mapColor(Blocks.OBSIDIAN.getDefaultMapColor())
                     .strength(50.0F, 1200.0F)
                     .requiresTool()
+                    .pistonBehavior(PistonBehavior.BLOCK)
                     .sounds(BlockSoundGroup.STONE)));
 
     public static final Block CRYING_OBSIDIAN_VERTICAL_SLAB = registerBlock("crying_obsidian_vertical_slab",
@@ -3071,6 +3077,7 @@ public class ModBlocks {
                     .mapColor(Blocks.CRYING_OBSIDIAN.getDefaultMapColor())
                     .strength(50.0F, 1200.0F)
                     .requiresTool()
+                    .pistonBehavior(PistonBehavior.BLOCK)
                     .sounds(BlockSoundGroup.STONE)
                     .luminance((state) -> 10)));
 

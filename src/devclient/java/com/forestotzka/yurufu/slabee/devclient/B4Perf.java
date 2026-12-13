@@ -55,7 +55,7 @@ import java.util.stream.Stream;
 /**
  * B4 の重さの測定（開発専用。{@code -Dslabee.b4=true} のときだけ動く。./gradlew runB4）。
  * 1回の起動（新しい JVM）で、1つの場面（scenario）を1回分（1試行）測って終了する。
- * 繰り返しと環境の記録は tools/b4_run.sh が行う。手順は docs/perf/b4-procedure.md。
+ * 繰り返し・環境の記録・集計は別の測定スクリプトが行う。
  *
  * 設定（環境変数）：
  * - SLABEE_B4_SCENARIO … idle（置いておくだけ）/ render（描画）/ save（保存と読み直し）/ bubble（泡の柱）/ fire（燃焼）
@@ -506,7 +506,7 @@ public class B4Perf implements ClientModInitializer {
             if (bubbles == null && fire == null && work == null) countWorld.run();
             else server.submitAndJoin(countWorld);
         }
-        // 生データ（マイクロ秒）。集計は tools/b4_report.py
+        // 生データ（マイクロ秒）。集計は測定スクリプトが行う
         o.add("serverTickMicros", micros(sample.tickNanos()));
         o.add("blockEntityTickMicros", micros(sample.blockEntityNanos()));
         int maxTickers = 0;
