@@ -7,8 +7,9 @@
     "environment": "*",
     "mixins": ["slabee-gametest.mixins.json"],
     "entrypoints": {
-        "main": ["com.forestotzka.yurufu.slabee.gametest.ForeignSlabs", "com.forestotzka.yurufu.slabee.gametest.ForeignFlower", "com.forestotzka.yurufu.slabee.gametest.ShutdownWatchdog"],
+        "main": ["com.forestotzka.yurufu.slabee.gametest.ForeignSlabs", "com.forestotzka.yurufu.slabee.gametest.ForeignFlower", "com.forestotzka.yurufu.slabee.gametest.ShutdownWatchdog", "com.forestotzka.yurufu.slabee.gametest.falling.FallingSupportFixture"],
         "fabric-gametest": [
+            "com.forestotzka.yurufu.slabee.gametest.FallingGameTests",
             "com.forestotzka.yurufu.slabee.gametest.StackingGameTests",
             "com.forestotzka.yurufu.slabee.gametest.SoilGameTests",
             "com.forestotzka.yurufu.slabee.gametest.LoweredPlantGameTests",
