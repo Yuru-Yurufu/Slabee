@@ -135,6 +135,9 @@ public class SoilConversionGameTests implements FabricGameTest {
         world.setBlockState(pos.down(), half(Blocks.STONE, Direction.DOWN));
         PointedDripstoneBlock.dripTick(spike, world, pos.down(2), 0F);
         expectState(ctx, BED, mud);
+        pair(world, pos.down(), Direction.UP, half(Blocks.MUD, Direction.UP), half(Blocks.STONE, Direction.DOWN));
+        PointedDripstoneBlock.dripTick(spike, world, pos.down(2), 0F);
+        expectState(ctx, BED, mud);
         world.setBlockState(pos.down(), Blocks.STONE.getDefaultState());
         var noTip = spike.with(Properties.THICKNESS, net.minecraft.block.enums.Thickness.BASE);
         world.setBlockState(pos.down(2), noTip, Block.FORCE_STATE);

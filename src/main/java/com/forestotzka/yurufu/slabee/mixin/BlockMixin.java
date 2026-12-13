@@ -59,7 +59,11 @@ public abstract class BlockMixin {
     @WrapOperation(method = "shouldDrawSide", at = @At(value = "INVOKE", target = "Lnet/minecraft/block/BlockState;isOpaque()Z"))
     private static boolean coverOcclusion(BlockState neighbor, Operation<Boolean> original, BlockState state,
                                           BlockView world, BlockPos pos, Direction side, BlockPos otherPos) {
-        return original.call(neighbor) && !(LoweredBlocks.cover(neighbor) && LoweredBlocks.lowered(world, otherPos, neighbor));
+        if (!original.call(neighbor)) return false;
+        // A Double's cached outer state cannot describe the visible strip above its mud half.
+        if (side != Direction.UP && neighbor.getBlock() instanceof AbstractDoubleSlabBlock
+                && world.getBlockEntityRenderData(otherPos) instanceof DoubleSlabRenderData halves && halves.exposesMud()) return false;
+        return !(LoweredBlocks.cover(neighbor) && LoweredBlocks.lowered(world, otherPos, neighbor));
     }
 
     @Inject(method = "getPickStack", at= @At("HEAD"), cancellable = true)

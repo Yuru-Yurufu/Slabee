@@ -7,7 +7,7 @@ import net.minecraft.world.BlockView;
 import net.minecraft.world.WorldView;
 
 import java.util.List;
-import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 import java.util.function.Predicate;
 
 /** Keep the clicked half for the duration of vanilla's fertilization call (including nested calls). */
@@ -15,11 +15,11 @@ public final class SoilVegetation {
     private static final ThreadLocal<ComponentRef> HIT = new ThreadLocal<>();
     private SoilVegetation() {}
 
-    public static boolean withHit(ComponentRef half, BooleanSupplier action) {
+    public static <T> T withHit(ComponentRef half, Supplier<T> action) {
         var previous = HIT.get();
         HIT.set(half);
         try {
-            return action.getAsBoolean();
+            return action.get();
         } finally {
             if (previous == null) HIT.remove();
             else HIT.set(previous);

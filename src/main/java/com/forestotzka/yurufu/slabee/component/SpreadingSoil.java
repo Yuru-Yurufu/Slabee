@@ -24,7 +24,7 @@ public final class SpreadingSoil {
         for (var ref : cell.get().components()) {
             Block source = ref.sourceBlock();
             if (SoilVegetation.nylium(source)) {
-                if (!SoilSurface.exposed(ref) || !SoilSurface.lightPasses(world, pos, ref.state(), source.getDefaultState())) {
+                if (!SoilSurface.nyliumSurvives(world, cell.get(), ref)) {
                     dead.add(new ComponentReplacement(ref, Blocks.NETHERRACK));
                 }
                 continue;

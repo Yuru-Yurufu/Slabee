@@ -2,7 +2,6 @@ package com.forestotzka.yurufu.slabee.mixin;
 
 import com.forestotzka.yurufu.slabee.component.SoilVegetation;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
-import net.minecraft.block.Blocks;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.WorldAccess;
 import net.minecraft.world.gen.feature.TwistingVinesFeature;
