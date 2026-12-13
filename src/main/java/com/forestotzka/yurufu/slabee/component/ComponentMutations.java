@@ -121,7 +121,7 @@ public final class ComponentMutations {
             }
         }
         for (ComponentRef ref : changed) {
-            if (!moistureChange(container.get(ref.location()).orElseThrow(), ref.state())) {
+            if (cause.kind() != MutationCause.Kind.POUR_WATER && !moistureChange(container.get(ref.location()).orElseThrow(), ref.state())) {
                 world.emitGameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Emitter.of(cause.entity(), ref.state()));
             }
         }
