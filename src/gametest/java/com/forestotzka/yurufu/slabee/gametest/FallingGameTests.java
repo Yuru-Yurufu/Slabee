@@ -1,7 +1,10 @@
 package com.forestotzka.yurufu.slabee.gametest;
 
+import com.forestotzka.yurufu.slabee.block.VerticalSlabBlock;
 import com.forestotzka.yurufu.slabee.component.*;
-import com.forestotzka.yurufu.slabee.gametest.falling.*;
+import com.forestotzka.yurufu.slabee.falling.FallingPayload;
+import com.forestotzka.yurufu.slabee.falling.FallingTransfer;
+import com.forestotzka.yurufu.slabee.gametest.falling.FallingSupportFixture;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.block.*;
 import net.minecraft.entity.*;
@@ -11,6 +14,7 @@ import net.minecraft.network.packet.s2c.play.EntitySpawnS2CPacket;
 import net.minecraft.server.network.EntityTrackerEntry;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.state.property.Properties;
+import net.minecraft.world.GameRules;
 import net.minecraft.test.GameTest;
 import net.minecraft.test.TestContext;
 import net.minecraft.util.math.*;
@@ -40,6 +44,9 @@ public class FallingGameTests implements FabricGameTest {
             return found.getFirst();
         }
         void inventory(int placed, int flying) {
+            inventory(placed, flying, 0);
+        }
+        void inventory(int placed, int flying, int dropped) {
             int halves = 0;
             Box box = bounds();
             var min = BlockPos.ofFloored(box.getMinPos());
@@ -50,8 +57,14 @@ public class FallingGameTests implements FabricGameTest {
             }
             int items = world().getEntitiesByClass(ItemEntity.class, bounds(), Entity::isAlive).stream()
                     .mapToInt(e -> e.getStack().getCount()).sum();
-            ctx.assertTrue(halves == placed && carriers().size() == flying && items == 0,
-                    "expected placed/airborne/items " + placed + "/" + flying + "/0, got " + halves + "/" + carriers().size() + "/" + items);
+            ctx.assertTrue(halves == placed && carriers().size() == flying && items == dropped,
+                    "expected placed/airborne/items " + placed + "/" + flying + "/" + dropped + ", got " + halves + "/" + carriers().size() + "/" + items);
+        }
+        void expectDrop(Block block) {
+            var drops = world().getEntitiesByClass(ItemEntity.class, bounds(), Entity::isAlive);
+            ctx.assertTrue(drops.size() == 1 && drops.getFirst().getStack().isOf(block.asItem())
+                    && drops.getFirst().getStack().getCount() == 1, "expected one " + block + " item, got " + drops);
+            drops.getFirst().discard();
         }
         ComponentRef prepare(Block material, Direction side, boolean paired) {
             world().setBlockState(floor, Blocks.STONE.getDefaultState());
@@ -133,7 +146,7 @@ public class FallingGameTests implements FabricGameTest {
                 var remaining = paired ? half(Blocks.OAK_PLANKS, side.getOpposite()) : Blocks.AIR.getDefaultState();
                 s.expect(s.source, remaining);
                 finishFlight(ctx, e);
-                s.expect(s.landing(), ref.state());
+                s.expect(s.landing(), half(material, side.getAxis().isVertical() ? Direction.DOWN : side));
                 s.expect(s.source, remaining);
                 s.inventory(total, 0);
             }
@@ -145,15 +158,16 @@ public class FallingGameTests implements FabricGameTest {
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "b1")
     public void complementarySlotsMergeOnce(TestContext ctx) {
         var s = new Shaft(ctx);
-        for (Direction side : List.of(Direction.UP, Direction.WEST, Direction.EAST, Direction.NORTH, Direction.SOUTH)) {
+        for (Direction side : Direction.values()) {
             var ref = s.prepare(Blocks.GRAVEL, side, !side.getAxis().isVertical());
-            var partner = half(Blocks.SPRUCE_PLANKS, side.getOpposite());
+            var arrivingSide = side.getAxis().isVertical() ? Direction.UP : side;
+            var partner = half(Blocks.SPRUCE_PLANKS, arrivingSide.getOpposite());
             s.world().setBlockState(s.landing(), partner);
             s.release();
             var e = s.onlyCarrier();
             finishFlight(ctx, e);
             var pair = ComponentLookup.resolve(s.world(), s.landing()).orElseThrow();
-            ctx.assertTrue(pair.isDouble() && pair.components().stream().anyMatch(r -> r.state() == ref.state())
+            ctx.assertTrue(pair.isDouble() && pair.components().stream().anyMatch(r -> r.state() == half(Blocks.GRAVEL, arrivingSide))
                     && pair.components().stream().anyMatch(r -> r.state() == partner), "wrong merged states " + pair);
             s.expect(s.source, ref.isSingle() ? Blocks.AIR.getDefaultState() : half(Blocks.OAK_PLANKS, side.getOpposite()));
             s.inventory(ref.isSingle() ? 2 : 3, 0);
@@ -201,46 +215,213 @@ public class FallingGameTests implements FabricGameTest {
     }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "b1")
-    public void powderCrossesWaterOrLandsInWater(TestContext ctx) {
+    public void verticalLandsOnSameSideOrCrossAxisWithoutMerging(TestContext ctx) {
         var s = new Shaft(ctx);
-        for (boolean fast : List.of(false, true)) {
-            Direction side = fast ? Direction.DOWN : Direction.NORTH;
-            var ref = s.prepare(Blocks.WHITE_CONCRETE_POWDER, side, true);
-            var water = fast ? s.source.down(3) : s.landing();
-            s.world().setBlockState(water, Blocks.WATER.getDefaultState(), Block.FORCE_STATE);
+        for (var supportSide : List.of(Direction.EAST, Direction.NORTH)) {
+            var ref = s.prepare(Blocks.SAND, Direction.EAST, false);
+            var support = half(Blocks.STONE, supportSide);
+            s.world().setBlockState(s.landing(), support);
             s.release();
-            var e = s.onlyCarrier();
-            expectPayload(ctx, e, ref);
-            if (fast) {
-                e.setVelocity(0, -5, 0); // Both ends of this step are dry.
-                tick(e);
-                ctx.assertTrue(e.isRemoved() && e.getY() < water.getY(), "must sweep across the water in one tick");
-            } else finishFlight(ctx, e);
-            s.expect(water, half(Blocks.WHITE_CONCRETE, side).with(Properties.WATERLOGGED, true));
-            s.expect(s.source, half(Blocks.OAK_PLANKS, side.getOpposite()));
+            finishFlight(ctx, s.onlyCarrier());
+            s.expect(s.landing(), support);
+            s.expect(s.landing().up(), ref.state());
             s.inventory(2, 0);
-            s.world().removeBlock(water, false);
+            s.world().removeBlock(s.landing().up(), false);
             s.clear();
         }
-        // In the last buildable water cell the same movement step can end below the world.
-        var bottom = s.floor.withY(s.world().getBottomY());
-        var edge = new Shaft(ctx, bottom, bottom.up(4));
-        var terrain = new HashMap<BlockPos, BlockState>();
-        for (int i = 0; i <= 4; i++) {
-            var at = bottom.up(i);
-            terrain.put(at, s.world().getBlockState(at));
-            s.world().setBlockState(at, Blocks.AIR.getDefaultState(), Block.FORCE_STATE);
+        ctx.complete();
+    }
+
+    private enum Landing { ABOVE, REPLACE, DROP, MERGE }
+
+    private record Terrain(BlockState surface, Landing vanilla, Landing horizontal, Landing vertical, double offsetX) {
+        Terrain(BlockState surface, Landing expected) {
+            this(surface, expected, expected, expected, 0);
         }
-        var ref = edge.prepare(Blocks.WHITE_CONCRETE_POWDER, Direction.UP, false);
-        edge.world().setBlockState(bottom, Blocks.WATER.getDefaultState(), Block.FORCE_STATE);
-        edge.release();
-        var e = edge.onlyCarrier();
-        e.setVelocity(0, -6, 0);
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "b1")
+    public void compareVanillaSandAndBothHalvesOnLandingSurfaces(TestContext ctx) {
+        var s = new Shaft(ctx);
+        var stairs = Blocks.OAK_STAIRS.getDefaultState().with(StairsBlock.FACING, Direction.WEST);
+        var eastUpperQuarter = new Box(.5, .5, 0, 1, 1, 1);
+        ctx.assertFalse(stairs.getCollisionShape(s.world(), s.landing()).getBoundingBoxes().stream()
+                .anyMatch(eastUpperQuarter::intersects), "east half must be above the low stair tread");
+        var fence = Blocks.OAK_FENCE.getDefaultState();
+        // The east half is over the low stair tread, and offset past the fence post.
+        var terrains = List.of(new Terrain(stairs, Landing.ABOVE),
+                new Terrain(fence, Landing.ABOVE, Landing.ABOVE, Landing.ABOVE, .3),
+                new Terrain(Blocks.COBBLESTONE_WALL.getDefaultState(), Landing.ABOVE),
+                new Terrain(Blocks.HOPPER.getDefaultState(), Landing.ABOVE),
+                new Terrain(Blocks.CAULDRON.getDefaultState(), Landing.ABOVE),
+                new Terrain(half(Blocks.SPRUCE_PLANKS, Direction.UP), Landing.ABOVE),
+                new Terrain(half(Blocks.SPRUCE_PLANKS, Direction.DOWN), Landing.DROP, Landing.MERGE, Landing.DROP, 0),
+                new Terrain(Blocks.DIRT_PATH.getDefaultState(), Landing.DROP),
+                new Terrain(Blocks.TORCH.getDefaultState(), Landing.DROP),
+                new Terrain(Blocks.SHORT_GRASS.getDefaultState(), Landing.REPLACE),
+                new Terrain(half(Blocks.SPRUCE_PLANKS, Direction.WEST), Landing.ABOVE, Landing.ABOVE, Landing.MERGE, 0),
+                new Terrain(ForeignSlabs.VERTICAL.getDefaultState().with(VerticalSlabBlock.FACING, Direction.WEST), Landing.ABOVE));
+        for (var terrain : terrains) {
+            // Rebuild the same shaft for each fall so the first arrival cannot support the next.
+            s.world().removeBlock(s.source.down(), false);
+            s.world().setBlockState(s.floor, Blocks.DIRT.getDefaultState());
+            s.world().setBlockState(s.landing(), terrain.surface);
+            var sand = Blocks.SAND.getDefaultState();
+            s.world().setBlockState(s.source, sand);
+            var vanilla = FallingBlockEntity.spawnFromBlock(s.world(), s.source, sand);
+            var start = Vec3d.ofBottomCenter(s.landing().up(3)).add(terrain.offsetX, 0, 0);
+            vanilla.setPosition(start);
+            finishFlight(ctx, vanilla);
+            var stopped = vanilla.getBlockPos();
+            if (terrain.vanilla == Landing.ABOVE) {
+                ctx.assertTrue(stopped.equals(s.landing().up()) && s.world().getBlockState(stopped) == sand,
+                        "vanilla on " + terrain.surface + " ended at " + vanilla.getPos() + " in " + s.world().getBlockState(stopped));
+            }
+            checkLanding(s, terrain, terrain.vanilla, sand);
+            for (var side : List.of(Direction.UP, Direction.EAST)) {
+                s.prepare(Blocks.SAND, side, false);
+                s.world().setBlockState(s.floor, Blocks.DIRT.getDefaultState());
+                s.world().setBlockState(s.landing(), terrain.surface);
+                s.release();
+                var e = s.onlyCarrier();
+                e.setPosition(start);
+                finishFlight(ctx, e);
+                ctx.assertTrue(e.getBlockPos().equals(stopped), "different stop cell from vanilla on " + terrain.surface);
+                var expected = side == Direction.UP ? terrain.horizontal : terrain.vertical;
+                var arrivingSide = side == Direction.UP && expected != Landing.MERGE ? Direction.DOWN : side;
+                checkLanding(s, terrain, expected, half(Blocks.SAND, arrivingSide));
+            }
+        }
+        ctx.complete();
+    }
+
+    private static void checkLanding(Shaft s, Terrain terrain, Landing expected, BlockState arriving) {
+        var at = s.landing();
+        int originalHalves = terrain.surface.getBlock() instanceof SlabBlock
+                || terrain.surface.getBlock() instanceof VerticalSlabBlock ? 1 : 0;
+        switch (expected) {
+            case ABOVE -> {
+                s.expect(at, terrain.surface);
+                s.expect(at.up(), arriving);
+            }
+            case REPLACE -> s.expect(at, arriving);
+            case DROP -> {
+                s.expect(at, terrain.surface);
+                s.expect(at.up(), Blocks.AIR.getDefaultState());
+            }
+            case MERGE -> {
+                var cell = ComponentLookup.resolve(s.world(), at).orElseThrow();
+                s.ctx.assertTrue(cell.isDouble() && cell.components().stream().anyMatch(r -> r.state() == arriving)
+                        && cell.components().stream().anyMatch(r -> r.state() == terrain.surface), "wrong halves on " + terrain.surface);
+            }
+        }
+        int placed = originalHalves + (expected != Landing.DROP && !arriving.isOf(Blocks.SAND) ? 1 : 0);
+        s.inventory(placed, 0, expected == Landing.DROP ? 1 : 0);
+        if (expected == Landing.DROP) s.expectDrop(arriving.getBlock());
+        s.world().removeBlock(at.up(), false);
+        s.clear();
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "b1")
+    public void diagonalContactDoesNotMergeIntoLowerStep(TestContext ctx) {
+        var s = new Shaft(ctx);
+        for (int stepHeight : List.of(-1, 0, 1)) {
+            var ref = s.prepare(Blocks.GRAVEL, Direction.EAST, false);
+            var lower = half(Blocks.OAK_PLANKS, Direction.WEST);
+            var step = s.landing().east().up(Math.max(stepHeight, 0));
+            var stepState = stepHeight < 0 ? half(Blocks.STONE, Direction.DOWN) : Blocks.STONE.getDefaultState();
+            s.world().setBlockState(s.landing(), lower);
+            s.world().setBlockState(step, stepState);
+            s.release();
+            var e = s.onlyCarrier();
+            // The carrier overlaps the oak, but its east half cannot descend past the step next door.
+            e.setPosition(Vec3d.ofBottomCenter(s.landing().up(3)).add(.15, 0, 0));
+            e.setVelocity(.05, -1.2, 0);
+            finishFlight(ctx, e);
+            ctx.assertTrue(e.getBlockPos().equals(s.landing().up(Math.max(stepHeight, 0) + 1)), "expected contact at step height");
+            s.expect(s.landing(), lower);
+            // If the step prevented a merge, vanilla can still place above the oak. Only
+            // the raised step stops the carrier over an air cell with air immediately below.
+            boolean placed = stepHeight <= 0;
+            s.expect(s.landing().up(), placed ? ref.state() : Blocks.AIR.getDefaultState());
+            s.inventory((stepHeight < 0 ? 2 : 1) + (placed ? 1 : 0), 0, placed ? 0 : 1);
+            if (placed) s.world().removeBlock(s.landing().up(), false);
+            else s.expectDrop(ref.block());
+            s.world().removeBlock(step, false);
+            s.clear();
+        }
+        ctx.complete();
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "b1")
+    public void longFlightUsesVanillaTimeout(TestContext ctx) {
+        var s = new Shaft(ctx);
+        var ref = s.prepare(Blocks.GRAVEL, Direction.NORTH, false);
+        s.release();
+        var e = s.onlyCarrier();
+        e.timeFalling = 599;
         tick(e);
-        ctx.assertTrue(e.isRemoved() && e.getY() < bottom.getY(), "crossed water before leaving the world");
-        edge.expect(bottom, half(Blocks.WHITE_CONCRETE, ref.side()).with(Properties.WATERLOGGED, true));
-        edge.inventory(1, 0);
-        terrain.forEach((at, state) -> s.world().setBlockState(at, state, Block.FORCE_STATE));
+        s.inventory(0, 1);
+        tick(e);
+        s.inventory(0, 0, 1);
+        s.expectDrop(ref.block());
+        ctx.complete();
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "b1")
+    public void worldBorderLandingMatchesVanillaSand(TestContext ctx) {
+        var s = new Shaft(ctx);
+        var border = s.world().getWorldBorder();
+        double centerX = border.getCenterX(), centerZ = border.getCenterZ(), size = border.getSize();
+        try {
+            border.setCenter(s.source.getX() - 1, s.source.getZ() + .5);
+            for (double width : List.of(4.0, 2.0)) {
+                border.setSize(width); // The landing cell is just inside, then just outside.
+                s.world().setBlockState(s.floor, Blocks.STONE.getDefaultState());
+                s.world().removeBlock(s.source.down(), false); // Clear the test structure's barrier roof for both falls.
+                var sand = Blocks.SAND.getDefaultState();
+                s.world().setBlockState(s.source, sand);
+                var vanilla = FallingBlockEntity.spawnFromBlock(s.world(), s.source, sand);
+                finishFlight(ctx, vanilla);
+                boolean placed = s.world().getBlockState(s.landing()) == sand;
+                ctx.assertTrue(placed || !s.world().getEntitiesByClass(ItemEntity.class, s.bounds(), Entity::isAlive).isEmpty(),
+                        "vanilla sand at border width " + width + " ended at " + vanilla.getPos()
+                                + " in " + s.world().getBlockState(vanilla.getBlockPos()) + " above " + s.world().getBlockState(vanilla.getBlockPos().down())
+                                + ", expected landing cell " + s.landing() + " on " + s.world().getBlockState(s.floor));
+                if (!placed) s.expectDrop(Blocks.SAND);
+                s.clear();
+                var ref = s.prepare(Blocks.SAND, Direction.DOWN, false);
+                s.release();
+                finishFlight(ctx, s.onlyCarrier());
+                s.inventory(placed ? 1 : 0, 0, placed ? 0 : 1);
+                if (placed) s.expect(s.landing(), ref.state());
+                else s.expectDrop(ref.block());
+                s.clear();
+            }
+        } finally {
+            border.setCenter(centerX, centerZ);
+            border.setSize(size);
+        }
+        ctx.complete();
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "b1")
+    public void sandPassesThroughWaterAndLandsWaterlogged(TestContext ctx) {
+        var s = new Shaft(ctx);
+        var ref = s.prepare(Blocks.SAND, Direction.UP, false);
+        var water = s.source.down(3);
+        s.world().setBlockState(water, Blocks.WATER.getDefaultState(), Block.FORCE_STATE);
+        s.world().setBlockState(s.landing(), Blocks.WATER.getDefaultState(), Block.FORCE_STATE);
+        s.release();
+        var e = s.onlyCarrier();
+        expectPayload(ctx, e, ref);
+        e.setVelocity(0, -5, 0);
+        tick(e);
+        ctx.assertTrue(e.isAlive() && e.getY() < water.getY(), "sand should pass through the water");
+        finishFlight(ctx, e);
+        s.expect(water, Blocks.WATER.getDefaultState());
+        s.expect(s.landing(), half(Blocks.SAND, Direction.DOWN).with(Properties.WATERLOGGED, true));
+        s.inventory(1, 0);
         ctx.complete();
     }
 
@@ -294,7 +475,7 @@ public class FallingGameTests implements FabricGameTest {
     }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "b1")
-    public void rejectedMergePreservesDestinationAndCarrier(TestContext ctx) {
+    public void rejectedMergePreservesPartnerAndDropsOneItem(TestContext ctx) {
         var s = new Shaft(ctx);
         var ref = s.prepare(Blocks.GRAVEL, Direction.UP, false);
         var partner = half(Blocks.BIRCH_PLANKS, Direction.DOWN);
@@ -303,14 +484,13 @@ public class FallingGameTests implements FabricGameTest {
         var e = s.onlyCarrier();
         try (var probe = new ReplacementProbe(s.world(), s.landing(), () -> {})) {
             probe.rejectWrite = true;
-            for (int i = 0; i < 80; i++) tick(e);
+            finishFlight(ctx, e);
             ctx.assertTrue(probe.writes == 1, "rejected merge should not write twice");
         }
-        ctx.assertTrue(expectPayload(ctx, e, ref).getCompound(FallingPayload.KEY).getBoolean("held"), "missing pending half");
         s.expect(s.source, Blocks.AIR.getDefaultState());
         s.expect(s.landing(), partner);
-        s.inventory(1, 1);
-        e.discard();
+        s.inventory(1, 0, 1);
+        s.expectDrop(ref.block());
         ctx.complete();
     }
 
@@ -332,44 +512,58 @@ public class FallingGameTests implements FabricGameTest {
     }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "b1")
-    public void blockedLandingAndVoidRetainOneSavedCarrier(TestContext ctx) {
+    public void lateObstructionsRespectBothDropSettings(TestContext ctx) {
         var s = new Shaft(ctx);
-        for (boolean voidFall : List.of(false, true)) {
-            var ref = s.prepare(Blocks.SAND, Direction.DOWN, true);
-            var obstacle = half(Blocks.STONE, Direction.DOWN);
-            if (!voidFall) s.world().setBlockState(s.landing(), obstacle);
-            s.release();
-            var e = s.onlyCarrier();
-            var terrain = new HashMap<BlockPos, BlockState>();
-            if (voidFall) {
-                // A real fall through the last buildable cell in a clear shaft.
-                var bottom = s.source.withY(s.world().getBottomY());
-                for (int i = 0; i <= 3; i++) {
-                    var at = bottom.up(i);
-                    terrain.put(at, s.world().getBlockState(at));
-                    s.world().setBlockState(at, Blocks.AIR.getDefaultState(), Block.FORCE_STATE);
+        var rule = s.world().getGameRules().get(GameRules.DO_ENTITY_DROPS);
+        boolean original = rule.get();
+        try {
+            for (boolean gameDrops : List.of(true, false)) for (boolean entityDrops : List.of(true, false)) {
+                rule.set(gameDrops, s.world().getServer());
+                for (Direction side : List.of(Direction.DOWN, Direction.WEST)) {
+                    var ref = s.prepare(Blocks.RED_SAND, side, true);
+                    s.release();
+                    var e = reloadInFlight(s, s.onlyCarrier(), ref);
+                    e.dropItem = entityDrops;
+                    var obstacle = side == Direction.DOWN ? Blocks.TORCH.getDefaultState() : half(Blocks.STONE, Direction.DOWN);
+                    e.setPosition(Vec3d.ofBottomCenter(s.landing().up()));
+                    s.world().setBlockState(s.landing(), obstacle);
+                    finishFlight(ctx, e);
+                    s.expect(s.source, half(Blocks.OAK_PLANKS, side.getOpposite()));
+                    s.expect(s.landing(), obstacle);
+                    s.inventory(side == Direction.DOWN ? 1 : 2, 0, gameDrops && entityDrops ? 1 : 0);
+                    if (gameDrops && entityDrops) s.expectDrop(ref.block());
+                    s.clear();
                 }
-                e.setPosition(Vec3d.ofBottomCenter(bottom.up(2)));
             }
-            for (int i = 0; i < 80; i++) tick(e);
-            var held = save(ctx, e);
-            ctx.assertTrue(held.getCompound(FallingPayload.KEY).getBoolean("held"), "did not hold the obstructed carrier");
-            e.discard();
-            e = (FallingBlockEntity)EntityType.getEntityFromNbt(held, s.world()).orElseThrow();
-            ctx.assertTrue(s.world().spawnEntity(e), "restore held carrier");
-            for (int i = 0; i < 620; i++) tick(e);
-            var nbt = expectPayload(ctx, e, ref);
-            ctx.assertTrue(e.isAlive() && nbt.getCompound(FallingPayload.KEY).getBoolean("held"), "evidence carrier lost");
+        } finally {
+            rule.set(original, s.world().getServer());
+        }
+        ctx.complete();
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "b1")
+    public void voidConsumesOnlyTheFallingHalf(TestContext ctx) {
+        var s = new Shaft(ctx);
+        s.prepare(Blocks.GRAVEL, Direction.DOWN, true);
+        s.release();
+        var e = s.onlyCarrier();
+        var bottom = s.floor.withY(s.world().getBottomY());
+        var terrain = new HashMap<BlockPos, BlockState>();
+        try {
+            for (int i = 0; i <= 3; i++) {
+                var at = bottom.up(i);
+                terrain.put(at, s.world().getBlockState(at));
+                s.world().setBlockState(at, Blocks.AIR.getDefaultState(), Block.FORCE_STATE);
+            }
+            e.timeFalling = 100;
+            e.setPosition(Vec3d.ofBottomCenter(bottom).add(0, .85, 0));
+            tick(e);
+            ctx.assertTrue(e.isAlive() && e.getBlockPos().equals(bottom), "the last buildable cell is above the void");
+            finishFlight(ctx, e);
+            ctx.assertTrue(e.getY() < bottom.getY(), "carrier should cross the world bottom");
             s.expect(s.source, half(Blocks.OAK_PLANKS, Direction.UP));
-            if (voidFall) {
-                ctx.assertTrue(e.getY() == s.world().getBottomY(), "void guard did not run");
-                new Shaft(ctx, e.getBlockPos(), s.source).inventory(1, 1);
-            } else {
-                s.expect(s.landing(), obstacle);
-                s.inventory(2, 1);
-            }
-            e.discard();
-            s.clear();
+            new Shaft(ctx, e.getBlockPos(), s.source).inventory(1, 0);
+        } finally {
             terrain.forEach((at, state) -> s.world().setBlockState(at, state, Block.FORCE_STATE));
         }
         ctx.complete();
@@ -388,26 +582,27 @@ public class FallingGameTests implements FabricGameTest {
         s.world().setBlockState(s.landing(), foreignBottom);
         s.release();
         var tagged = s.onlyCarrier();
-        for (int i = 0; i < 80; i++) tick(tagged);
-        ctx.assertTrue(expectPayload(ctx, tagged, ref).getCompound(FallingPayload.KEY).getBoolean("held"), "foreign merge accepted");
+        finishFlight(ctx, tagged);
         s.expect(s.landing(), foreignBottom);
-        s.inventory(1, 1);
-        tagged.discard();
-        s.world().removeBlock(s.landing(), false);
-        s.world().setBlockState(s.source, Blocks.SAND.getDefaultState(), Block.FORCE_STATE);
-        var vanilla = FallingBlockEntity.spawnFromBlock(s.world(), s.source, Blocks.SAND.getDefaultState());
-        ctx.assertFalse(save(ctx, vanilla).contains(FallingPayload.KEY), "tag on vanilla sand");
-        finishFlight(ctx, vanilla);
-        ctx.assertTrue(s.world().getBlockState(s.landing()).isOf(Blocks.SAND), "vanilla ended at " + vanilla.getPos()
-                + " against " + s.world().getBlockState(vanilla.getBlockPos().down()) + " in " + s.world().getBlockState(vanilla.getBlockPos()));
-        s.inventory(0, 0);
+        s.inventory(1, 0, 1);
+        s.expectDrop(ref.block());
+        for (var block : List.of(Blocks.SAND, Blocks.RED_SAND, Blocks.GRAVEL, Blocks.WHITE_CONCRETE_POWDER, Blocks.OAK_SLAB)) {
+            s.world().removeBlock(s.landing(), false);
+            var state = block == Blocks.OAK_SLAB ? half(Blocks.OAK_PLANKS, Direction.UP) : block.getDefaultState();
+            s.world().setBlockState(s.source, state, Block.FORCE_STATE);
+            var vanilla = FallingBlockEntity.spawnFromBlock(s.world(), s.source, state);
+            ctx.assertFalse(save(ctx, vanilla).contains(FallingPayload.KEY), "tag on vanilla " + block);
+            finishFlight(ctx, vanilla);
+            s.expect(s.landing(), state);
+            s.inventory(block == Blocks.OAK_SLAB ? 1 : 0, 0);
+        }
         ctx.complete();
     }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "b1")
-    public void reloadedPowderMergesWithWaterloggedComplement(TestContext ctx) {
+    public void reloadedGravelMergesWithWaterloggedComplement(TestContext ctx) {
         var s = new Shaft(ctx);
-        var ref = s.prepare(Blocks.WHITE_CONCRETE_POWDER, Direction.SOUTH, true);
+        var ref = s.prepare(Blocks.GRAVEL, Direction.SOUTH, true);
         var dryPartner = half(Blocks.BIRCH_PLANKS, Direction.NORTH);
         s.world().setBlockState(s.landing(), dryPartner.with(Properties.WATERLOGGED, true));
         s.release();
@@ -415,8 +610,8 @@ public class FallingGameTests implements FabricGameTest {
         s.inventory(2, 1);
         finishFlight(ctx, restored);
         var pair = ComponentLookup.resolve(s.world(), s.landing()).orElseThrow();
-        ctx.assertTrue(pair.isDouble() && pair.components().getFirst().state() == half(Blocks.WHITE_CONCRETE, Direction.SOUTH)
-                && pair.components().getLast().state() == dryPartner, "only the arriving powder hardens");
+        ctx.assertTrue(pair.isDouble() && pair.components().getFirst().state() == half(Blocks.GRAVEL, Direction.SOUTH)
+                && pair.components().getLast().state() == dryPartner, "dry halves in merged double");
         s.expect(s.source, half(Blocks.OAK_PLANKS, Direction.NORTH));
         s.inventory(3, 0);
         ctx.complete();
@@ -452,7 +647,7 @@ public class FallingGameTests implements FabricGameTest {
     }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "b1_chunk", tickLimit = SlabeeTestUtil.CHUNK_RELOAD_TICKS)
-    public void crossingPowderSurvivesRealChunkUnload(TestContext ctx) {
+    public void crossingGravelSurvivesRealChunkUnload(TestContext ctx) {
         var world = ctx.getWorld();
         var west = new ChunkPos(ctx.getAbsolutePos(new BlockPos(2048, 1, 2048)));
         var east = new ChunkPos(west.x + 1, west.z);
@@ -470,7 +665,7 @@ public class FallingGameTests implements FabricGameTest {
         var world = shaft.world();
         var from = shaft.source;
         var landing = shaft.landing();
-        var ref = shaft.prepare(Blocks.WHITE_CONCRETE_POWDER, Direction.NORTH, true);
+        var ref = shaft.prepare(Blocks.GRAVEL, Direction.NORTH, true);
         world.setBlockState(landing, Blocks.WATER.getDefaultState(), Block.FORCE_STATE);
         shaft.release();
         var original = shaft.onlyCarrier();
@@ -498,10 +693,10 @@ public class FallingGameTests implements FabricGameTest {
             shaft.inventory(1, 1);
             shaft.expect(from, half(Blocks.OAK_PLANKS, Direction.SOUTH));
         }).createAndAdd(() -> {
-            ctx.assertTrue(world.getBlockState(landing).isOf(half(Blocks.WHITE_CONCRETE, Direction.NORTH).getBlock()), "waiting for landing after reload");
+            ctx.assertTrue(world.getBlockState(landing).isOf(half(Blocks.GRAVEL, Direction.NORTH).getBlock()), "waiting for landing after reload");
         }).createAndAddReported(() -> {
             try {
-                shaft.expect(landing, half(Blocks.WHITE_CONCRETE, Direction.NORTH).with(Properties.WATERLOGGED, true));
+                shaft.expect(landing, half(Blocks.GRAVEL, Direction.NORTH).with(Properties.WATERLOGGED, true));
                 shaft.expect(from, half(Blocks.OAK_PLANKS, Direction.SOUTH));
                 shaft.inventory(2, 0);
                 ctx.assertTrue(world.getEntity(original.getUuid()) == null, "carrier survived landing");

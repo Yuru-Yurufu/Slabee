@@ -1,5 +1,6 @@
 package com.forestotzka.yurufu.slabee.gametest.falling;
 
+import com.forestotzka.yurufu.slabee.falling.FallingTransfer;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
