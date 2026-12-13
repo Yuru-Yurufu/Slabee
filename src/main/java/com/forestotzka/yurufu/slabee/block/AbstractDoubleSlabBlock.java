@@ -9,7 +9,9 @@ import com.forestotzka.yurufu.slabee.component.ComponentLookup;
 import com.forestotzka.yurufu.slabee.component.BubbleSource;
 import com.forestotzka.yurufu.slabee.component.ComponentMutations;
 import com.forestotzka.yurufu.slabee.component.ComponentReplacement;
+import com.forestotzka.yurufu.slabee.component.CopperOxidation;
 import com.forestotzka.yurufu.slabee.component.GrassVegetation;
+import com.forestotzka.yurufu.slabee.component.LeafDistance;
 import com.forestotzka.yurufu.slabee.component.IceMelting;
 import com.forestotzka.yurufu.slabee.component.MutationCause;
 import com.forestotzka.yurufu.slabee.component.SpreadingSoil;
@@ -196,7 +198,7 @@ public abstract class AbstractDoubleSlabBlock extends BlockWithEntity implements
 
     @Override
     protected boolean hasRandomTicks(BlockState state) {
-        return contains(state, DoubleSlabVariant.SPREADABLE) || contains(state, DoubleSlabVariant.ICE);
+        return state.get(POSITIVE_SLAB).hasRandomTicks() || state.get(NEGATIVE_SLAB).hasRandomTicks();
     }
 
     private static boolean contains(BlockState state, DoubleSlabVariant variant) {
@@ -207,6 +209,8 @@ public abstract class AbstractDoubleSlabBlock extends BlockWithEntity implements
     protected void randomTick(BlockState state, ServerWorld world, BlockPos pos, Random random) {
         if (contains(state, DoubleSlabVariant.ICE)) IceMelting.tick(world, pos, state);
         if (contains(state, DoubleSlabVariant.SPREADABLE)) SpreadingSoil.tick(world, pos, random);
+        if (contains(state, DoubleSlabVariant.OXIDIZABLE)) CopperOxidation.tick(world, pos, random);
+        if (contains(state, DoubleSlabVariant.DECAYING_LEAF)) LeafDistance.decay(world, pos);
     }
 
     private static final int SCHEDULED_TICK_DELAY = 20;
@@ -261,12 +265,11 @@ public abstract class AbstractDoubleSlabBlock extends BlockWithEntity implements
     }
 
     protected BlockState getStateForNeighborUpdate(BlockState state, Direction direction, BlockState neighborState, WorldAccess world, BlockPos pos, BlockPos neighborPos) {
-        if (world instanceof ServerWorld server && world.getBlockEntity(pos) instanceof AbstractDoubleSlabBlockEntity entity && entity.hasAquaticHalf()) {
-            AquaticComponents.scheduleCoral(server, pos);
-        }
-        if (direction == Direction.UP && world instanceof ServerWorld server
-                && world.getBlockEntity(pos) instanceof AbstractDoubleSlabBlockEntity entity) {
-            entity.refreshSnow(server, neighborState.isIn(BlockTags.SNOW));
+        if (world instanceof ServerWorld server && world.getBlockEntity(pos) instanceof AbstractDoubleSlabBlockEntity entity) {
+            entity.updateMushroomFaces(server, direction, neighborState, neighborPos);
+            if (entity.hasLeafHalf()) LeafDistance.scheduleDouble(server, pos);
+            if (entity.hasAquaticHalf()) AquaticComponents.scheduleCoral(server, pos);
+            if (direction == Direction.UP) entity.refreshSnow(server, neighborState.isIn(BlockTags.SNOW));
         }
         if (direction == Direction.UP && world instanceof ServerWorld server
                 && !blockedPaths(world, pos, state).isEmpty()) {

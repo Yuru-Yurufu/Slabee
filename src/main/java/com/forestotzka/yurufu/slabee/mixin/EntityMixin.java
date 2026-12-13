@@ -2,18 +2,21 @@ package com.forestotzka.yurufu.slabee.mixin;
 
 import com.forestotzka.yurufu.slabee.SlabeeUtils;
 import com.forestotzka.yurufu.slabee.block.*;
-import com.forestotzka.yurufu.slabee.component.LoweredPlants;
+import com.forestotzka.yurufu.slabee.component.FireComponents;
+import com.forestotzka.yurufu.slabee.component.LoweredBlocks;
 import com.forestotzka.yurufu.slabee.component.SupportContact;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.block.BlockState;
+import net.minecraft.block.Blocks;
 import net.minecraft.entity.Entity;
 import net.minecraft.particle.BlockStateParticleEffect;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.sound.BlockSoundGroup;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Mixin;
@@ -26,6 +29,7 @@ import org.spongepowered.asm.mixin.injection.callback.LocalCapture;
 
 import java.util.Objects;
 import java.util.Random;
+import java.util.stream.Stream;
 
 @Mixin(Entity.class)
 public abstract class EntityMixin {
@@ -43,23 +47,55 @@ public abstract class EntityMixin {
     @Unique
     private final Random random = new Random();
 
+    @Unique private boolean slabee$shiftedFireContact;
+
+    @Inject(method = "move", at = @At("HEAD"))
+    private void resetFireContact(CallbackInfo ci) {
+        slabee$shiftedFireContact = false;
+    }
+
     @WrapOperation(method = "checkBlockCollision", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/block/BlockState;onEntityCollision(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/entity/Entity;)V"))
-    private void plantContact(BlockState state, World world, BlockPos pos, Entity entity, Operation<Void> contact) {
+    private void loweredContact(BlockState state, World world, BlockPos pos, Entity entity, Operation<Void> contact) {
         if (state.isAir()) {
             contact.call(state, world, pos, entity);
             return;
         }
-        if (!LoweredPlants.lowered(world, pos, state) || entity.getBoundingBox().minY + 1e-7 < pos.getY() + 1 - LoweredPlants.DROP) {
+        boolean lowered = LoweredBlocks.lowered(world, pos, state);
+        if (lowered && LoweredBlocks.fire(state)) slabee$shiftedFireContact = true;
+        if (!lowered || entity.getBoundingBox().minY + 1e-7 < pos.getY() + 1 - LoweredBlocks.DROP) {
             contact.call(state, world, pos, entity);
         }
-        if (!LoweredPlants.mayContainPlantAbove(state)) return;
+        if (!LoweredBlocks.mayContainAbove(state)) return;
         double top = entity.getBoundingBox().maxY - 1e-7;
         // 上のセルにも入った場合は、そのセルの通常の走査で一度だけ呼ばれる。
-        if (top < pos.getY() + 1 - LoweredPlants.DROP || top >= pos.getY() + 1) return;
+        if (top < pos.getY() + 1 - LoweredBlocks.DROP || top >= pos.getY() + 1) return;
         BlockPos above = pos.up();
-        BlockState flower = world.getBlockState(above);
-        if (LoweredPlants.lowered(world, above, flower)) contact.call(flower, world, above, entity);
+        BlockState upper = world.getBlockState(above);
+        if (LoweredBlocks.lowered(world, above, upper)) {
+            contact.call(upper, world, above, entity);
+            if (LoweredBlocks.fire(upper)) slabee$shiftedFireContact = true;
+        }
+    }
+
+    // 移動後の消火判定も同じ高さにする。通常のセルではバニラの走査をそのまま使う。
+    @WrapOperation(method = "move", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/World;getStatesInBoxIfLoaded(Lnet/minecraft/util/math/Box;)Ljava/util/stream/Stream;"))
+    private Stream<BlockState> shiftedFireStates(World world, Box box, Operation<Stream<BlockState>> original) {
+        if (!slabee$shiftedFireContact) return original.call(world, box);
+        if (!world.isRegionLoaded(BlockPos.ofFloored(box.minX, box.minY, box.minZ),
+                BlockPos.ofFloored(box.maxX, box.maxY, box.maxZ))) return Stream.empty();
+        return BlockPos.stream(box).map(pos -> {
+            BlockState state = world.getBlockState(pos);
+            if (LoweredBlocks.fire(state) && LoweredBlocks.lowered(world, pos, state) && box.minY >= pos.getY() + 1 - LoweredBlocks.DROP) {
+                return Blocks.AIR.getDefaultState();
+            }
+            if (FireComponents.bottomSlab(state) && box.maxY >= pos.getY() + 1 - LoweredBlocks.DROP) {
+                BlockState above = world.getBlockState(pos.up());
+                if (LoweredBlocks.fire(above)) return above;
+            }
+            return state;
+        });
     }
 
     @ModifyReturnValue(method = "getVelocityMultiplier", at = @At("RETURN"))

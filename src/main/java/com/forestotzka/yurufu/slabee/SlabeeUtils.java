@@ -2,6 +2,7 @@ package com.forestotzka.yurufu.slabee;
 
 import com.forestotzka.yurufu.slabee.block.*;
 import com.forestotzka.yurufu.slabee.block.enums.DoubleSlabVariant;
+import com.forestotzka.yurufu.slabee.component.LeafDistance;
 import com.forestotzka.yurufu.slabee.block.enums.VerticalSlabAxis;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
@@ -255,8 +256,8 @@ public class SlabeeUtils {
             return ModBlocks.DOUBLE_SLAB_BLOCK.getDefaultState();
         }
         return state.with(LIGHT_LEVEL, Math.max(DoubleSlabUtils.getLuminance(positive), DoubleSlabUtils.getLuminance(negative)))
-                .with(POSITIVE_SLAB, DoubleSlabVariant.fromBlock(positive.getBlock()))
-                .with(NEGATIVE_SLAB, DoubleSlabVariant.fromBlock(negative.getBlock()));
+                .with(POSITIVE_SLAB, LeafDistance.canDecay(positive) ? DoubleSlabVariant.DECAYING_LEAF : DoubleSlabVariant.fromBlock(positive.getBlock()))
+                .with(NEGATIVE_SLAB, LeafDistance.canDecay(negative) ? DoubleSlabVariant.DECAYING_LEAF : DoubleSlabVariant.fromBlock(negative.getBlock()));
     }
 
     public static boolean isDoubleSlab(BlockState state) {
