@@ -1078,7 +1078,7 @@ public class ModBlocks {
                     .sounds(BlockSoundGroup.ROOTED_DIRT)));
 
     public static final Block MUD_SLAB = registerBlock("mud_slab",
-            new SlabBlock(AbstractBlock.Settings.create()
+            new MudSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.MUD.getDefaultMapColor())
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.MUD)));
@@ -2921,7 +2921,7 @@ public class ModBlocks {
                     .sounds(BlockSoundGroup.ROOTED_DIRT)));
 
     public static final Block MUD_VERTICAL_SLAB = registerBlock("mud_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new MudVerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.MUD.getDefaultMapColor())
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.MUD)));

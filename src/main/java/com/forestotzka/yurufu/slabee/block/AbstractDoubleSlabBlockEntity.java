@@ -104,7 +104,8 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
 
     VoxelShape collisionShape(BlockView view, BlockPos pos, ShapeContext context) {
         VoxelShape positive = positiveSlabState.getCollisionShape(view, pos, context);
-        VoxelShape negative = negativeSlabState.getCollisionShape(view, pos, context);
+        VoxelShape negative = negativeSlabState.isOf(ModBlocks.MUD_SLAB) ? getNegativeOutlineShape()
+                : negativeSlabState.getCollisionShape(view, pos, context);
         Collision last = collision;
         if (last != null && last.positive == positive && last.negative == negative) return last.combined;
         VoxelShape combined = VoxelShapes.union(positive, negative);
