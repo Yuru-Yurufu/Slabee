@@ -1,5 +1,7 @@
 package com.forestotzka.yurufu.slabee.component;
 
+import com.forestotzka.yurufu.slabee.block.LeafSlabBlock;
+import com.forestotzka.yurufu.slabee.block.LeafVerticalSlabBlock;
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
@@ -26,7 +28,9 @@ public record MutationCause(Kind kind, @Nullable Entity entity, ItemStack tool) 
         ITEM_USE(false, false),
         /** 自然変化。取り除く場合の素材ごとのドロップは呼び出し側が出す */
         NATURAL(false, false),
-        /** 燃えて消えた。ドロップ・効果なし（バニラの火と同じ） */
+        /** 葉の自然消滅。葉ハーフだけが道具なしでドロップする */
+        LEAF_DECAY(true, false),
+        /** 燃えて消えた。ドロップ・破壊音なし、ハーフごとに BLOCK_DESTROY */
         COMBUSTION(false, false),
         /** 落下するブロックに移った。ハーフは消えずに移動するので、ドロップ・効果なし */
         FALLING_TRANSFER(false, false);
@@ -61,6 +65,9 @@ public record MutationCause(Kind kind, @Nullable Entity entity, ItemStack tool) 
      * 素手の石は出ない）。手に持っている物ではなく {@link #tool} で決めるのは、壊れる直前の道具で判定するため。
      */
     public boolean dropsLootFor(BlockState state) {
+        if (kind == Kind.LEAF_DECAY) {
+            return state.getBlock() instanceof LeafSlabBlock || state.getBlock() instanceof LeafVerticalSlabBlock;
+        }
         if (!kind.dropsLoot()) {
             return false;
         }
@@ -86,6 +93,10 @@ public record MutationCause(Kind kind, @Nullable Entity entity, ItemStack tool) 
 
     public static MutationCause natural() {
         return new MutationCause(Kind.NATURAL, null, ItemStack.EMPTY);
+    }
+
+    public static MutationCause leafDecay() {
+        return new MutationCause(Kind.LEAF_DECAY, null, ItemStack.EMPTY);
     }
 
     public static MutationCause combustion() {

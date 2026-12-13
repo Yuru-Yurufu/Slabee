@@ -7,7 +7,7 @@ import com.forestotzka.yurufu.slabee.component.ComponentContainer;
 import com.forestotzka.yurufu.slabee.component.ComponentLocation;
 import com.forestotzka.yurufu.slabee.component.ComponentLookup;
 import com.forestotzka.yurufu.slabee.component.ComponentRef;
-import com.forestotzka.yurufu.slabee.component.LoweredPlants;
+import com.forestotzka.yurufu.slabee.component.LoweredBlocks;
 import com.forestotzka.yurufu.slabee.handler.ClientBreakOverlays;
 import com.forestotzka.yurufu.slabee.network.BreakOverlay;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
@@ -77,17 +77,17 @@ public abstract class WorldRendererMixin {
 
     @ModifyExpressionValue(method = "drawBlockOutline", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/block/BlockState;getOutlineShape(Lnet/minecraft/world/BlockView;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/ShapeContext;)Lnet/minecraft/util/shape/VoxelShape;"))
-    private VoxelShape plantOutline(VoxelShape shape, MatrixStack matrices, VertexConsumer vertices, Entity entity,
+    private VoxelShape loweredOutline(VoxelShape shape, MatrixStack matrices, VertexConsumer vertices, Entity entity,
                                     double cameraX, double cameraY, double cameraZ, BlockPos pos, BlockState state) {
-        return LoweredPlants.outline(world, pos, state, shape);
+        return LoweredBlocks.outline(world, pos, state, shape);
     }
 
     @Shadow public abstract void scheduleBlockRender(int x, int y, int z);
 
     @Inject(method = "scheduleBlockRerenderIfNeeded", at = @At("RETURN"))
-    private void redrawPlantSection(BlockPos pos, BlockState before, BlockState after, CallbackInfo ci) {
+    private void redrawLoweredSection(BlockPos pos, BlockState before, BlockState after, CallbackInfo ci) {
         if (world == null) return;
-        int height = LoweredPlants.redrawHeight(world, pos, before, after);
+        int height = LoweredBlocks.redrawHeight(world, pos, before, after);
         if (height == 0) return;
         int x = ChunkSectionPos.getSectionCoord(pos.getX());
         int z = ChunkSectionPos.getSectionCoord(pos.getZ());

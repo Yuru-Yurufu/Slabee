@@ -1,5 +1,7 @@
 package com.forestotzka.yurufu.slabee.devclient;
 
+import com.forestotzka.yurufu.slabee.block.ModBlocks;
+import com.forestotzka.yurufu.slabee.component.ComponentGeometry;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
@@ -15,6 +17,7 @@ import net.minecraft.client.option.GameOptions;
 import net.minecraft.client.option.GraphicsMode;
 import net.minecraft.client.option.ParticlesMode;
 import net.minecraft.client.util.ScreenshotRecorder;
+import net.minecraft.entity.FallingBlockEntity;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.resource.DataConfiguration;
@@ -25,6 +28,7 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.GameMode;
 import net.minecraft.world.GameRules;
@@ -63,7 +67,8 @@ import java.util.stream.Stream;
  */
 public class SceneCapture implements ClientModInitializer {
     private static final Logger LOGGER = LoggerFactory.getLogger("SlabeeScene");
-    private static final String WORLD_NAME = "slabee-scene";
+    private static final boolean FALLING = "falling".equals(setting("SLABEE_SCENE_ONLY", "slabee.scene.only"));
+    private static final String WORLD_NAME = FALLING ? "slabee-b1-scene" : "slabee-scene";
     private static final int GROUP_SIZE = 6;
     private static final int MAX_TOTAL_TICKS = 20 * 60 * 45;
 
@@ -75,6 +80,8 @@ public class SceneCapture implements ClientModInitializer {
     private int totalTicks = 0;
     private int phaseTicks = 0;
     private int baseY;
+    private final boolean mushroomOnly = "mushroom".equals(setting("SLABEE_SCENE_ONLY", "slabee.scene.only"));
+    private java.util.concurrent.CompletableFuture<Void> mushroomReload;
 
     private final List<View> shots = new ArrayList<>();
     private final List<View> perfStages = new ArrayList<>();
@@ -133,6 +140,16 @@ public class SceneCapture implements ClientModInitializer {
             case WAIT_WORLD -> {
                 if (client.world != null && client.player != null && client.getServer() != null && client.currentScreen == null) {
                     if (phaseTicks > 40) {
+                        if (mushroomOnly) {
+                            if (mushroomReload == null) {
+                                MushroomScene.verifyModels(client);
+                                mushroomReload = client.reloadResources();
+                                return;
+                            }
+                            if (!mushroomReload.isDone()) return;
+                            mushroomReload.join();
+                            MushroomScene.verifyModels(client);
+                        }
                         buildScene(client.getServer());
                         setPhase(Phase.SHOTS);
                     }
@@ -215,6 +232,27 @@ public class SceneCapture implements ClientModInitializer {
             world.setWeather(1000000, 0, false, false);
             baseY = world.getTopY(Heightmap.Type.MOTION_BLOCKING, 0, 0);
 
+            if (mushroomOnly) {
+                MushroomScene.build(world, baseY);
+                shots.add(new View("mushroom_above", 5.5, baseY + 14, -7, 0, 42, "茶・赤・柄の単体と異素材のDouble"));
+                shots.add(new View("mushroom_below", 5.5, baseY, -5, 0, -16, "下面と中央の切り口"));
+                shots.add(new View("mushroom_seams", 1.5, baseY + 6, -8, 0, 44, "赤に重ねた赤（内側）と柄（外側）を外した直後"));
+                shots.add(new View("mushroom_gap", 6.5, baseY + 5, 5.5, 35, 22, "西半分の柄と石の隙間"));
+                return;
+            }
+            if (FALLING) {
+                // Freeze real vanilla carriers in mid-air so every capture uses the same orientation.
+                var states = List.of(ComponentGeometry.normalizeDoubleState(ModBlocks.SAND_SLAB.getDefaultState(), Direction.UP),
+                        ComponentGeometry.normalizeDoubleState(ModBlocks.RED_SAND_VERTICAL_SLAB.getDefaultState(), Direction.EAST),
+                        ComponentGeometry.normalizeDoubleState(ModBlocks.GRAVEL_VERTICAL_SLAB.getDefaultState(), Direction.NORTH),
+                        ComponentGeometry.normalizeDoubleState(ModBlocks.WHITE_CONCRETE_POWDER_SLAB.getDefaultState(), Direction.DOWN));
+                for (int i = 0; i < states.size(); i++) {
+                    var entity = FallingBlockEntity.spawnFromBlock(world, new BlockPos(i * 2, baseY + 3, 0), states.get(i));
+                    entity.setNoGravity(true);
+                }
+                shots.add(new View("b1_falling", 5, baseY + 5, 7, 168f, 20f, "Sand top, red sand east, gravel north, white powder bottom"));
+                return;
+            }
             boolean compatOnly = "compat".equals(setting("SLABEE_SCENE_ONLY", "slabee.scene.only"));
             List<Block> slabs = compatOnly ? List.of() : SceneBuilder.allSlabs();
             List<Block> glass = SceneBuilder.glassSlabs(slabs);
