@@ -31,6 +31,7 @@
             "com.forestotzka.yurufu.slabee.gametest.PlayerBreakGameTests",
             "com.forestotzka.yurufu.slabee.gametest.MixinGameTests",
             "com.forestotzka.yurufu.slabee.gametest.LightingGameTests",
+            "com.forestotzka.yurufu.slabee.gametest.LeafLootGameTests",
             "com.forestotzka.yurufu.slabee.gametest.InnerFaceGameTests",
             "com.forestotzka.yurufu.slabee.gametest.PersistenceSpikeGameTests",
             "com.forestotzka.yurufu.slabee.gametest.ComponentPersistenceGameTests",
