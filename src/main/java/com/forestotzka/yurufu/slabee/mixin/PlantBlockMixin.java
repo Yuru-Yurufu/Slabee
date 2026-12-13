@@ -2,6 +2,7 @@ package com.forestotzka.yurufu.slabee.mixin;
 
 import com.forestotzka.yurufu.slabee.block.ModBlocks;
 import com.forestotzka.yurufu.slabee.component.FarmlandCrops;
+import com.forestotzka.yurufu.slabee.component.FireComponents;
 import com.forestotzka.yurufu.slabee.component.GrassVegetation;
 import com.forestotzka.yurufu.slabee.component.LoweredPlants;
 import com.forestotzka.yurufu.slabee.component.SoilVegetation;
@@ -26,11 +27,8 @@ abstract class PlantBlockMixin {
         if (original.call(plant, floor, world, below)
                 || (FarmlandCrops.supportsCrop(floor) && FarmlandCrops.crop(state))) return true;
         boolean patchPlant = SoilVegetation.patchPlant(state);
-        if (!patchPlant) {
-            if (!LoweredPlants.grassOrFlower(state)) return false;
-            if (floor.isOf(ModBlocks.MOSS_SLAB) && LoweredPlants.floor(floor)
-                    && !LoweredPlants.supported(world, below.up(), state, floor)) return false;
-        }
+        if (!patchPlant && !LoweredPlants.grassOrFlower(state)) return false;
+        if (FireComponents.bottomSlab(floor) && !LoweredPlants.supported(world, below.up(), state, floor)) return false;
         return SoilVegetation.exposed(world, below, floor, material ->
                 (material == Blocks.MOSS_BLOCK || (patchPlant && SoilVegetation.nylium(material)))
                         && original.call(plant, material.getDefaultState(), world, below));
