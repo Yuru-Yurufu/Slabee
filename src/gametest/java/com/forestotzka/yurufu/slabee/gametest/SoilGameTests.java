@@ -227,7 +227,7 @@ public class SoilGameTests implements FabricGameTest {
         for (var half : halves()) for (Block material : List.of(Blocks.DIRT_PATH, Blocks.MUD, Blocks.SOUL_SAND, Blocks.STONE)) {
             if (half.paired && !half.exposed() && material == Blocks.DIRT_PATH) continue;
             half.put(world, pos, material);
-            boolean supported = (half.paired || half.side == Direction.UP) && (material != Blocks.DIRT_PATH || !half.exposed());
+            boolean supported = (half.paired || half.horizontal()) && (material != Blocks.DIRT_PATH || !half.exposed());
             ctx.assertTrue(Blocks.SNOW.getDefaultState().canPlaceAt(world, pos.up()) == supported, "雪の支持 " + half + material);
         }
         ctx.complete();
