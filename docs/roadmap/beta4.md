@@ -101,8 +101,8 @@ rules that every row is release-blocking.
 ### Planned for beta.4
 
 - Simultaneous combustion, component falling, ice-melt fluid results, and split
-  bubble behavior. Their product-level behavior is owner-approved. Falling remains
-  gated by the B1 payload spike. The owner accepted the A1 contact model on
+  bubble behavior. Their product-level behavior is owner-approved. The B1 payload spike passed owner
+  review on 2026-12-13. The owner accepted the A1 contact model on
   Purin. Stage 9 implements the final per-cell and boat-order rules.
 - Soul Fire, using the owner-approved contact and priority rules.
 - Huge mushroom face-state parity for red mushroom blocks, brown mushroom blocks,
@@ -151,7 +151,7 @@ is evidence produced by that Stage, not a second gate under another name.
 | A1 bubble feasibility | Stage 9 bubble feasibility spike task | Passed on Purin with the contact model. The Stage 9 progress log records production behavior and accepted vanilla variability. |
 | Huge-mushroom asset/UV feasibility | Stage 11 steps 1–2 | Passed. The [Stage 11 asset/UV review](../design/huge-mushroom-faces.md) traces all three materials and both slots on each axis to four vanilla sprites and the existing slab crops. |
 | B3 formal leaf-loot evidence | Stage 12 formal statistical task at Stage 12 exit, rerun unchanged by Stage 14 before release | Exact-assert report plus paired-difference statistical report for every fixed seed, probabilistic condition, and target item. The second run reuses the same task and constants; it is not another gate implementation. |
-| B1 falling-payload feasibility | Stage 13 opening spike | Reviewed spike artifact covering in-flight save/reload, partner retention, landing/recombination, no loss/duplication, Concrete Powder hardening, spawn rollback, and chunk boundaries. |
+| B1 falling-payload feasibility | Stage 13 opening spike | **Passed owner review on 2026-12-13.** The [B1 spike record](../design/b1-falling-payload.ja.md) covers in-flight chunk reload, partner retention, landing/recombination, conservation, powder hardening, and rollback. |
 
 Soul Fire and combustion use Stage 10, ice-melt behavior uses Stage 9, and the
 additional Planned rows named above use Stage 14. They retain their existing scope
@@ -295,9 +295,9 @@ Rows in this table are tracking units. Their release role is defined by
 
 | Feature | Target vanilla blocks | Horizontal Slab | Vertical Slab | DoubleSlab Positive | DoubleSlab Negative | DoubleVertical Positive | DoubleVertical Negative | Current implementation | Target behavior | Minecraft constraint | Planned approximation | Required automated tests | Required manual tests | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Sand, red sand, and gravel falling | Sand, red sand, gravel | None | None | None | None | None | None | These are ordinary shape classes and do not use falling-block behavior. | An unsupported gravity component falls alone. Upper horizontal gravity is supported by its lower partner; lower gravity checks below. Vertical gravity checks support under its own projected half. The partner singleizes in place. | `FallingBlockEntity` normally carries one block state and lands into one cell. Multiple falling halves may cross chunk/unload boundaries. | **B1 accepted:** extend vanilla `FallingBlockEntity` with a Slabee namespaced payload containing schema version, component BlockState, container kind, slot, and vertical axis. Do not introduce a custom entity or Fabric Data Attachment. Permit modded blocks only through explicit adapters. A standalone spike must pass before production falling work. | Spike: entity save/reload in flight; source-partner retention; landing as Single/recombination; spawn rollback; chunk boundaries; obstruction and void; exact no-loss/no-duplication. Later implementation: full support matrix, slots/axes, drops, rendering, sounds. | In the spike, observe render/orientation and reload/landing conservation. Repeat the complete wood/sand examples only in the later implementation PR. | `Pending feasibility spike` — Stage 13 opening B1 falling-payload spike |
-| Concrete powder falling | All 16 concrete powders | None | None | None | None | None | None | Powder variants are ordinary shape classes. | Use the accepted component falling payload while retaining color, persisted geometry, and hardening identity. | Falling powder may harden before, during, or at landing through cell-wide water contact. | The B1 spike must prove crossed-water and landing hardening through the vanilla entity payload before production falling work begins. Only the carried component may convert. | Spike representative colors: water crossed in flight, water at landing, mixed partner, payload save/reload, spawn rollback, chunk boundary, no loss/duplication. Full colors remain implementation tests. | Drop representative shapes beside/through water during the spike; defer the all-color matrix to the implementation PR. | `Pending feasibility spike` — Stage 13 opening B1 falling-payload spike |
-| Concrete powder hardening | All 16 powders to matching concrete | None | None | None | None | None | None | No shape-aware hardening exists. **Verified vanilla fact:** Minecraft 1.21.1 hardens powder when its current `FluidState` is water-tagged or qualifying water is found on a non-`DOWN` side. Water only below dry powder is excluded. A water-bearing neighbor is also rejected when its face toward the powder is a solid full square. Landing performs the hardening check through the falling path. | A powder component hardens to matching concrete only under those vanilla conditions, without changing its partner or slot. Below-only water does not harden stationary powder; valid upper/side or current-cell water does. Falling into water is handled by the falling/landing pipeline. | Fluid and neighbor states are cell-wide, while exposure and solid-face overlap can differ per component. A Double cannot contain half-cell water. | Project only non-`DOWN` neighboring contacts onto the component and retain vanilla's neighbor-side `isSideSolidFullSquare` exclusion. Use the current-cell water path for waterlogged singles. Use the selected falling payload's landing check for water entered during descent or at landing. Replace only the qualifying powder component. | For horizontal and vertical singles and every Double slot/axis: water below only (no in-place hardening), each horizontal side, above, source/flowing water, waterlogged current cell, water behind a solid full-square face, exposed versus partner-shielded contact, and falling into/landing in water; color mapping, partner preservation, race handling, and save/reload. | Compare stationary below/side/top arrangements and waterlogged singles with vanilla controls; drop every shape into water, inspect landing result, and verify mixed partners never harden from excluded or shielded contact. | `Pending feasibility spike` — Stage 13 opening B1 falling-payload spike |
+| Sand, red sand, and gravel falling | Sand, red sand, gravel | None | None | None | None | None | None | These are ordinary shape classes and do not use falling-block behavior. | An unsupported gravity component falls alone. Upper horizontal gravity is supported by its lower partner; lower gravity checks below. Vertical gravity checks support under its own projected half. The partner singleizes in place. A horizontal half lands bottom-side on a full floor or becomes the top of a Double over an existing bottom slab. A vertical half keeps its facing and can join the opposite vertical half. An unplaceable half (e.g. at a torch, or a vertical half at a bottom slab) drops one half under vanilla drop rules. The void consumes the falling half. | `FallingBlockEntity` normally carries one block state and lands into one cell. Multiple falling halves may cross chunk/unload boundaries. | **B1 accepted:** extend vanilla `FallingBlockEntity` with a Slabee namespaced payload containing schema version, component BlockState, container kind, slot, and vertical axis. Do not introduce a custom entity or Fabric Data Attachment. Permit modded blocks only through explicit adapters. The reviewed spike supplies the transport. Production replaces its held-carrier path. | Spike: entity save/reload in flight; source-partner retention; landing as Single/recombination; spawn rollback; chunk boundaries; obstruction and void; exact no-loss/no-duplication. Production: full support matrix, slots/axes, floor and bottom-slab landings, blocked drops, void removal, rendering and sounds. | Compare wood/sand pairs over a floor, bottom slab, torch and void. Check orientation in flight, sound, partner retention and reload. | `Not started` — B1 passed owner review, production pending |
+| Concrete powder falling | All 16 concrete powders | None | None | None | None | None | None | Powder variants are ordinary shape classes. | Use the accepted component falling payload while retaining color, persisted geometry, and hardening identity. | Falling powder may harden before, during, or at landing through cell-wide water contact. | B1 demonstrated crossed-water and landing hardening for white powder through the vanilla entity payload. Only the carried component may convert. | Spike (white): water crossed in flight, water at landing, mixed partner, payload save/reload, spawn rollback, chunk boundary, no loss/duplication. Full colors remain implementation tests. | Drop each shape beside and through water and check the matching concrete color in production. | `Not started` — B1 passed owner review, production pending |
+| Concrete powder hardening | All 16 powders to matching concrete | None | None | None | None | None | None | No shape-aware hardening exists. **Verified vanilla fact:** Minecraft 1.21.1 hardens powder when its current `FluidState` is water-tagged or qualifying water is found on a non-`DOWN` side. Water only below dry powder is excluded. A water-bearing neighbor is also rejected when its face toward the powder is a solid full square. Landing performs the hardening check through the falling path. | A powder component hardens to matching concrete only under those vanilla conditions, without changing its partner or slot. Below-only water does not harden stationary powder; valid upper/side or current-cell water does. Falling into water is handled by the falling/landing pipeline. | Fluid and neighbor states are cell-wide, while exposure and solid-face overlap can differ per component. A Double cannot contain half-cell water. | Project only non-`DOWN` neighboring contacts onto the component and retain vanilla's neighbor-side `isSideSolidFullSquare` exclusion. Use the current-cell water path for waterlogged singles. Use the selected falling payload's landing check for water entered during descent or at landing. Replace only the qualifying powder component. | For horizontal and vertical singles and every Double slot/axis: water below only (no in-place hardening), each horizontal side, above, source/flowing water, waterlogged current cell, water behind a solid full-square face, exposed versus partner-shielded contact, and falling into/landing in water; color mapping, partner preservation, race handling, and save/reload. | Compare stationary below/side/top arrangements and waterlogged singles with vanilla controls; drop every shape into water, inspect landing result, and verify mixed partners never harden from excluded or shielded contact. | `Not started` — B1 passed owner review, production pending |
 
 ### Copper, logs, and leaves
 
@@ -683,6 +683,15 @@ gate, not an unanswered design decision. The spike is not the Stage 6 implementa
   Vanilla placement, generation and neighbor removal explain why an exposed face can
   retain its inside pattern. Four existing sprites cover the full cut planes and
   half-face bands in every slot. Per-component face states and models begin in step 3.
+- 2026-12-13: Stage 13 [B1 falling-payload spike](../design/b1-falling-payload.ja.md)
+  passed owner review. Test-only vanilla carriers moved one half at a
+  time, crossed a chunk boundary, reloaded in flight, and landed or recombined.
+  Thirteen B1 GameTests cover conservation, powder, rollback, and exceptional
+  landings. The owner approved bottom placement on floors, stacking horizontally
+  onto a bottom slab, vanilla item drops at blocked landings and disappearance
+  in the void. Vertical halves keep the spike's opposite-side merge and drop
+  when obstructed, including by a bottom slab. Production will replace the
+  spike's held carrier and remains unimplemented.
 - Dev-environment note: Sodium cannot load in the yarn dev runtime (`getColorIndex`
   name clash in `BakedQuad`). Check it in a production-mapped client instead
   (Loom 1.10+ `ClientProductionRunTask`).
@@ -929,18 +938,21 @@ of the virtual-component foundation, not around apparent feature difficulty.
 
 ### 13. Falling blocks
 
-- Before production work, complete an independent B1 spike that adds a Slabee
+- B1 passed owner review on 2026-12-13. The independent spike adds a Slabee
   namespaced payload to vanilla `FallingBlockEntity`. Store schema version,
   component BlockState, container kind, slot, and vertical axis. Do not register a
   custom entity or use Fabric Data Attachment. Accept non-Slabee blocks only through
   explicit adapters.
-- The spike must prove entity save/reload while falling, source-partner retention,
+- The spike demonstrated entity save/reload while falling, source-partner retention,
   landing as a Single and recombination, exact no-loss/no-duplication, representative
   Concrete Powder hardening in crossed/landing water, spawn-failure rollback, and
-  chunk-boundary behavior. Do not begin the remaining bullets until this review passes.
+  chunk-boundary behavior. The remaining bullets are production work.
 - Implement component support projection, falling payload, removal/singleization,
   render/state preservation, landing as a single or recombination, water hardening,
-  drops, and chunk/world-boundary handling.
+  vanilla drops at blocked landings, and chunk/world-boundary handling. Land horizontal
+  halves bottom-side on a floor and top-side over an existing bottom slab. Merge
+  opposite vertical halves. Discard the falling half in the void. Neither blocked
+  landings nor the void retain a carrier.
 - Preserve the verified concrete-powder split: water below stationary dry powder
   does not harden it, while entering or landing in water uses the falling hardening
   path and the vanilla side-solid/contact rules.
