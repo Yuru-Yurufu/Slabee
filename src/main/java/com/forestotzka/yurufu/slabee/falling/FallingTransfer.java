@@ -52,6 +52,10 @@ public final class FallingTransfer {
     public static void gravityTick(ServerWorld world, BlockPos pos) {
         var cell = ComponentLookup.resolve(world, pos);
         if (cell.isEmpty()) return;
+        if (ConcretePowderHardening.harden(world, cell.get())) {
+            cell = ComponentLookup.resolve(world, pos);
+            if (cell.isEmpty()) return;
+        }
         for (var ref : cell.get().components()) {
             if (!hasGravity(ref.block()) || !start(world, ref, world::spawnEntity)) continue;
             if (!ref.isSingle()) {
@@ -90,15 +94,28 @@ public final class FallingTransfer {
     }
 
     /** Vanilla has already moved the entity. Return true only when this transfer owns the end of the tick. */
-    public static boolean afterMove(ServerWorld world, FallingBlockEntity entity, FallingPayload payload) {
+    public static boolean afterMove(ServerWorld world, FallingBlockEntity entity, FallingPayload payload, boolean destroyedOnLanding) {
         BlockPos at = entity.getBlockPos();
-        if (at.getY() < world.getBottomY()) {
+        var water = ConcretePowderHardening.isPowder(payload.state().getBlock())
+                ? ConcretePowderHardening.enteredWater(world, entity) : null;
+        if (water == null && at.getY() < world.getBottomY()) {
             entity.discard();
             return true;
         }
-        if (!entity.isOnGround() || world.getBlockState(at).isOf(Blocks.MOVING_PISTON)) return false;
-
-        boolean placed = land(world, entity, at, payload);
+        if (water == null && !entity.isOnGround()) return false;
+        var target = water == null ? at : water;
+        if (world.getBlockState(target).isOf(Blocks.MOVING_PISTON)) return false;
+        if (destroyedOnLanding) {
+            if (water == null) return false; // Vanilla owns ordinary destroyed-on-landing effects.
+            entity.discard();
+            return true;
+        }
+        if (!entity.isOnGround() && at.equals(water)) {
+            var partnerSide = payload.axis().isVertical() ? Direction.DOWN : payload.side().getOpposite();
+            // The feet can enter a waterlogged slot before the box stops on the partner.
+            if (matchingHalf(world, at, partnerSide).isPresent()) return false;
+        }
+        boolean placed = land(world, entity, target, payload, water != null);
         entity.discard();
         if (!placed && entity.dropItem && world.getGameRules().getBoolean(GameRules.DO_ENTITY_DROPS)) {
             entity.dropItem(payload.state().getBlock());
@@ -106,18 +123,27 @@ public final class FallingTransfer {
         return true;
     }
 
-    private static boolean land(ServerWorld world, FallingBlockEntity entity, BlockPos at, FallingPayload payload) {
+    private static boolean land(ServerWorld world, FallingBlockEntity entity, BlockPos at, FallingPayload payload, boolean enteredWater) {
         Direction side = payload.side();
-        var partner = landingPartner(world, entity, at, side);
-        if (partner.isPresent()) return merge(world, partner.get(), payload.state());
+        if (entity.isOnGround()) {
+            // A source swept higher in the shaft takes precedence over the eventual collision.
+            var partner = landingPartner(world, entity, entity.getBlockPos(), side).filter(other -> !enteredWater || other.pos().equals(at));
+            if (partner.isPresent()) {
+                var other = partner.get();
+                var arriving = ConcretePowderHardening.onContact(world, other.pos(), payload.state(), other.side().getOpposite(),
+                        other.state().getFluidState().isIn(FluidTags.WATER));
+                return merge(world, other, arriving);
+            }
+        }
 
-        // Ordinary placement uses the cell where vanilla's full-width carrier stopped.
         var current = world.getBlockState(at);
         var placement = new AutomaticItemPlacementContext(world, at, Direction.DOWN, ItemStack.EMPTY, Direction.UP);
-        var single = ComponentGeometry.normalizeDoubleState(payload.state(), side.getAxis().isVertical() ? Direction.DOWN : side);
+        var placedSide = side.getAxis().isVertical() ? Direction.DOWN : side;
+        var single = ComponentGeometry.normalizeDoubleState(payload.state(), placedSide);
         if (!current.canReplace(placement) || !single.canPlaceAt(world, at)
-                || FallingBlock.canFallThrough(world.getBlockState(at.down()))) return false;
+                || (!enteredWater && FallingBlock.canFallThrough(world.getBlockState(at.down())))) return false;
         var fluid = current.getFluidState();
+        single = ConcretePowderHardening.onContact(world, at, single, placedSide, enteredWater);
         single = single.with(Properties.WATERLOGGED, fluid.isStill() && fluid.isIn(FluidTags.WATER));
         var previous = LANDING.get();
         LANDING.set(new Landing(world, at, single.getBlock()));

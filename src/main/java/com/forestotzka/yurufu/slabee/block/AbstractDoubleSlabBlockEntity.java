@@ -11,6 +11,7 @@ import com.forestotzka.yurufu.slabee.component.MushroomFaces;
 import com.forestotzka.yurufu.slabee.component.persistence.ComponentStateCodec.*;
 import com.forestotzka.yurufu.slabee.component.persistence.ComponentStateCodec;
 import com.forestotzka.yurufu.slabee.component.persistence.Diagnostics;
+import com.forestotzka.yurufu.slabee.falling.ConcretePowderHardening;
 import com.forestotzka.yurufu.slabee.falling.FallingTransfer;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
@@ -346,6 +347,11 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
 
     boolean hasLeafHalf() {
         return !hasPendingRead() && (LeafDistance.isHalf(positiveSlabState) || LeafDistance.isHalf(negativeSlabState));
+    }
+
+    boolean hasPowderHalf() {
+        return pendingRead == null && (ConcretePowderHardening.isPowder(positiveSlabState.getBlock())
+                || ConcretePowderHardening.isPowder(negativeSlabState.getBlock()));
     }
 
     void scheduleGravity(ServerWorld server) {
