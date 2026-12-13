@@ -11,6 +11,7 @@
         "fabric-gametest": [
             "com.forestotzka.yurufu.slabee.gametest.FallingGameTests",
             "com.forestotzka.yurufu.slabee.gametest.StackingGameTests",
+            "com.forestotzka.yurufu.slabee.gametest.MushroomFaceGameTests",
             "com.forestotzka.yurufu.slabee.gametest.ComponentToolGameTests",
             "com.forestotzka.yurufu.slabee.gametest.CopperOxidationGameTests",
             "com.forestotzka.yurufu.slabee.gametest.SoilGameTests",

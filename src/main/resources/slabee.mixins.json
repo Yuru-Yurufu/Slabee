@@ -27,6 +27,7 @@
         "ServerPlayerInteractionManagerMixin",
         "BoneMealItemMixin",
         "CoralTickMixin",
+        "MushroomBlockMixin",
         "FireBlockMixin",
         "AbstractFireBlockMixin",
         "SoulFireBlockMixin",

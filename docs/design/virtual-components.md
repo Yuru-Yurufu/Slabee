@@ -474,8 +474,12 @@ Huge mushroom face behavior is in beta.4. Red mushroom blocks, brown mushroom
 blocks, and mushroom stems must preserve the vanilla 1.21.1 six directional face
 states per component. Placement, generation, neighbor changes, removal that exposes
 a formerly internal face, save/reload, and singleization must retain the correct
-outer, inner, and stem appearance. Before implementation, the asset/UV investigation
-must determine whether vanilla textures and the existing Slabee UV extraction are
+outer, inner, and stem appearance. Each face records contact only when the same
+material covers its entire area. Evaluate each side independently, combining the
+matching slots of a neighboring Double. Only a matching partner clears the inset
+face, and removing a neighbor or partner never resets a cleared bit.
+
+Before implementation, the asset/UV investigation must determine whether vanilla textures and the existing Slabee UV extraction are
 sufficient. Existing textures are reused when sufficient; any need for a new asset
 is reported to the owner instead of being filled with a placeholder. This asset
 gate is only an implementation prerequisite, not completion evidence. The feature
