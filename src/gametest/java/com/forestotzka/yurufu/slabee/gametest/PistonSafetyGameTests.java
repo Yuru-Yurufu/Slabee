@@ -33,6 +33,10 @@ import static com.forestotzka.yurufu.slabee.gametest.SlabeeTestUtil.*;
 
 public class PistonSafetyGameTests implements FabricGameTest {
     private static final String BATCH = "piston_safety";
+    /** バニラのピストンが動かさない素材。ハーフも同じく動かない。 */
+    private static final List<Block> VANILLA_BLOCKED = List.of(Blocks.OBSIDIAN, Blocks.CRYING_OBSIDIAN, Blocks.REINFORCED_DEEPSLATE);
+    /** 岩盤は硬さ −1 のため動かない。 */
+    private static final List<Block> IMMOVABLE = List.of(Blocks.BEDROCK, Blocks.OBSIDIAN, Blocks.CRYING_OBSIDIAN, Blocks.REINFORCED_DEEPSLATE);
     private static final BlockState STICKY = Blocks.STICKY_PISTON.getDefaultState().with(PistonBlock.FACING, Direction.EAST);
 
     private static void power(ServerWorld world, BlockPos base) {
@@ -65,8 +69,9 @@ public class PistonSafetyGameTests implements FabricGameTest {
                     var base = origin.up(i * 3);
                     var state = batch.get(i);
                     var pos = base.east();
-                    boolean moves = ModBlockMap.toOriginal(state.getBlock()) != Blocks.BEDROCK;
-                    ctx.assertTrue(state.getPistonBehavior() == PistonBehavior.NORMAL && !state.hasBlockEntity()
+                    boolean moves = !IMMOVABLE.contains(ModBlockMap.toOriginal(state.getBlock()));
+                    ctx.assertTrue(state.getPistonBehavior() == (VANILLA_BLOCKED.contains(ModBlockMap.toOriginal(state.getBlock()))
+                            ? PistonBehavior.BLOCK : PistonBehavior.NORMAL) && !state.hasBlockEntity()
                             && PistonBlock.isMovable(state, world, pos, Direction.EAST, true, Direction.EAST) == moves
                             && PistonBlock.isMovable(state, world, pos, Direction.WEST, false, Direction.EAST) == moves,
                             "1.21.1の押し引き判定 " + state);
@@ -80,7 +85,7 @@ public class PistonSafetyGameTests implements FabricGameTest {
                 for (int i = 0; i < batch.size(); i++) {
                     var base = origin.up(i * 3);
                     var state = batch.get(i);
-                    boolean moves = ModBlockMap.toOriginal(state.getBlock()) != Blocks.BEDROCK;
+                    boolean moves = !IMMOVABLE.contains(ModBlockMap.toOriginal(state.getBlock()));
                     expect(ctx, base, STICKY.with(PistonBlock.EXTENDED, moves));
                     expect(ctx, base.east(2), moves ? state : Blocks.AIR.getDefaultState());
                     if (moves) ctx.assertTrue(world.getBlockState(base.east()).isOf(Blocks.PISTON_HEAD), "押した跡はヘッド");
