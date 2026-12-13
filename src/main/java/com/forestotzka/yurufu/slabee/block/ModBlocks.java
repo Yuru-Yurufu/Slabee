@@ -1086,20 +1086,20 @@ public class ModBlocks {
                     .sounds(BlockSoundGroup.GRAVEL)));
 
     public static final Block GRAVEL_SLAB = registerBlock("gravel_slab",
-            new SlabBlock(AbstractBlock.Settings.create()
+            new GravitySlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.GRAVEL.getDefaultMapColor())
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.GRAVEL)));
 
     public static final Block SAND_SLAB = registerBlock("sand_slab",
-            new SlabBlock(AbstractBlock.Settings.create()
+            new GravitySlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.SAND.getDefaultMapColor())
                     .instrument(NoteBlockInstrument.SNARE)
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.SAND)));
 
     public static final Block RED_SAND_SLAB = registerBlock("red_sand_slab",
-            new SlabBlock(AbstractBlock.Settings.create()
+            new GravitySlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.RED_SAND.getDefaultMapColor())
                     .instrument(NoteBlockInstrument.SNARE)
                     .strength(0.5F)
@@ -2924,20 +2924,20 @@ public class ModBlocks {
                     .instrument(NoteBlockInstrument.FLUTE)));
 
     public static final Block GRAVEL_VERTICAL_SLAB = registerBlock("gravel_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new GravityVerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.GRAVEL.getDefaultMapColor())
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.GRAVEL)));
 
     public static final Block SAND_VERTICAL_SLAB = registerBlock("sand_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new GravityVerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.SAND.getDefaultMapColor())
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.SAND)
                     .instrument(NoteBlockInstrument.SNARE)));
 
     public static final Block RED_SAND_VERTICAL_SLAB = registerBlock("red_sand_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new GravityVerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.RED_SAND.getDefaultMapColor())
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.SAND)
