@@ -32,6 +32,7 @@ public final class ReplacementProbe implements AutoCloseable {
     final Runnable checkState;
     public int writes, dirty, listeners, neighbors;
     public int flattenSounds, boneMealEffects, absorbSounds, drySounds, dryEffects, soulParticles;
+    public int axeSounds, waxEvents, unwaxEvents, scrapeEvents, toolCriteria;
     int chunkLoads, chunkUnloads;
     public boolean rejectWrite;
 

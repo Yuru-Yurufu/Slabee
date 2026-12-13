@@ -377,7 +377,7 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
         BlockState summary = SlabeeUtils.getAbstractState(positive, negative, outer);
         if (summary != getCachedState()) {
             if (!ticking) return false;
-            // 旧ワールドで草や氷の種類を新しく区別したときは、隣の回路を動かさない。
+            // 旧ワールドにランダム tick 用の分類を加えたときは、隣の回路を動かさない。
             boolean notifyNeighbors = pending.publish || beforeRandomTicks(summary) != beforeRandomTicks(getCachedState());
             boolean committed = replaceSlabStates(server, positive, negative, summary, notifyNeighbors, null);
             if (committed && (positivePlaced || negativePlaced)) AquaticComponents.placed(server, pos, positivePlaced, negativePlaced);
@@ -398,7 +398,7 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
 
     private static BlockState beforeRandomTicks(BlockState state) {
         for (var slot : List.of(AbstractDoubleSlabBlock.POSITIVE_SLAB, AbstractDoubleSlabBlock.NEGATIVE_SLAB)) {
-            if (state.get(slot) == DoubleSlabVariant.SPREADABLE || state.get(slot) == DoubleSlabVariant.ICE) state = state.with(slot, DoubleSlabVariant.NORMAL);
+            if (state.get(slot).hasRandomTicks()) state = state.with(slot, DoubleSlabVariant.NORMAL);
         }
         return state;
     }

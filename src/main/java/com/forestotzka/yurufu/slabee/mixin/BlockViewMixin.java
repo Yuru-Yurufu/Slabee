@@ -1,6 +1,6 @@
 package com.forestotzka.yurufu.slabee.mixin;
 
-import com.forestotzka.yurufu.slabee.component.LoweredPlants;
+import com.forestotzka.yurufu.slabee.component.LoweredBlocks;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.block.BlockState;
@@ -19,6 +19,6 @@ interface BlockViewMixin {
         if (state.isAir()) return hit;
         RaycastContextAccessor settings = (RaycastContextAccessor) ray;
         if (settings.slabee$shapeType() != RaycastContext.ShapeType.OUTLINE || settings.slabee$fluid() != RaycastContext.FluidHandling.NONE) return hit;
-        return LoweredPlants.raycast((BlockView) this, ray, pos, state, hit);
+        return LoweredBlocks.raycast((BlockView) this, ray, pos, state, hit);
     }
 }

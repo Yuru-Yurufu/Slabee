@@ -26,6 +26,8 @@ public record MutationResult(Outcome outcome, MutationCause cause, List<Componen
         REPLACED,
         /** ハーフも液体も残らず、セルが空気になった */
         CELL_CLEARED,
+        /** 両側が燃え尽き、空いたセルに火を置いた */
+        IGNITED,
         /** ハーフは残らず、単体のハーフが持っていた液体（水）がセルに戻った */
         FLUID_RESTORED,
         /** ダブルハーフの片側を取り除き、残った側が単体のハーフになった */
