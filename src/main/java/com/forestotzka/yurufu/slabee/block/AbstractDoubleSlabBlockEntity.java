@@ -7,6 +7,7 @@ import com.forestotzka.yurufu.slabee.block.enums.VerticalSlabAxis;
 import com.forestotzka.yurufu.slabee.component.AquaticComponents;
 import com.forestotzka.yurufu.slabee.component.ComponentReplacement;
 import com.forestotzka.yurufu.slabee.component.LeafDistance;
+import com.forestotzka.yurufu.slabee.component.MushroomFaces;
 import com.forestotzka.yurufu.slabee.component.persistence.ComponentStateCodec.*;
 import com.forestotzka.yurufu.slabee.component.persistence.ComponentStateCodec;
 import com.forestotzka.yurufu.slabee.component.persistence.Diagnostics;
@@ -34,6 +35,7 @@ import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.function.ToIntFunction;
 
 import static com.forestotzka.yurufu.slabee.block.AbstractDoubleSlabBlock.LIGHT_LEVEL;
@@ -130,6 +132,8 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
         positive = inSlot(positive, Side.POSITIVE, axis);
         negative = inSlot(negative, Side.NEGATIVE, axis);
         if (world != null) {
+            positive = MushroomFaces.stacked(positive, negative, positivePlaced, world, pos);
+            negative = MushroomFaces.stacked(negative, positive, negativePlaced, world, pos);
             positive = ComponentReplacement.refreshEnvironment(positive, world, pos, true);
             negative = ComponentReplacement.refreshEnvironment(negative, world, pos, family == Family.VERTICAL);
         }
@@ -216,6 +220,10 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
             // 欠損時は仮の両側を送らず、単体化または空気化の確定を待つ。
             if (pendingRead.decoded.outcome() != Outcome.DOUBLE) return;
         }
+        writeCurrentSlabs(nbt, sync);
+    }
+
+    private void writeCurrentSlabs(NbtCompound nbt, boolean sync) {
         ComponentStateCodec.write(nbt, family, positiveSlabState, negativeSlabState, axis(), sync);
         if (family == Family.HORIZONTAL) {
             nbt.getCompound(ComponentStateCodec.LEGACY_POSITIVE_KEY).putString("facing", legacyPositiveFacing.getName());
@@ -286,6 +294,43 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
         }
     }
 
+    /** Valid normalized halves are available as soon as their NBT is decoded. */
+    public boolean hasDecodedPair() {
+        return pendingRead == null || pendingRead.decoded.outcome() == Outcome.DOUBLE;
+    }
+
+    void updateMushroomFaces(ServerWorld server, Direction face, BlockState neighbor, BlockPos neighborPos) {
+        if (!hasDecodedPair()) return;
+        BlockState positive = positiveSlabState;
+        BlockState negative = negativeSlabState;
+        if (MushroomFaces.isHalf(positive.getBlock())) {
+            positive = MushroomFaces.contact(positive, face, neighbor, server, neighborPos);
+        }
+        if (MushroomFaces.isHalf(negative.getBlock())) {
+            negative = MushroomFaces.contact(negative, face, neighbor, server, neighborPos);
+        }
+        if (positive == positiveSlabState && negative == negativeSlabState) return;
+        BlockState oldOuter = getCachedState();
+        VerticalSlabAxis split = restoreAxis();
+        // A legacy axis must reach the outer state before a live edit becomes v1 data.
+        if (split != axis() && !server.setBlockState(pos, oldOuter.with(DoubleVerticalSlabBlock.AXIS, split), Block.FORCE_STATE)) {
+            return;
+        }
+        positiveSlabState = positive;
+        negativeSlabState = negative;
+        if (pendingRead != null) {
+            // A live edit can arrive before load reconciliation (even in a non-ticking chunk).
+            // Preserve it in both the pending transaction and any intervening disk save.
+            var edited = new Decoded(family, Source.V1, Optional.of(positive), Optional.of(negative),
+                    split, pendingRead.decoded.problems());
+            var input = new NbtCompound();
+            writeCurrentSlabs(input, false);
+            pendingRead = new PendingRead(edited, input, pendingRead.publish, pendingRead.oldPositive, pendingRead.oldNegative);
+        }
+        server.markDirty(pos);
+        server.updateListeners(pos, oldOuter, getCachedState(), Block.NOTIFY_LISTENERS);
+    }
+
     /** 距離は環境値。両側と外側を一緒に同期し、次の更新は葉にだけ伝える。 */
     public void updateLeafDistance(ServerWorld world, int distance) {
         if (!hasLeafHalf()) return;
@@ -349,7 +394,7 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
         BlockState summary = SlabeeUtils.getAbstractState(positive, negative, outer);
         if (summary != getCachedState()) {
             if (!ticking) return false;
-            // 旧ワールドで草や氷の種類を新しく区別したときは、隣の回路を動かさない。
+            // 旧ワールドにランダム tick 用の分類を加えたときは、隣の回路を動かさない。
             boolean notifyNeighbors = pending.publish || beforeRandomTicks(summary) != beforeRandomTicks(getCachedState());
             boolean committed = replaceSlabStates(server, positive, negative, summary, notifyNeighbors, null);
             if (committed && (positivePlaced || negativePlaced)) AquaticComponents.placed(server, pos, positivePlaced, negativePlaced);
@@ -374,7 +419,7 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
     private static BlockState beforeRandomTicks(BlockState state) {
         for (var slot : List.of(AbstractDoubleSlabBlock.POSITIVE_SLAB, AbstractDoubleSlabBlock.NEGATIVE_SLAB)) {
             if (state.get(slot) == DoubleSlabVariant.DECAYING_LEAF) state = state.with(slot, DoubleSlabVariant.NON_OPAQUE);
-            if (state.get(slot) == DoubleSlabVariant.SPREADABLE || state.get(slot) == DoubleSlabVariant.ICE) state = state.with(slot, DoubleSlabVariant.NORMAL);
+            else if (state.get(slot).hasRandomTicks()) state = state.with(slot, DoubleSlabVariant.NORMAL);
         }
         return state;
     }
