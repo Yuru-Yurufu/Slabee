@@ -1061,7 +1061,7 @@ public class ModBlocks {
                     .sounds(BlockSoundGroup.GRASS)));
 
     public static final Block FARMLAND_SLAB = registerBlock("farmland_slab",
-            new FarmlandSlabBlock(AbstractBlock.Settings.create()
+            new FarmlandSlabBlock(AbstractBlock.Settings.create().ticksRandomly()
                     .mapColor(Blocks.FARMLAND.getDefaultMapColor()).strength(0.6F)
                     .nonOpaque().sounds(BlockSoundGroup.GRAVEL)));
 
@@ -2904,7 +2904,7 @@ public class ModBlocks {
                     .sounds(BlockSoundGroup.GRASS)));
 
     public static final Block FARMLAND_VERTICAL_SLAB = registerBlock("farmland_vertical_slab",
-            new FarmlandVerticalSlabBlock(AbstractBlock.Settings.create()
+            new FarmlandVerticalSlabBlock(AbstractBlock.Settings.create().ticksRandomly()
                     .mapColor(Blocks.FARMLAND.getDefaultMapColor()).strength(0.6F)
                     .nonOpaque().sounds(BlockSoundGroup.GRAVEL)));
 

@@ -10,6 +10,7 @@ import com.forestotzka.yurufu.slabee.component.BubbleSource;
 import com.forestotzka.yurufu.slabee.component.ComponentMutations;
 import com.forestotzka.yurufu.slabee.component.ComponentReplacement;
 import com.forestotzka.yurufu.slabee.component.CopperOxidation;
+import com.forestotzka.yurufu.slabee.component.FarmlandComponents;
 import com.forestotzka.yurufu.slabee.component.GrassVegetation;
 import com.forestotzka.yurufu.slabee.component.LeafDistance;
 import com.forestotzka.yurufu.slabee.component.IceMelting;
@@ -90,6 +91,9 @@ public abstract class AbstractDoubleSlabBlock extends BlockWithEntity implements
         BlockState state = SlabeeUtils.getAbstractState(positive, negative, outer);
         if (!world.setBlockState(pos, state, Block.FORCE_STATE)) return null;
         if (world.getBlockEntity(pos) instanceof AbstractDoubleSlabBlockEntity entity && entity.setSlabs(positive, negative, !existingPositive, existingPositive)) {
+            if (world instanceof ServerWorld && negative.isOf(ModBlocks.FARMLAND_SLAB)) {
+                world.emitGameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Emitter.of(entity.getNegativeSlabState()));
+            }
             return entity.getCachedState();
         }
         world.setBlockState(pos, existing, Block.FORCE_STATE);
@@ -191,6 +195,14 @@ public abstract class AbstractDoubleSlabBlock extends BlockWithEntity implements
     }
 
     @Override
+    public void onLandedUpon(World world, BlockState state, BlockPos pos, Entity entity, float fallDistance) {
+        if (world instanceof ServerWorld server && contains(state, DoubleSlabVariant.FARMLAND)) {
+            FarmlandComponents.land(server, pos, state, entity, fallDistance);
+        }
+        super.onLandedUpon(world, state, pos, entity, fallDistance);
+    }
+
+    @Override
     public void onSteppedOn(World world, BlockPos pos, BlockState state, Entity entity) {
         SupportContact.stepOnMagma(world, pos, state, entity);
         super.onSteppedOn(world, pos, state, entity);
@@ -217,6 +229,13 @@ public abstract class AbstractDoubleSlabBlock extends BlockWithEntity implements
         if (contains(state, DoubleSlabVariant.SPREADABLE)) SpreadingSoil.tick(world, pos, random);
         if (contains(state, DoubleSlabVariant.OXIDIZABLE)) CopperOxidation.tick(world, pos, random);
         if (contains(state, DoubleSlabVariant.DECAYING_LEAF)) LeafDistance.decay(world, pos);
+        if (contains(state, DoubleSlabVariant.FARMLAND)) {
+            // A partner (e.g. melting ice) can leave a waterlogged single in this tick.
+            BlockState current = world.getBlockState(pos);
+            if (FarmlandComponents.farmland(current) || (current.isOf(this) && contains(current, DoubleSlabVariant.FARMLAND))) {
+                FarmlandComponents.randomTick(world, pos, current);
+            }
+        }
     }
 
     private static final int SCHEDULED_TICK_DELAY = 20;
@@ -282,6 +301,9 @@ public abstract class AbstractDoubleSlabBlock extends BlockWithEntity implements
             if (direction == Direction.DOWN) entity.scheduleGravity(server);
             if (direction == Direction.UP) entity.refreshSnow(server, neighborState.isIn(BlockTags.SNOW));
         }
+        if (direction == Direction.UP && world instanceof ServerWorld server && contains(state, DoubleSlabVariant.FARMLAND)) {
+            FarmlandComponents.scheduleCoverCheck(server, pos, state);
+        }
         if (direction == Direction.UP && world instanceof ServerWorld server
                 && !blockedPaths(world, pos, state).isEmpty()) {
             // 同じ位置・ブロックの tick は重複登録できない。遅い泡の予定だけを前倒しする。
@@ -305,6 +327,10 @@ public abstract class AbstractDoubleSlabBlock extends BlockWithEntity implements
     // 中身が確定してから、発生源のすぐ上の水だけに既存の更新を予約する。
     static void surfaceChanged(ServerWorld world, BlockPos pos, BlockState outer, Block oldTop, Block oldOther,
                                BlockState top, BlockState other) {
+        if ((oldTop != top.getBlock() && FarmlandComponents.farmland(top))
+                || (oldOther != other.getBlock() && FarmlandComponents.farmland(other))) {
+            FarmlandComponents.scheduleCoverCheck(world, pos, outer);
+        }
         boolean vertical = outer.getBlock() instanceof DoubleVerticalSlabBlock;
         if (((top.getBlock() != oldTop && isPath(top)) || (other.getBlock() != oldOther && isPath(other)))
                 && !blockedPaths(world, pos, outer).isEmpty()) {
