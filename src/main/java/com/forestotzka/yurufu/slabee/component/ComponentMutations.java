@@ -215,7 +215,10 @@ public final class ComponentMutations {
         Optional<ComponentRef> partner = container.partnerOf(ref);
         if (partner.isPresent()) {
             // ref の state は、スロットの TYPE／FACING が入り、WATERLOGGED=false になっている
-            return Block.postProcessState(partner.get().state(), world, container.pos());
+            BlockState survivor = partner.get().state();
+            // Its six faces are history, including any exposed seam from this removal.
+            if (MushroomFaces.isHalf(survivor.getBlock())) return survivor;
+            return Block.postProcessState(survivor, world, container.pos());
         }
         FluidState fluid = ref.state().getFluidState();
         return fluid.isEmpty() ? Blocks.AIR.getDefaultState() : fluid.getBlockState();

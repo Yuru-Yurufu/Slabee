@@ -263,8 +263,9 @@ public abstract class AbstractDoubleSlabBlock extends BlockWithEntity implements
     }
 
     protected BlockState getStateForNeighborUpdate(BlockState state, Direction direction, BlockState neighborState, WorldAccess world, BlockPos pos, BlockPos neighborPos) {
-        if (world instanceof ServerWorld server && world.getBlockEntity(pos) instanceof AbstractDoubleSlabBlockEntity entity && entity.hasAquaticHalf()) {
-            AquaticComponents.scheduleCoral(server, pos);
+        if (world instanceof ServerWorld server && world.getBlockEntity(pos) instanceof AbstractDoubleSlabBlockEntity entity) {
+            entity.updateMushroomFaces(server, direction, neighborState, neighborPos);
+            if (entity.hasAquaticHalf()) AquaticComponents.scheduleCoral(server, pos);
         }
         if (direction == Direction.UP && world instanceof ServerWorld server
                 && world.getBlockEntity(pos) instanceof AbstractDoubleSlabBlockEntity entity) {
