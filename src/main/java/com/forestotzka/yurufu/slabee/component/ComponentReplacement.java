@@ -45,7 +45,7 @@ public record ComponentReplacement(ComponentRef ref, BlockState target) {
         if (state.contains(Properties.SNOWY)) {
             state = state.with(Properties.SNOWY, exposedTop && world.getBlockState(pos.up()).isIn(BlockTags.SNOW));
         }
-        if (state.contains(Properties.DISTANCE_1_7)) {
+        if (state.contains(Properties.DISTANCE_1_7) && !LeafDistance.isHalf(state)) {
             int distance = 7;
             for (Direction direction : Direction.values()) {
                 int adjacent = LeavesBlock.getOptionalDistanceFromLog(world.getBlockState(pos.offset(direction))).orElse(7);
