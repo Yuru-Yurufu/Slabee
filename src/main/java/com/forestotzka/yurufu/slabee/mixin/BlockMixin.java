@@ -22,6 +22,10 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import com.forestotzka.yurufu.slabee.ClickPositionTracker;
+import com.forestotzka.yurufu.slabee.component.LoweredBlocks;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import net.minecraft.util.shape.VoxelShape;
 
 import java.util.Objects;
 
@@ -32,6 +36,19 @@ public abstract class BlockMixin {
 
     @Shadow
     public abstract BlockState getDefaultState();
+
+    @WrapOperation(method = "pushEntitiesUpBeforeBlockChange", at = @At(value = "INVOKE", target = "Lnet/minecraft/block/BlockState;getCollisionShape(Lnet/minecraft/world/BlockView;Lnet/minecraft/util/math/BlockPos;)Lnet/minecraft/util/shape/VoxelShape;"))
+    private static VoxelShape accumulatingSnowShape(BlockState state, BlockView world, BlockPos pos, Operation<VoxelShape> original) {
+        var shape = original.call(state, world, pos);
+        return state.isOf(Blocks.SNOW) ? LoweredBlocks.outline(world, pos, state, shape) : shape;
+    }
+
+    // A lowered layer cannot hide an adjacent face at its original grid height.
+    @WrapOperation(method = "shouldDrawSide", at = @At(value = "INVOKE", target = "Lnet/minecraft/block/BlockState;isOpaque()Z"))
+    private static boolean coverOcclusion(BlockState neighbor, Operation<Boolean> original, BlockState state,
+                                          BlockView world, BlockPos pos, Direction side, BlockPos otherPos) {
+        return original.call(neighbor) && !(LoweredBlocks.cover(neighbor) && LoweredBlocks.lowered(world, otherPos, neighbor));
+    }
 
     @Inject(method = "getPickStack", at= @At("HEAD"), cancellable = true)
     public void getPickStack(WorldView world, BlockPos pos, BlockState state, CallbackInfoReturnable<ItemStack> cir) {

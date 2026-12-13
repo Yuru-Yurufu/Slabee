@@ -43,8 +43,8 @@ public abstract class ParticleManagerMixin {
             target = "Lnet/minecraft/block/BlockState;getOutlineShape(Lnet/minecraft/world/BlockView;Lnet/minecraft/util/math/BlockPos;)Lnet/minecraft/util/shape/VoxelShape;"))
     private VoxelShape brokenPlantShape(BlockState state, BlockView view, BlockPos pos, Operation<VoxelShape> original) {
         VoxelShape shape = original.call(state, view, pos);
-        return ((PredictedPlantBreaks)world).slabee$wasLowered(pos, state)
-                ? shape.offset(0, -LoweredBlocks.DROP, 0) : LoweredBlocks.outline(view, pos, state, shape);
+        double previous = ((PredictedPlantBreaks)world).slabee$previousDrop(pos, state);
+        return previous != 0 ? shape.offset(0, -previous, 0) : LoweredBlocks.outline(view, pos, state, shape);
     }
 
     @WrapOperation(method = "addBlockBreakingParticles", at = @At(value = "INVOKE",

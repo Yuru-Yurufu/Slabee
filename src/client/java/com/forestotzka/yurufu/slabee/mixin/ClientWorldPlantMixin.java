@@ -1,6 +1,6 @@
 package com.forestotzka.yurufu.slabee.mixin;
 
-import com.forestotzka.yurufu.slabee.component.LoweredPlants;
+import com.forestotzka.yurufu.slabee.component.LoweredBlocks;
 import com.forestotzka.yurufu.slabee.handler.PredictedPlantBreaks;
 import net.minecraft.block.BlockState;
 import net.minecraft.client.network.PendingUpdateManager;
@@ -21,35 +21,37 @@ import java.util.Map;
 @Mixin(ClientWorld.class)
 abstract class ClientWorldPlantMixin implements PredictedPlantBreaks {
     @Shadow @Final private PendingUpdateManager pendingUpdateManager;
-    @Unique private final Map<BlockPos, Pending> pendingPlantParticles = new HashMap<>();
+    @Unique private final Map<BlockPos, Pending> pendingParticles = new HashMap<>();
 
-    // 床を先読みで壊した本人には、花の破壊イベントが床の消えた後に届く。
+    // 床を先読みで壊した本人には、上のブロックの破壊イベントが床の消えた後に届く。
     @Inject(method = "setBlockState", at = @At("HEAD"))
     private void rememberPlantHeight(BlockPos pos, BlockState next, int flags, int depth, CallbackInfoReturnable<Boolean> cir) {
         if (!pendingUpdateManager.hasPendingSequence()) return;
         ClientWorld world = (ClientWorld)(Object)this;
         BlockState prev = world.getBlockState(pos);
-        if (prev == next || !LoweredPlants.mayContainPlantAbove(prev)) return;
+        if (prev == next || !LoweredBlocks.mayContainAbove(prev)) return;
         BlockPos owner = pos.up();
-        BlockState plant = world.getBlockState(owner);
-        if (!LoweredPlants.lowered(world, owner, plant)) return;
-        int sequence = pendingUpdateManager.getSequence();
-        pendingPlantParticles.put(owner, new Pending(sequence, plant));
-        if (LoweredPlants.mayContainPlantAbove(plant)) {
-            BlockPos upper = owner.up();
-            BlockState crown = world.getBlockState(upper);
-            if (LoweredPlants.lowered(world, upper, crown)) pendingPlantParticles.put(upper, new Pending(sequence, crown));
+        BlockState block = world.getBlockState(owner);
+        double drop = LoweredBlocks.drop(world, owner, block);
+        while (drop != 0) {
+            pendingParticles.put(owner, new Pending(pendingUpdateManager.getSequence(), block, drop));
+            if (!LoweredBlocks.mayContainAbove(block)) break;
+            boolean snowStack = LoweredBlocks.fullSnow(block);
+            owner = owner.up();
+            block = world.getBlockState(owner);
+            // Every cover above eight layers inherits the offset already found for the stack.
+            if (!(snowStack && LoweredBlocks.cover(block))) drop = LoweredBlocks.drop(world, owner, block);
         }
     }
 
     @Inject(method = "handlePlayerActionResponse", at = @At("RETURN"))
     private void forgetPlantHeight(int sequence, CallbackInfo ci) {
-        pendingPlantParticles.values().removeIf(entry -> entry.sequence() <= sequence);
+        pendingParticles.values().removeIf(entry -> entry.sequence() <= sequence);
     }
 
     @Override
-    public boolean slabee$wasLowered(BlockPos pos, BlockState plant) {
-        var pending = pendingPlantParticles.get(pos);
-        return pending != null && pending.plant() == plant;
+    public double slabee$previousDrop(BlockPos pos, BlockState block) {
+        var pending = pendingParticles.get(pos);
+        return pending != null && pending.block() == block ? pending.drop() : 0;
     }
 }

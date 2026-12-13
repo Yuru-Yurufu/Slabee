@@ -4,7 +4,7 @@ import net.minecraft.block.BlockState;
 import net.minecraft.util.math.BlockPos;
 
 public interface PredictedPlantBreaks {
-    record Pending(int sequence, BlockState plant) {}
+    record Pending(int sequence, BlockState block, double drop) {}
 
-    boolean slabee$wasLowered(BlockPos pos, BlockState plant);
+    double slabee$previousDrop(BlockPos pos, BlockState block);
 }
