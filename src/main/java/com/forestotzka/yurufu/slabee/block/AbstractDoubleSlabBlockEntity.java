@@ -9,6 +9,7 @@ import com.forestotzka.yurufu.slabee.component.ComponentReplacement;
 import com.forestotzka.yurufu.slabee.component.persistence.ComponentStateCodec.*;
 import com.forestotzka.yurufu.slabee.component.persistence.ComponentStateCodec;
 import com.forestotzka.yurufu.slabee.component.persistence.Diagnostics;
+import com.forestotzka.yurufu.slabee.falling.ConcretePowderHardening;
 import com.forestotzka.yurufu.slabee.falling.FallingTransfer;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
@@ -284,6 +285,11 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
             server.markDirty(pos);
             server.updateListeners(pos, outer, outer, Block.NOTIFY_LISTENERS);
         }
+    }
+
+    boolean hasPowderHalf() {
+        return pendingRead == null && (ConcretePowderHardening.isPowder(positiveSlabState.getBlock())
+                || ConcretePowderHardening.isPowder(negativeSlabState.getBlock()));
     }
 
     void scheduleGravity(ServerWorld server) {

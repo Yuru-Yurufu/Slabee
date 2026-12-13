@@ -874,112 +874,112 @@ public class ModBlocks {
 
     // Concrete Powder Slabs
     public static final Block WHITE_CONCRETE_POWDER_SLAB = registerBlock("white_concrete_powder_slab",
-            new SlabBlock(AbstractBlock.Settings.create()
+            new GravitySlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.WHITE_CONCRETE_POWDER.getDefaultMapColor())
                     .instrument(NoteBlockInstrument.SNARE)
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.SAND)));
 
     public static final Block LIGHT_GRAY_CONCRETE_POWDER_SLAB = registerBlock("light_gray_concrete_powder_slab",
-            new SlabBlock(AbstractBlock.Settings.create()
+            new GravitySlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.LIGHT_GRAY_CONCRETE_POWDER.getDefaultMapColor())
                     .instrument(NoteBlockInstrument.SNARE)
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.SAND)));
 
     public static final Block GRAY_CONCRETE_POWDER_SLAB = registerBlock("gray_concrete_powder_slab",
-            new SlabBlock(AbstractBlock.Settings.create()
+            new GravitySlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.GRAY_CONCRETE_POWDER.getDefaultMapColor())
                     .instrument(NoteBlockInstrument.SNARE)
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.SAND)));
 
     public static final Block BLACK_CONCRETE_POWDER_SLAB = registerBlock("black_concrete_powder_slab",
-            new SlabBlock(AbstractBlock.Settings.create()
+            new GravitySlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.BLACK_CONCRETE_POWDER.getDefaultMapColor())
                     .instrument(NoteBlockInstrument.SNARE)
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.SAND)));
 
     public static final Block BROWN_CONCRETE_POWDER_SLAB = registerBlock("brown_concrete_powder_slab",
-            new SlabBlock(AbstractBlock.Settings.create()
+            new GravitySlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.BROWN_CONCRETE_POWDER.getDefaultMapColor())
                     .instrument(NoteBlockInstrument.SNARE)
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.SAND)));
 
     public static final Block RED_CONCRETE_POWDER_SLAB = registerBlock("red_concrete_powder_slab",
-            new SlabBlock(AbstractBlock.Settings.create()
+            new GravitySlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.RED_CONCRETE_POWDER.getDefaultMapColor())
                     .instrument(NoteBlockInstrument.SNARE)
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.SAND)));
 
     public static final Block ORANGE_CONCRETE_POWDER_SLAB = registerBlock("orange_concrete_powder_slab",
-            new SlabBlock(AbstractBlock.Settings.create()
+            new GravitySlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.ORANGE_CONCRETE_POWDER.getDefaultMapColor())
                     .instrument(NoteBlockInstrument.SNARE)
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.SAND)));
 
     public static final Block YELLOW_CONCRETE_POWDER_SLAB = registerBlock("yellow_concrete_powder_slab",
-            new SlabBlock(AbstractBlock.Settings.create()
+            new GravitySlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.YELLOW_CONCRETE_POWDER.getDefaultMapColor())
                     .instrument(NoteBlockInstrument.SNARE)
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.SAND)));
 
     public static final Block LIME_CONCRETE_POWDER_SLAB = registerBlock("lime_concrete_powder_slab",
-            new SlabBlock(AbstractBlock.Settings.create()
+            new GravitySlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.LIME_CONCRETE_POWDER.getDefaultMapColor())
                     .instrument(NoteBlockInstrument.SNARE)
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.SAND)));
 
     public static final Block GREEN_CONCRETE_POWDER_SLAB = registerBlock("green_concrete_powder_slab",
-            new SlabBlock(AbstractBlock.Settings.create()
+            new GravitySlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.GREEN_CONCRETE_POWDER.getDefaultMapColor())
                     .instrument(NoteBlockInstrument.SNARE)
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.SAND)));
 
     public static final Block CYAN_CONCRETE_POWDER_SLAB = registerBlock("cyan_concrete_powder_slab",
-            new SlabBlock(AbstractBlock.Settings.create()
+            new GravitySlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.CYAN_CONCRETE_POWDER.getDefaultMapColor())
                     .instrument(NoteBlockInstrument.SNARE)
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.SAND)));
 
     public static final Block LIGHT_BLUE_CONCRETE_POWDER_SLAB = registerBlock("light_blue_concrete_powder_slab",
-            new SlabBlock(AbstractBlock.Settings.create()
+            new GravitySlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.LIGHT_BLUE_CONCRETE_POWDER.getDefaultMapColor())
                     .instrument(NoteBlockInstrument.SNARE)
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.SAND)));
 
     public static final Block BLUE_CONCRETE_POWDER_SLAB = registerBlock("blue_concrete_powder_slab",
-            new SlabBlock(AbstractBlock.Settings.create()
+            new GravitySlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.BLUE_CONCRETE_POWDER.getDefaultMapColor())
                     .instrument(NoteBlockInstrument.SNARE)
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.SAND)));
 
     public static final Block PURPLE_CONCRETE_POWDER_SLAB = registerBlock("purple_concrete_powder_slab",
-            new SlabBlock(AbstractBlock.Settings.create()
+            new GravitySlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.PURPLE_CONCRETE_POWDER.getDefaultMapColor())
                     .instrument(NoteBlockInstrument.SNARE)
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.SAND)));
 
     public static final Block MAGENTA_CONCRETE_POWDER_SLAB = registerBlock("magenta_concrete_powder_slab",
-            new SlabBlock(AbstractBlock.Settings.create()
+            new GravitySlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.MAGENTA_CONCRETE_POWDER.getDefaultMapColor())
                     .instrument(NoteBlockInstrument.SNARE)
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.SAND)));
 
     public static final Block PINK_CONCRETE_POWDER_SLAB = registerBlock("pink_concrete_powder_slab",
-            new SlabBlock(AbstractBlock.Settings.create()
+            new GravitySlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.PINK_CONCRETE_POWDER.getDefaultMapColor())
                     .instrument(NoteBlockInstrument.SNARE)
                     .strength(0.5F)
@@ -2728,97 +2728,97 @@ public class ModBlocks {
 
     // Concrete Powder Vertical Slabs
     public static final Block WHITE_CONCRETE_POWDER_VERTICAL_SLAB = registerBlock("white_concrete_powder_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new GravityVerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.WHITE_CONCRETE_POWDER.getDefaultMapColor())
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.SAND)));
 
     public static final Block LIGHT_GRAY_CONCRETE_POWDER_VERTICAL_SLAB = registerBlock("light_gray_concrete_powder_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new GravityVerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.LIGHT_GRAY_CONCRETE_POWDER.getDefaultMapColor())
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.SAND)));
 
     public static final Block GRAY_CONCRETE_POWDER_VERTICAL_SLAB = registerBlock("gray_concrete_powder_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new GravityVerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.GRAY_CONCRETE_POWDER.getDefaultMapColor())
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.SAND)));
 
     public static final Block BLACK_CONCRETE_POWDER_VERTICAL_SLAB = registerBlock("black_concrete_powder_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new GravityVerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.BLACK_CONCRETE_POWDER.getDefaultMapColor())
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.SAND)));
 
     public static final Block BROWN_CONCRETE_POWDER_VERTICAL_SLAB = registerBlock("brown_concrete_powder_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new GravityVerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.BROWN_CONCRETE_POWDER.getDefaultMapColor())
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.SAND)));
 
     public static final Block RED_CONCRETE_POWDER_VERTICAL_SLAB = registerBlock("red_concrete_powder_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new GravityVerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.RED_CONCRETE_POWDER.getDefaultMapColor())
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.SAND)));
 
     public static final Block ORANGE_CONCRETE_POWDER_VERTICAL_SLAB = registerBlock("orange_concrete_powder_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new GravityVerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.ORANGE_CONCRETE_POWDER.getDefaultMapColor())
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.SAND)));
 
     public static final Block YELLOW_CONCRETE_POWDER_VERTICAL_SLAB = registerBlock("yellow_concrete_powder_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new GravityVerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.YELLOW_CONCRETE_POWDER.getDefaultMapColor())
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.SAND)));
 
     public static final Block LIME_CONCRETE_POWDER_VERTICAL_SLAB = registerBlock("lime_concrete_powder_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new GravityVerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.LIME_CONCRETE_POWDER.getDefaultMapColor())
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.SAND)));
 
     public static final Block GREEN_CONCRETE_POWDER_VERTICAL_SLAB = registerBlock("green_concrete_powder_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new GravityVerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.GREEN_CONCRETE_POWDER.getDefaultMapColor())
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.SAND)));
 
     public static final Block CYAN_CONCRETE_POWDER_VERTICAL_SLAB = registerBlock("cyan_concrete_powder_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new GravityVerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.CYAN_CONCRETE_POWDER.getDefaultMapColor())
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.SAND)));
 
     public static final Block LIGHT_BLUE_CONCRETE_POWDER_VERTICAL_SLAB = registerBlock("light_blue_concrete_powder_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new GravityVerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.LIGHT_BLUE_CONCRETE_POWDER.getDefaultMapColor())
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.SAND)));
 
     public static final Block BLUE_CONCRETE_POWDER_VERTICAL_SLAB = registerBlock("blue_concrete_powder_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new GravityVerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.BLUE_CONCRETE_POWDER.getDefaultMapColor())
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.SAND)));
 
     public static final Block PURPLE_CONCRETE_POWDER_VERTICAL_SLAB = registerBlock("purple_concrete_powder_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new GravityVerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.PURPLE_CONCRETE_POWDER.getDefaultMapColor())
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.SAND)));
 
     public static final Block MAGENTA_CONCRETE_POWDER_VERTICAL_SLAB = registerBlock("magenta_concrete_powder_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new GravityVerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.MAGENTA_CONCRETE_POWDER.getDefaultMapColor())
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.SAND)));
 
     public static final Block PINK_CONCRETE_POWDER_VERTICAL_SLAB = registerBlock("pink_concrete_powder_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new GravityVerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.PINK_CONCRETE_POWDER.getDefaultMapColor())
                     .strength(0.5F)
                     .sounds(BlockSoundGroup.SAND)));
