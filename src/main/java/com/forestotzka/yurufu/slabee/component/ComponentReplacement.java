@@ -30,8 +30,9 @@ public record ComponentReplacement(ComponentRef ref, BlockState target) {
             return null;
         }
         Block half = horizontal ? ModBlockMap.toSlab(block) : ModBlockMap.toVerticalSlab(block);
-        // 横ダブルの下側は相方に覆われ、土の道にできない。
-        if (half == null || (half == ModBlocks.DIRT_PATH_SLAB && ref.location() == ComponentLocation.NEGATIVE)) {
+        // 横ダブルの下側は相方に覆われ、土の道や耕地にできない。
+        if (half == null || (ref.location() == ComponentLocation.NEGATIVE
+                && (half == ModBlocks.DIRT_PATH_SLAB || half == ModBlocks.FARMLAND_SLAB))) {
             return null;
         }
         BlockState result = ComponentGeometry.normalizeDoubleState(componentState(half), ref.side());

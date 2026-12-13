@@ -230,6 +230,7 @@ public class ModBlockMap {
             new BlockTriple(Blocks.PODZOL, ModBlocks.PODZOL_SLAB, ModBlocks.PODZOL_VERTICAL_SLAB),
             new BlockTriple(Blocks.MYCELIUM, ModBlocks.MYCELIUM_SLAB, ModBlocks.MYCELIUM_VERTICAL_SLAB),
             new BlockTriple(Blocks.DIRT, ModBlocks.DIRT_SLAB, ModBlocks.DIRT_VERTICAL_SLAB),
+            new BlockTriple(Blocks.FARMLAND, ModBlocks.FARMLAND_SLAB, ModBlocks.FARMLAND_VERTICAL_SLAB),
             new BlockTriple(Blocks.DIRT_PATH, ModBlocks.DIRT_PATH_SLAB, ModBlocks.DIRT_PATH_VERTICAL_SLAB),
             new BlockTriple(Blocks.COARSE_DIRT, ModBlocks.COARSE_DIRT_SLAB, ModBlocks.COARSE_DIRT_VERTICAL_SLAB),
             new BlockTriple(Blocks.ROOTED_DIRT, ModBlocks.ROOTED_DIRT_SLAB, ModBlocks.ROOTED_DIRT_VERTICAL_SLAB),

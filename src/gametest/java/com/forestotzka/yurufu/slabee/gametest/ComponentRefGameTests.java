@@ -218,8 +218,8 @@ public class ComponentRefGameTests implements FabricGameTest {
 
         placeDouble(context, POS, Blocks.STONE_SLAB, block);
         ComponentRef negative = resolve(context, POS).get(ComponentLocation.NEGATIVE).orElseThrow();
-        // 既存の決まり：下側（NEGATIVE）に入れた土の道ハーフは土ハーフになる（setNegativeSlabId）
-        Block expectedNegative = block == ModBlocks.DIRT_PATH_SLAB ? ModBlocks.DIRT_SLAB : block;
+        // 横Doubleの下側に埋まった土の道・耕地は土になる
+        Block expectedNegative = (block == ModBlocks.DIRT_PATH_SLAB || block == ModBlocks.FARMLAND_SLAB) ? ModBlocks.DIRT_SLAB : block;
         source = ModBlockMap.toOriginal(expectedNegative);
         expect(context, negative.block() == expectedNegative && negative.state().get(SlabBlock.TYPE) == SlabType.BOTTOM
                 && negative.sourceBlock() == source, "NEGATIVE " + id(block), negative);

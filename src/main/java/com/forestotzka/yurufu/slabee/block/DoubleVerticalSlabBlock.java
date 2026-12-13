@@ -95,8 +95,8 @@ public class DoubleVerticalSlabBlock extends AbstractDoubleSlabBlock {
     @Override
     protected VoxelShape getSidesShape(BlockState state, BlockView world, BlockPos pos) {
         if (world.getBlockEntity(pos) instanceof DoubleVerticalSlabBlockEntity entity) {
-            boolean bl1 = entity.getPositiveSlabState().isOf(ModBlocks.DIRT_PATH_VERTICAL_SLAB);
-            boolean bl2 = entity.getNegativeSlabState().isOf(ModBlocks.DIRT_PATH_VERTICAL_SLAB);
+            boolean bl1 = ModBlocks.hasLoweredSoilSurface(entity.getPositiveSlabState());
+            boolean bl2 = ModBlocks.hasLoweredSoilSurface(entity.getNegativeSlabState());
             if (bl1 && bl2) {
                 return DIRT_PATH_COLLISION_SHAPE;
             } else if (bl1) {
@@ -113,8 +113,8 @@ public class DoubleVerticalSlabBlock extends AbstractDoubleSlabBlock {
 
     protected VoxelShape getCameraCollisionShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
         if (world.getBlockEntity(pos) instanceof DoubleVerticalSlabBlockEntity entity) {
-            boolean bl1 = entity.getPositiveSlabState().isOf(ModBlocks.DIRT_PATH_VERTICAL_SLAB);
-            boolean bl2 = entity.getNegativeSlabState().isOf(ModBlocks.DIRT_PATH_VERTICAL_SLAB);
+            boolean bl1 = ModBlocks.hasLoweredSoilSurface(entity.getPositiveSlabState());
+            boolean bl2 = ModBlocks.hasLoweredSoilSurface(entity.getNegativeSlabState());
             if (bl1 && bl2) {
                 return DIRT_PATH_COLLISION_SHAPE;
             } else if (bl1) {
@@ -132,8 +132,8 @@ public class DoubleVerticalSlabBlock extends AbstractDoubleSlabBlock {
     @Override
     protected VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
         if (world.getBlockEntity(pos) instanceof DoubleVerticalSlabBlockEntity entity) {
-            boolean bl1 = entity.getPositiveSlabState().isOf(ModBlocks.DIRT_PATH_VERTICAL_SLAB);
-            boolean bl2 = entity.getNegativeSlabState().isOf(ModBlocks.DIRT_PATH_VERTICAL_SLAB);
+            boolean bl1 = ModBlocks.hasLoweredSoilSurface(entity.getPositiveSlabState());
+            boolean bl2 = ModBlocks.hasLoweredSoilSurface(entity.getNegativeSlabState());
             if (bl1 && bl2) {
                 return DIRT_PATH_COLLISION_SHAPE;
             } else if (bl1) {
