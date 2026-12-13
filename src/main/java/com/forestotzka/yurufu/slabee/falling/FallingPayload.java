@@ -21,11 +21,10 @@ public record FallingPayload(BlockState state, ContainerKind kind, ComponentLoca
 
     // Explicit identity allowlist. A slab tag or another mod's SlabBlock subclass cannot opt itself in.
     private static final Set<Block> BLOCKS = Set.of(ModBlocks.SAND_SLAB, ModBlocks.SAND_VERTICAL_SLAB,
-            ModBlocks.RED_SAND_SLAB, ModBlocks.RED_SAND_VERTICAL_SLAB, ModBlocks.GRAVEL_SLAB, ModBlocks.GRAVEL_VERTICAL_SLAB,
-            ModBlocks.WHITE_CONCRETE_POWDER_SLAB, ModBlocks.WHITE_CONCRETE_POWDER_VERTICAL_SLAB);
+            ModBlocks.RED_SAND_SLAB, ModBlocks.RED_SAND_VERTICAL_SLAB, ModBlocks.GRAVEL_SLAB, ModBlocks.GRAVEL_VERTICAL_SLAB);
 
     static boolean accepts(Block block) {
-        return BLOCKS.contains(block);
+        return BLOCKS.contains(block) || ConcretePowderHardening.isPowder(block);
     }
 
     static FallingPayload from(ComponentRef ref) {
