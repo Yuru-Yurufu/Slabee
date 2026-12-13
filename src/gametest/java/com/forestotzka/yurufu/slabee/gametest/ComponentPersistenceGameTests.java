@@ -198,6 +198,17 @@ public class ComponentPersistenceGameTests implements FabricGameTest {
         });
     }
 
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "farmland")
+    public void repairUncoveredFarmlandWithoutLosingMoisture(TestContext ctx) {
+        ctx.setBlockState(POS, ModBlocks.DOUBLE_SLAB_BLOCK);
+        read(ctx, POS, parse("{slabee_components:{version:1,positive:{Name:'removed:gone'},"
+                + "negative:{Name:'slabee:farmland_slab',Properties:{moisture:'5'}}}}"));
+        ctx.waitAndRun(2, () -> {
+            expectState(ctx, POS, ModBlocks.FARMLAND_SLAB.getDefaultState().with(Properties.MOISTURE, 5));
+            ctx.complete();
+        });
+    }
+
     @GameTest(templateName = EMPTY_STRUCTURE)
     public void recoverEveryVerticalSlotWithTheAuthoritativeAxis(TestContext ctx) {
         for (VerticalSlabAxis axis : VerticalSlabAxis.values()) {
@@ -418,6 +429,8 @@ public class ComponentPersistenceGameTests implements FabricGameTest {
             storage.removeBlockEntity(at);
             storage.addPendingBlockEntityNbt(data);
         }
+        // tick末の移行より先に旧形式をディスクに確定し、そのデータを再読込する。
+        manager.save(true);
         var probe = new ReplacementProbe(world, pos, () -> {});
         var east = new ReplacementProbe(world, pos.east(), () -> {});
         ctx.createTimedTaskRunner().createAndAdd(() -> {

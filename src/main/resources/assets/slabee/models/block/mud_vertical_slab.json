@@ -1,8 +1,45 @@
 {
-    "parent": "slabee:block/vertical_slab",
-    "textures": {
-        "side": "minecraft:block/mud",
-        "east": "minecraft:block/mud",
-        "west": "minecraft:block/mud"
+  "parent": "minecraft:block/block",
+  "textures": {
+    "mud": "minecraft:block/mud",
+    "particle": "#mud"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        8,
+        14,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#mud",
+          "cullface": "down"
+        },
+        "up": {
+          "texture": "#mud"
+        },
+        "east": {
+          "texture": "#mud"
+        },
+        "west": {
+          "texture": "#mud",
+          "cullface": "west"
+        },
+        "north": {
+          "texture": "#mud",
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#mud",
+          "cullface": "south"
+        }
+      }
     }
+  ]
 }

@@ -68,7 +68,7 @@ loom {
             runDir "build/scene-compat"
         }
         // ./gradlew runB4 : B4 の重さの測定を1試行だけ行って終了する（場面は SLABEE_B4_SCENARIO）。
-        // 繰り返しと環境の記録は tools/b4_run.sh で行う。JVM の設定はここで固定する（手順書 docs/perf/b4-procedure.md）。
+        // 繰り返し・環境の記録・集計は別の測定スクリプトで行う。JVM の設定はここで固定する。
         b4 {
             client()
             name "B4 Performance"

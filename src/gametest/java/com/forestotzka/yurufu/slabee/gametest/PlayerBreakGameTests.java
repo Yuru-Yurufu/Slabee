@@ -1,6 +1,5 @@
 package com.forestotzka.yurufu.slabee.gametest;
 
-import com.mojang.authlib.GameProfile;
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.block.Block;
@@ -13,9 +12,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.network.ClientConnection;
 import net.minecraft.network.NetworkSide;
-import net.minecraft.server.network.ConnectedClientData;
 import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
 import net.minecraft.stat.Stats;
 import net.minecraft.test.GameTest;
 import net.minecraft.test.TestContext;
@@ -24,8 +21,6 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.GameMode;
-
-import java.util.UUID;
 
 import static com.forestotzka.yurufu.slabee.gametest.SlabeeTestUtil.*;
 
@@ -109,13 +104,10 @@ public class PlayerBreakGameTests implements FabricGameTest {
      * サバイバルのプレイヤーを接続する。{@code createMockCreativeServerPlayerInWorld} のプレイヤーは
      * ゲームモードを変えても {@code isCreative()} が常に true なので、同じ手順で上書きのないプレイヤーを作る。
      */
-    private static ServerPlayerEntity survivalPlayer(TestContext context, ItemStack tool) {
-        ServerWorld world = context.getWorld();
-        ConnectedClientData data = ConnectedClientData.createDefault(new GameProfile(UUID.randomUUID(), "test-survival-player"), false);
-        ServerPlayerEntity player = new ServerPlayerEntity(world.getServer(), world, data.gameProfile(), data.syncedOptions());
+    static ServerPlayerEntity survivalPlayer(TestContext context, ItemStack tool) {
         ClientConnection connection = new ClientConnection(NetworkSide.SERVERBOUND);
         new EmbeddedChannel(connection);
-        world.getServer().getPlayerManager().onPlayerConnect(connection, player, data);
+        var player = connectPlayer(context, connection, "test-survival-player");
         player.changeGameMode(GameMode.SURVIVAL);
         context.assertTrue(!player.isCreative(), "サバイバルのプレイヤーを作れなかった");
         player.setStackInHand(Hand.MAIN_HAND, tool);

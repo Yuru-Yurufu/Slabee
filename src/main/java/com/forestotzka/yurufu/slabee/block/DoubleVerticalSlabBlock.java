@@ -21,10 +21,6 @@ public class DoubleVerticalSlabBlock extends AbstractDoubleSlabBlock {
     protected static final VoxelShape SOUTH_OPAQUE_SHAPE = Block.createCuboidShape(0.0, 0.0, 7.9999, 16.0, 16.0, 16.0);
     protected static final VoxelShape NORTH_OPAQUE_SHAPE = Block.createCuboidShape(0.0, 0.0, 0.0, 16.0, 16.0, 8.0001);
 
-    protected static final VoxelShape DIRT_PATH_COLLISION_SHAPE_EAST = VoxelShapes.union(Block.createCuboidShape(8.0, 0.0, 0.0, 16.0, 15.0, 16.0), Block.createCuboidShape(0.0, 0.0, 0.0, 8.0, 16.0, 16.0)).simplify();
-    protected static final VoxelShape DIRT_PATH_COLLISION_SHAPE_WEST = VoxelShapes.union(Block.createCuboidShape(0.0, 0.0, 0.0, 8.0, 15.0, 16.0), Block.createCuboidShape(8.0, 0.0, 0.0, 16.0, 16.0, 16.0)).simplify();
-    protected static final VoxelShape DIRT_PATH_COLLISION_SHAPE_SOUTH = VoxelShapes.union(Block.createCuboidShape(0.0, 0.0, 8.0, 16.0, 15.0, 16.0), Block.createCuboidShape(0.0, 0.0, 0.0, 16.0, 16.0, 8.0)).simplify();
-    protected static final VoxelShape DIRT_PATH_COLLISION_SHAPE_NORTH = VoxelShapes.union(Block.createCuboidShape(0.0, 0.0, 0.0, 16.0, 15.0, 8.0), Block.createCuboidShape(0.0, 0.0, 8.0, 16.0, 16.0, 16.0)).simplify();
 
     public DoubleVerticalSlabBlock(Settings settings) {
         super(settings);
@@ -94,57 +90,19 @@ public class DoubleVerticalSlabBlock extends AbstractDoubleSlabBlock {
 
     @Override
     protected VoxelShape getSidesShape(BlockState state, BlockView world, BlockPos pos) {
-        if (world.getBlockEntity(pos) instanceof DoubleVerticalSlabBlockEntity entity) {
-            boolean bl1 = entity.getPositiveSlabState().isOf(ModBlocks.DIRT_PATH_VERTICAL_SLAB);
-            boolean bl2 = entity.getNegativeSlabState().isOf(ModBlocks.DIRT_PATH_VERTICAL_SLAB);
-            if (bl1 && bl2) {
-                return DIRT_PATH_COLLISION_SHAPE;
-            } else if (bl1) {
-                if (entity.isX()) return DIRT_PATH_COLLISION_SHAPE_EAST;
-                else return DIRT_PATH_COLLISION_SHAPE_SOUTH;
-            } else if (bl2) {
-                if (entity.isX()) return DIRT_PATH_COLLISION_SHAPE_WEST;
-                else return DIRT_PATH_COLLISION_SHAPE_NORTH;
-            }
-        }
-
-        return VoxelShapes.fullCube();
+        return getOutlineShape(state, world, pos, ShapeContext.absent());
     }
 
+    @Override
     protected VoxelShape getCameraCollisionShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
-        if (world.getBlockEntity(pos) instanceof DoubleVerticalSlabBlockEntity entity) {
-            boolean bl1 = entity.getPositiveSlabState().isOf(ModBlocks.DIRT_PATH_VERTICAL_SLAB);
-            boolean bl2 = entity.getNegativeSlabState().isOf(ModBlocks.DIRT_PATH_VERTICAL_SLAB);
-            if (bl1 && bl2) {
-                return DIRT_PATH_COLLISION_SHAPE;
-            } else if (bl1) {
-                if (entity.isX()) return DIRT_PATH_COLLISION_SHAPE_EAST;
-                else return DIRT_PATH_COLLISION_SHAPE_SOUTH;
-            } else if (bl2) {
-                if (entity.isX()) return DIRT_PATH_COLLISION_SHAPE_WEST;
-                else return DIRT_PATH_COLLISION_SHAPE_NORTH;
-            }
-        }
-
-        return VoxelShapes.fullCube();
+        return getOutlineShape(state, world, pos, context);
     }
 
     @Override
     protected VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
         if (world.getBlockEntity(pos) instanceof DoubleVerticalSlabBlockEntity entity) {
-            boolean bl1 = entity.getPositiveSlabState().isOf(ModBlocks.DIRT_PATH_VERTICAL_SLAB);
-            boolean bl2 = entity.getNegativeSlabState().isOf(ModBlocks.DIRT_PATH_VERTICAL_SLAB);
-            if (bl1 && bl2) {
-                return DIRT_PATH_COLLISION_SHAPE;
-            } else if (bl1) {
-                if (entity.isX()) return DIRT_PATH_COLLISION_SHAPE_EAST;
-                else return DIRT_PATH_COLLISION_SHAPE_SOUTH;
-            } else if (bl2) {
-                if (entity.isX()) return DIRT_PATH_COLLISION_SHAPE_WEST;
-                else return DIRT_PATH_COLLISION_SHAPE_NORTH;
-            }
+            return entity.outlineShape();
         }
-
         return VoxelShapes.fullCube();
     }
 

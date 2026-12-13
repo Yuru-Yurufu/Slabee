@@ -1,5 +1,7 @@
 package com.forestotzka.yurufu.slabee.component;
 
+import com.forestotzka.yurufu.slabee.block.ModBlocks;
+import com.forestotzka.yurufu.slabee.block.AbstractDoubleSlabBlock;
 import com.forestotzka.yurufu.slabee.block.VerticalSlabBlock;
 import net.minecraft.block.*;
 import net.minecraft.block.enums.SlabType;
@@ -63,13 +65,50 @@ public final class SoilSurface {
         return !flatten && (!above.isSolid() || above.getBlock() instanceof FenceGateBlock);
     }
 
+    public static boolean farmlandCovered(BlockView world, BlockPos pos, BlockState soil) {
+        if (soil.isOf(ModBlocks.FARMLAND_SLAB) && soil.get(SlabBlock.TYPE) == SlabType.BOTTOM) return false;
+        BlockPos up = pos.up();
+        BlockState above = world.getBlockState(up);
+        if (above.isAir() || above.getBlock() instanceof FenceGateBlock || above.getBlock() instanceof PistonExtensionBlock) return false;
+        var cover = ComponentLookup.resolve(world, up, above);
+        VoxelShape area = soil.getBlock() instanceof VerticalSlabBlock && soil.get(VerticalSlabBlock.IS_DOUBLE)
+                ? VoxelShapes.fullCube() : footprint(soil);
+        if (cover.isEmpty()) {
+            return above.isSolid() && !(above.getBlock() instanceof AbstractDoubleSlabBlock)
+                    && VoxelShapes.matchesAnywhere(area, above.getCollisionShape(world, up).getFace(Direction.DOWN), BooleanBiFunction.AND);
+        }
+        for (var half : cover.get().components()) {
+            BlockState material = half.sourceBlock() == null ? half.state() : half.sourceBlock().getDefaultState();
+            if (material.isSolid() && VoxelShapes.matchesAnywhere(area,
+                    half.state().getCollisionShape(world, up).getFace(Direction.DOWN), BooleanBiFunction.AND)) return true;
+        }
+        return false;
+    }
+
     static boolean survives(WorldView world, BlockPos pos, BlockState soil, BlockState vanillaSoil) {
         BlockPos up = pos.up();
         BlockState above = world.getBlockState(up);
         if (above.isOf(Blocks.SNOW) && above.get(SnowBlock.LAYERS) == 1) return true;
         if (above.getFluidState().getLevel() == 8) return false;
-        // 単体の下付きハーフは上に半マスの空気があるので、真上のブロックでは枯れない（横ダブルの下側は exposed で除く）
-        if (soil.getBlock() instanceof SlabBlock && soil.get(SlabBlock.TYPE) == SlabType.BOTTOM) return true;
+        return lightPasses(world, pos, soil, vanillaSoil);
+    }
+
+    static boolean nyliumSurvives(WorldView world, ComponentContainer cell, ComponentRef soil) {
+        BlockState material = soil.sourceBlock().getDefaultState();
+        if (exposed(soil)) return lightPasses(world, cell.pos(), soil.state(), material);
+        // For a buried lower half the actual cover is its partner. Glass transmits light here, too.
+        var partner = cell.partnerOf(soil).orElseThrow();
+        BlockState cover = partner.sourceBlock() == null ? partner.state() : partner.sourceBlock().getDefaultState();
+        var pos = cell.pos();
+        return ChunkLightProvider.getRealisticOpacity(world, material, pos, cover, pos.up(), Direction.UP,
+                cover.getOpacity(world, pos)) < world.getMaxLightLevel();
+    }
+
+    static boolean lightPasses(WorldView world, BlockPos pos, BlockState soil, BlockState vanillaSoil) {
+        BlockPos up = pos.up();
+        BlockState above = world.getBlockState(up);
+        // 単体の下付きでは直上に半マスの空気がある。雪の層だけは草の表面に載る。
+        if (soil.getBlock() instanceof SlabBlock && soil.get(SlabBlock.TYPE) == SlabType.BOTTOM && !above.isOf(Blocks.SNOW)) return true;
         var cover = ComponentLookup.resolve(world, up, above);
         if (cover.isPresent()) {
             return VoxelShapes.matchesAnywhere(footprint(soil), underside(world, up, cover.get(), true), BooleanBiFunction.ONLY_FIRST);
@@ -81,11 +120,13 @@ public final class SoilSurface {
     public static boolean supportsSnow(BlockView world, ComponentContainer floor) {
         VoxelShape top = VoxelShapes.empty();
         for (var half : floor.components()) {
-            if (!half.reachesCellFace(Direction.UP)) continue;
+            boolean bottom = half.isSingle() && FireComponents.bottomSlab(half.state());
+            if (!bottom && !half.reachesCellFace(Direction.UP)) continue;
             BlockState material = half.sourceBlock() == null ? half.state() : half.sourceBlock().getDefaultState();
             if (material.isIn(BlockTags.SNOW_LAYER_CANNOT_SURVIVE_ON)) continue;
+            VoxelShape shape = half.state().getCollisionShape(world, floor.pos());
             VoxelShape support = material.isIn(BlockTags.SNOW_LAYER_CAN_SURVIVE_ON) ? footprint(half.state())
-                    : half.state().getCollisionShape(world, floor.pos()).getFace(Direction.UP);
+                    : (bottom ? shape.offset(0, .5, 0) : shape).getFace(Direction.UP);
             top = VoxelShapes.union(top, support);
         }
         return !VoxelShapes.matchesAnywhere(VoxelShapes.fullCube(), top, BooleanBiFunction.ONLY_FIRST);

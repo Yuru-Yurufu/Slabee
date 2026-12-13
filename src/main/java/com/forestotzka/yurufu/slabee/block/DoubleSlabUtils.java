@@ -36,6 +36,7 @@ public class DoubleSlabUtils {
      * - それ以外は見える（例：葉の下のグロウストーン、色の違う色付きガラスどうし、葉どうし）
      */
     public static boolean shouldDrawInnerFace(BlockState half, BlockState otherHalf, Direction side) {
+        if (otherHalf.isOf(ModBlocks.MUD_VERTICAL_SLAB) && !half.isOf(ModBlocks.MUD_VERTICAL_SLAB)) return true;
         Block thisFull = ModBlockMap.toOriginal(half.getBlock());
         Block otherFull = ModBlockMap.toOriginal(otherHalf.getBlock());
         if (thisFull == null || otherFull == null) {
@@ -89,7 +90,7 @@ public class DoubleSlabUtils {
     }
 
     /**
-     * ダブルハーフの中のハーフの明るさ。単体のハーフと同じ明るさにする（あやの決定 2026-10-23）。
+     * ダブルハーフの中のハーフの明るさ。単体のハーフと同じ明るさにする（2026-10-23 に決定）。
      * 光らない側のハーフがある方向には光が抜けないことは、光をさえぎる形（getLightingShape）で表している。
      */
     public static int getLuminance(BlockState state) {

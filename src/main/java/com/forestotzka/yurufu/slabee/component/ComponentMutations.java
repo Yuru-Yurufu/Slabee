@@ -47,6 +47,11 @@ public final class ComponentMutations {
         return replaceComponents(world, pos, requests, cause, null);
     }
 
+    private static boolean moistureChange(ComponentRef before, BlockState after) {
+        return FarmlandComponents.farmland(after) && before.block() == after.getBlock()
+                && before.state().with(Properties.MOISTURE, after.get(Properties.MOISTURE)) == after;
+    }
+
     /** 自身の水没を解消し、吸水先を更新してから濡れた状態を通知する。 */
     static MutationResult wetSponges(ServerWorld world, BlockPos pos, List<ComponentReplacement> requests, Runnable drain) {
         return replaceComponents(world, pos, requests, MutationCause.natural(), drain);
@@ -73,10 +78,12 @@ public final class ComponentMutations {
             if (drain != null && ref.isSingle()) target = target.with(Properties.WATERLOGGED, false);
             targets.put(ref.location(), target);
         }
+        boolean moistureOnly = true;
         List<ComponentRef> changed = new ArrayList<>();
         for (ComponentRef ref : container.components()) {
             BlockState target = targets.get(ref.location());
             if (target != null && target != ref.state()) {
+                moistureOnly &= moistureChange(ref, target);
                 changed.add(new ComponentRef(pos, ref.kind(), ref.location(), ref.axis(), ref.side(), target));
             } else {
                 targets.remove(ref.location());
@@ -93,12 +100,17 @@ public final class ComponentMutations {
             BlockState positive = targets.getOrDefault(ComponentLocation.POSITIVE, entity.getPositiveSlabState());
             BlockState negative = targets.getOrDefault(ComponentLocation.NEGATIVE, entity.getNegativeSlabState());
             result = SlabeeUtils.getAbstractState(positive, negative, current);
-            if (!entity.replaceSlabStates(world, positive, negative, result, drain)) {
+            boolean committed = moistureOnly
+                    ? result == current && entity.syncComponentProperties(world, positive, negative)
+                    : entity.replaceSlabStates(world, positive, negative, result, drain);
+            if (!committed) {
                 return MutationResult.noChange(cause, current);
             }
         } else {
             result = changed.getFirst().state();
-            if (!world.setBlockState(pos, result, drain == null ? Block.NOTIFY_ALL : Block.FORCE_STATE)) {
+            int flags = moistureOnly ? Block.FORCE_STATE | Block.NOTIFY_LISTENERS : Block.NOTIFY_ALL;
+            if (drain != null) flags = Block.FORCE_STATE;
+            if (!world.setBlockState(pos, result, flags)) {
                 return MutationResult.noChange(cause, current);
             }
             if (drain != null) {
@@ -109,7 +121,9 @@ public final class ComponentMutations {
             }
         }
         for (ComponentRef ref : changed) {
-            world.emitGameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Emitter.of(cause.entity(), ref.state()));
+            if (cause.kind() != MutationCause.Kind.POUR_WATER && !moistureChange(container.get(ref.location()).orElseThrow(), ref.state())) {
+                world.emitGameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Emitter.of(cause.entity(), ref.state()));
+            }
         }
         if (drain == null && changed.stream().anyMatch(ref -> AquaticComponents.reactive(ref.block()))) {
             if (container.isDouble()) {

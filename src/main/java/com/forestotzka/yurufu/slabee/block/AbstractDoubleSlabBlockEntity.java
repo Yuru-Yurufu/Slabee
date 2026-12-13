@@ -46,8 +46,9 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
     public static ToIntFunction<BlockState> LUMINANCE = state -> state.get(LIGHT_LEVEL);
     private static final Diagnostics DIAGNOSTICS = new Diagnostics(System::currentTimeMillis, 8, 60_000, Slabee.LOGGER::warn);
     private final Family family;
-    private record Collision(VoxelShape positive, VoxelShape negative, VoxelShape combined) {}
-    private volatile Collision collision;
+    private record ShapePair(VoxelShape positive, VoxelShape negative, VoxelShape combined) {}
+    private volatile ShapePair collision;
+    private volatile ShapePair outline;
 
     protected BlockState positiveSlabState;
     protected BlockState negativeSlabState;
@@ -74,8 +75,8 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
                                             Block defaultPositive, Block defaultNegative) {
         super(type, pos, state);
         this.family = family;
-        positiveSlabState = inSlot(defaultPositive.getDefaultState(), Side.POSITIVE, axis());
-        negativeSlabState = inSlot(defaultNegative.getDefaultState(), Side.NEGATIVE, axis());
+        positiveSlabState = inPair(defaultPositive.getDefaultState(), Side.POSITIVE, axis());
+        negativeSlabState = inPair(defaultNegative.getDefaultState(), Side.NEGATIVE, axis());
     }
 
     private @Nullable VerticalSlabAxis axis() {
@@ -90,6 +91,13 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
         return axis();
     }
 
+    private BlockState inPair(BlockState state, Side side, @Nullable VerticalSlabAxis axis) {
+        if (side == Side.NEGATIVE && state.isOf(ModBlocks.FARMLAND_SLAB)) {
+            state = ModBlocks.DIRT_SLAB.getDefaultState();
+        }
+        return inSlot(state, side, axis);
+    }
+
     private BlockState inSlot(BlockState state, Side side, @Nullable VerticalSlabAxis axis) {
         if (side == Side.NEGATIVE && state.isOf(ModBlocks.DIRT_PATH_SLAB)) state = ModBlocks.DIRT_SLAB.getDefaultState();
         return ComponentStateCodec.applySlot(state, family, side, axis);
@@ -97,12 +105,23 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
 
     VoxelShape collisionShape(BlockView view, BlockPos pos, ShapeContext context) {
         VoxelShape positive = positiveSlabState.getCollisionShape(view, pos, context);
-        VoxelShape negative = negativeSlabState.getCollisionShape(view, pos, context);
-        Collision last = collision;
+        VoxelShape negative = negativeSlabState.isOf(ModBlocks.MUD_SLAB) ? getNegativeOutlineShape()
+                : negativeSlabState.getCollisionShape(view, pos, context);
+        ShapePair last = collision;
         if (last != null && last.positive == positive && last.negative == negative) return last.combined;
         VoxelShape combined = VoxelShapes.union(positive, negative);
-        collision = new Collision(positive, negative, combined);
+        collision = new ShapePair(positive, negative, combined);
         return combined;
+    }
+
+    VoxelShape outlineShape() {
+        VoxelShape positive = getPositiveOutlineShape();
+        VoxelShape negative = getNegativeOutlineShape();
+        ShapePair last = outline;
+        if (last == null || last.positive != positive || last.negative != negative) {
+            outline = last = new ShapePair(positive, negative, VoxelShapes.union(positive, negative));
+        }
+        return last.combined;
     }
 
     public Identifier getPositiveSlabId() {
@@ -131,8 +150,8 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
 
     boolean setSlabs(BlockState positive, BlockState negative, boolean positivePlaced, boolean negativePlaced) {
         VerticalSlabAxis axis = restoreAxis();
-        positive = inSlot(positive, Side.POSITIVE, axis);
-        negative = inSlot(negative, Side.NEGATIVE, axis);
+        positive = inPair(positive, Side.POSITIVE, axis);
+        negative = inPair(negative, Side.NEGATIVE, axis);
         if (world != null) {
             positive = MushroomFaces.stacked(positive, negative, positivePlaced, world, pos);
             negative = MushroomFaces.stacked(negative, positive, negativePlaced, world, pos);
@@ -248,8 +267,8 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
         BlockState oldPositive = positiveSlabState;
         BlockState oldNegative = negativeSlabState;
         if (decoded.outcome() == Outcome.DOUBLE) {
-            positiveSlabState = inSlot(decoded.positive().orElseThrow(), Side.POSITIVE, decoded.axis());
-            negativeSlabState = inSlot(decoded.negative().orElseThrow(), Side.NEGATIVE, decoded.axis());
+            positiveSlabState = inPair(decoded.positive().orElseThrow(), Side.POSITIVE, decoded.axis());
+            negativeSlabState = inPair(decoded.negative().orElseThrow(), Side.NEGATIVE, decoded.axis());
         }
 
         if (world != null && world.isClient) {
@@ -289,11 +308,18 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
         if (summary != outer) {
             replaceSlabStates(server, positive, negative, summary);
         } else {
-            positiveSlabState = positive;
-            negativeSlabState = negative;
-            server.markDirty(pos);
-            server.updateListeners(pos, outer, outer, Block.NOTIFY_LISTENERS);
+            syncComponentProperties(server, positive, negative);
         }
+    }
+
+    /** Update component properties which have no effect on the outer state or neighboring blocks. */
+    public boolean syncComponentProperties(ServerWorld server, BlockState positive, BlockState negative) {
+        if (pendingRead != null) return false;
+        positiveSlabState = positive;
+        negativeSlabState = negative;
+        server.markDirty(pos);
+        server.updateListeners(pos, getCachedState(), getCachedState(), Block.NOTIFY_LISTENERS);
+        return true;
     }
 
     /** Valid normalized halves are available as soon as their NBT is decoded. */
@@ -394,8 +420,8 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
             return AquaticComponents.installRemaining(server, pos, single);
         }
 
-        BlockState positive = inSlot(data.positive().orElseThrow(), Side.POSITIVE, axis);
-        BlockState negative = inSlot(data.negative().orElseThrow(), Side.NEGATIVE, axis);
+        BlockState positive = inPair(data.positive().orElseThrow(), Side.POSITIVE, axis);
+        BlockState negative = inPair(data.negative().orElseThrow(), Side.NEGATIVE, axis);
         boolean positivePlaced = pending.positivePlaced(positive);
         boolean negativePlaced = pending.negativePlaced(negative);
         if (!ticking && (positivePlaced || negativePlaced)) return false;
@@ -434,8 +460,12 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
 
     private static BlockState beforeRandomTicks(BlockState state) {
         for (var slot : List.of(AbstractDoubleSlabBlock.POSITIVE_SLAB, AbstractDoubleSlabBlock.NEGATIVE_SLAB)) {
-            if (state.get(slot) == DoubleSlabVariant.DECAYING_LEAF) state = state.with(slot, DoubleSlabVariant.NON_OPAQUE);
-            else if (state.get(slot).hasRandomTicks()) state = state.with(slot, DoubleSlabVariant.NORMAL);
+            var variant = state.get(slot);
+            if (variant == DoubleSlabVariant.DECAYING_LEAF || variant == DoubleSlabVariant.FARMLAND) {
+                state = state.with(slot, DoubleSlabVariant.NON_OPAQUE);
+            } else if (variant.hasRandomTicks()) {
+                state = state.with(slot, DoubleSlabVariant.NORMAL);
+            }
         }
         return state;
     }
@@ -455,8 +485,8 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
         VerticalSlabAxis previous = axis();
         super.setCachedState(state);
         if (family == Family.VERTICAL && previous != axis()) {
-            positiveSlabState = inSlot(positiveSlabState, Side.POSITIVE, axis());
-            negativeSlabState = inSlot(negativeSlabState, Side.NEGATIVE, axis());
+            positiveSlabState = inPair(positiveSlabState, Side.POSITIVE, axis());
+            negativeSlabState = inPair(negativeSlabState, Side.NEGATIVE, axis());
         }
     }
 

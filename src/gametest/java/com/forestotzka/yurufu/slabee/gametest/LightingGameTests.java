@@ -25,7 +25,7 @@ import static com.forestotzka.yurufu.slabee.gametest.SlabeeTestUtil.placeDouble;
 import static com.forestotzka.yurufu.slabee.gametest.SlabeeTestUtil.placeItemOn;
 
 /**
- * ダブルハーフの明るさ（あやの決定 2026-10-23：2案目）
+ * ダブルハーフの明るさ（2026-10-23 に決定：2案目）
  * - 明るさは、元のブロック（単体のハーフ）と同じ
  * - 光らない側のハーフがある方向には光が抜けない（通常ブロックを並べたときと同じ）
  */
@@ -88,7 +88,7 @@ public class LightingGameTests implements FabricGameTest {
 
     /**
      * 縦のダブルハーフ（北=グロウストーン、南=オーク）は、南へ直接光を出さない。
-     * 置く順番で結果が変わらないこと（あやの報告 2026-10-24：グロウストーンを先に置くと南に光が残る）。
+     * 置く順番で結果が変わらないこと（2026-10-24 の報告：グロウストーンを先に置くと南に光が残る）。
      */
     @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 100)
     public void verticalDoubleBlocksLightWhenGlowstonePlacedFirst(TestContext context) {
