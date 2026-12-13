@@ -1225,7 +1225,7 @@ public class ModBlocks {
                     .sounds(BlockSoundGroup.ROOTS)));
 
     public static final Block MUSHROOM_STEM_SLAB = registerBlock("mushroom_stem_slab",
-            new SlabBlock(AbstractBlock.Settings.create()
+            new MushroomSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.MUSHROOM_STEM.getDefaultMapColor())
                     .strength(0.2F)
                     .sounds(BlockSoundGroup.WOOD)));
@@ -1304,13 +1304,13 @@ public class ModBlocks {
                     .instrument(NoteBlockInstrument.FLUTE)));
 
     public static final Block BROWN_MUSHROOM_SLAB = registerBlock("brown_mushroom_slab",
-            new SlabBlock(AbstractBlock.Settings.create()
+            new MushroomSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.BROWN_MUSHROOM_BLOCK.getDefaultMapColor())
                     .strength(0.2F)
                     .sounds(BlockSoundGroup.WOOD)));
 
     public static final Block RED_MUSHROOM_SLAB = registerBlock("red_mushroom_slab",
-            new SlabBlock(AbstractBlock.Settings.create()
+            new MushroomSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.RED_MUSHROOM_BLOCK.getDefaultMapColor())
                     .strength(0.2F)
                     .sounds(BlockSoundGroup.WOOD)));
@@ -2281,21 +2281,21 @@ public class ModBlocks {
                     .sounds(BlockSoundGroup.AMETHYST_BLOCK)));
 
     public static final Block CUT_COPPER_VERTICAL_SLAB = registerBlock("cut_copper_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new OxidizableVerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.CUT_COPPER.getDefaultMapColor())
                     .strength(3.0F, 6.0F)
                     .requiresTool()
                     .sounds(BlockSoundGroup.COPPER)));
 
     public static final Block EXPOSED_CUT_COPPER_VERTICAL_SLAB = registerBlock("exposed_cut_copper_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new OxidizableVerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.EXPOSED_CUT_COPPER.getDefaultMapColor())
                     .strength(3.0F, 6.0F)
                     .requiresTool()
                     .sounds(BlockSoundGroup.COPPER)));
 
     public static final Block WEATHERED_CUT_COPPER_VERTICAL_SLAB = registerBlock("weathered_cut_copper_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new OxidizableVerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.WEATHERED_CUT_COPPER.getDefaultMapColor())
                     .strength(3.0F, 6.0F)
                     .requiresTool()
@@ -3066,7 +3066,7 @@ public class ModBlocks {
                     .sounds(BlockSoundGroup.ROOTS)));
 
     public static final Block MUSHROOM_STEM_VERTICAL_SLAB = registerBlock("mushroom_stem_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new MushroomVerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.MUSHROOM_STEM.getDefaultMapColor())
                     .strength(0.2F)
                     .sounds(BlockSoundGroup.WOOD)));
@@ -3142,13 +3142,13 @@ public class ModBlocks {
                     .sounds(BlockSoundGroup.GRASS)));
 
     public static final Block BROWN_MUSHROOM_VERTICAL_SLAB = registerBlock("brown_mushroom_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new MushroomVerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.BROWN_MUSHROOM_BLOCK.getDefaultMapColor())
                     .strength(0.2F)
                     .sounds(BlockSoundGroup.WOOD)));
 
     public static final Block RED_MUSHROOM_VERTICAL_SLAB = registerBlock("red_mushroom_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new MushroomVerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.RED_MUSHROOM_BLOCK.getDefaultMapColor())
                     .strength(0.2F)
                     .sounds(BlockSoundGroup.WOOD)));
