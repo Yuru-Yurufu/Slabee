@@ -2281,21 +2281,21 @@ public class ModBlocks {
                     .sounds(BlockSoundGroup.AMETHYST_BLOCK)));
 
     public static final Block CUT_COPPER_VERTICAL_SLAB = registerBlock("cut_copper_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new OxidizableVerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.CUT_COPPER.getDefaultMapColor())
                     .strength(3.0F, 6.0F)
                     .requiresTool()
                     .sounds(BlockSoundGroup.COPPER)));
 
     public static final Block EXPOSED_CUT_COPPER_VERTICAL_SLAB = registerBlock("exposed_cut_copper_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new OxidizableVerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.EXPOSED_CUT_COPPER.getDefaultMapColor())
                     .strength(3.0F, 6.0F)
                     .requiresTool()
                     .sounds(BlockSoundGroup.COPPER)));
 
     public static final Block WEATHERED_CUT_COPPER_VERTICAL_SLAB = registerBlock("weathered_cut_copper_vertical_slab",
-            new VerticalSlabBlock(AbstractBlock.Settings.create()
+            new OxidizableVerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.WEATHERED_CUT_COPPER.getDefaultMapColor())
                     .strength(3.0F, 6.0F)
                     .requiresTool()
