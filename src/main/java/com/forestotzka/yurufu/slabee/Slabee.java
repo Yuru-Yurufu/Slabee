@@ -2,6 +2,7 @@ package com.forestotzka.yurufu.slabee;
 
 import com.forestotzka.yurufu.slabee.block.ModBlockEntities;
 import com.forestotzka.yurufu.slabee.block.ModBlocks;
+import com.forestotzka.yurufu.slabee.component.Flammability;
 import com.forestotzka.yurufu.slabee.component.SoulSurfaceCondition;
 import com.forestotzka.yurufu.slabee.handler.ModHandlers;
 import com.forestotzka.yurufu.slabee.item.ModItems;
@@ -20,6 +21,7 @@ public class Slabee implements ModInitializer {
         ModBlocks.registerModBlocks();
         ModCreativeTabs.registerItemGroups();
         ModBlockEntities.registerModBlockEntities();
+        Flammability.register();
         SoulSurfaceCondition.register();
         ModHandlers.register();
         ModConfig.load();

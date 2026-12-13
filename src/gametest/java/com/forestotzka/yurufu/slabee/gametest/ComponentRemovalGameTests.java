@@ -152,7 +152,7 @@ public class ComponentRemovalGameTests implements FabricGameTest {
 
     // ---- 理由ごとのドロップと効果 ----
 
-    /** サバイバルだけが、取り除いたハーフ1つ分をドロップする。BLOCK_DESTROY はプレイヤーの破壊だけ、1回 */
+    /** サバイバルだけが、取り除いたハーフ1つ分をドロップする。プレイヤーの破壊と燃焼は BLOCK_DESTROY を1回 */
     @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 100)
     public void causesSelectLootAndEffects(TestContext context) {
         PlayerEntity survival = context.createMockPlayer(GameMode.SURVIVAL);
@@ -162,7 +162,7 @@ public class ComponentRemovalGameTests implements FabricGameTest {
                 new Case(MutationCause.survivalBreak(survival, ItemStack.EMPTY), 1, 1),
                 new Case(MutationCause.playerBreak(creative, new ItemStack(Items.DIAMOND_AXE)), 0, 1),
                 new Case(MutationCause.natural(), 0, 0),
-                new Case(MutationCause.combustion(), 0, 0),
+                new Case(MutationCause.combustion(), 0, 1),
                 new Case(MutationCause.fallingTransfer(), 0, 0));
 
         int x = 0;
