@@ -88,9 +88,7 @@ rules that every row is release-blocking.
 - Ignition/flammability, copper transitions, fixed-orientation log stripping,
   leaf lifecycle **and leaf loot parity**, concrete hardening, ice slipperiness,
   magma damage, soul-sand contact, Soul Speed, mud, mycelium/podzol, nylium, and
-  moss/rooted-dirt behavior. Leaf loot readiness is blocked only by its technical
-  implementation PR and statistical evidence; its beta.4 scope and thinning
-  algorithm are not undecided.
+  moss/rooted-dirt behavior. Normal CI verifies the owner-approved leaf loot rules.
 - Mangrove-root waterlogging and regression verification for static source settings,
   including luminance, transparency/occlusion, slipperiness, strength, sounds,
   tool requirements, and relevant tags.
@@ -150,7 +148,7 @@ is evidence produced by that Stage, not a second gate under another name.
 | B4 baseline pilot | Stage 1 B4 baseline PR and pilot | Versioned measurement procedure, fixed-environment fixture/configuration, raw/JFR output, comparison report, and pilot-versioned thresholds. |
 | A1 bubble feasibility | Stage 9 bubble feasibility spike task | Passed on Purin with the contact model. The Stage 9 progress log records production behavior and accepted vanilla variability. |
 | Huge-mushroom asset/UV feasibility | Stage 11 steps 1–2 | Passed. The [Stage 11 asset/UV review](../design/huge-mushroom-faces.md) traces all three materials and both slots on each axis to four vanilla sprites and the existing slab crops. |
-| B3 formal leaf-loot evidence | Stage 12 formal statistical task at Stage 12 exit, rerun unchanged by Stage 14 before release | Exact-assert report plus paired-difference statistical report for every fixed seed, probabilistic condition, and target item. The second run reuses the same task and constants; it is not another gate implementation. |
+| B3 leaf loot | Stage 12 GameTests in normal CI | Fixed-seed checks of vanilla table evaluations, independent per-stack rolls, intact counts, and guaranteed or suppressed drops. |
 | B1 falling-payload feasibility | Stage 13 opening spike | **Passed owner review on 2026-12-13.** The [B1 spike record](../design/b1-falling-payload.ja.md) covers in-flight chunk reload, partner retention, landing/recombination, conservation, powder hardening, and rollback. |
 
 Soul Fire and combustion use Stage 10, ice-melt behavior uses Stage 9, and the
@@ -307,9 +305,9 @@ Rows in this table are tracking units. Their release role is defined by
 | Copper waxing | All four unwaxed cut-copper stages; honeycomb item | Vanilla | Implemented | Implemented | Implemented | Implemented | Implemented | The honeycomb uses the vanilla wax map on each eligible source stage. | Keep the stage, shape, slot and water. Sneaking targets the mining side; otherwise wax all eligible halves with one honeycomb and one wax event. | Item use selects one cell state, and vanilla block maps do not contain Double containers. | Use the component replacement batch and the existing item-use advancement check. | Every stage/shape/slot/axis; off-center and center hits; creative/survival item use; event/advancement once; partner unchanged. | Wax mixed-stage Doubles from each visible face and inspect particles/sound. | `In progress` — Windows gameplay and visual checks pending |
 | Copper axe scraping and deoxidation | Waxed and oxidized cut-copper stages; axe | Vanilla | Implemented | Implemented | Implemented | Implemented | Implemented | Each eligible half independently loses its wax or goes back one oxidation stage. | Sneaking targets the mining side; otherwise apply the vanilla axe operation to all eligible halves. Respect the offhand shield and charge durability once. | One cell can expose both copper components to the same clicked face. | Commit one batch. Use the clicked eligible half for feedback, falling back to the other changed half. | All wax/stage transitions; every exposed face/slot/axis; durability, events, advancement, and partner preservation. | Scrape mixed wax/oxidation pairs and compare sequence and feedback with vanilla. | `In progress` — Windows gameplay and visual checks pending |
 | Log, wood, stem, hypha, and bamboo stripping | All mapped unstripped pillar families | Implemented | Implemented | Implemented | Implemented | Implemented | Implemented | The vanilla stripping map supplies the stripped material for each mapped shape. | Sneaking strips only the mining target; otherwise strip every eligible half or apply its own copper axe operation. Retain the fixed grain direction and slot. | Item callbacks see the container, and corresponding stripped mappings must exist for every supported fixed-orientation shape. | Use the same axe transaction as copper, with one durability charge and one set of feedback. | Every wood/stem/hypha/bamboo family; all component slots and Double axes; already stripped/no mapping; durability/effects/loot exactly once; fixed direction before/after save/reload. | Strip mixed species and crimson/warped pairs from each exposed face; verify the intended fixed end/side textures. | `In progress` — Windows gameplay and visual checks pending |
-| Leaf distance and persistent state | All ten leaf variants | None | None | None | None | None | None | Leaf shapes are ordinary blocks without `DISTANCE` or `PERSISTENT`; Doubles persist only IDs. | Each leaf component updates vanilla-equivalent environment-derived distance and retains player-placed persistence independently. | Neighbor updates target cells, and a log/leaf component may overlap only half the supporting projection. | Persist `PERSISTENT`; reconstruct `DISTANCE` after placement/load through component contact graphs, treating full vanilla logs cell-wide and Slabee logs by projected contact. | Natural/player-placed leaves; distance 1-7; mixed components; X/Z paths; log removal/addition; save migration and reload. | Build asymmetric half-log canopies and inspect debug states and stability. | `Pending dependency` — B2 persistence and common component foundation |
+| Leaf distance and persistent state | All ten leaf variants | None | None | None | None | None | None | Leaf halves currently have neither `DISTANCE` nor `PERSISTENT`. | Each leaf component updates vanilla-equivalent environment-derived distance and retains player-placed persistence independently. | Neighbor updates target cells, and a log/leaf component may overlap only half the supporting projection. | Treat legacy halves of unknown origin as persistent. Count touching leaves in the same cell at +0 and across cells at +1. Persist `PERSISTENT`; reconstruct `DISTANCE` after placement/load through component contact graphs, treating full vanilla logs cell-wide and Slabee logs by projected contact. | Natural/player-placed leaves; distance 1-7; mixed components; X/Z paths; log removal/addition; save migration and reload. | Build asymmetric half-log canopies and inspect debug states and stability. | `Pending dependency` — B2 persistence and common component foundation |
 | Leaf decay and component removal | All ten leaf variants | None | None | None | None | None | None | No random decay behavior is present. | A nonpersistent component at terminal distance decays independently and singleizes its partner. Whether it emits loot is delegated to the separate required leaf-loot contract; lifecycle eligibility does not define loot probabilities. | Random ticks are cell-based, and two leaf components may be independently eligible in one cell. | Evaluate decay eligibility for both components from one snapshot at vanilla frequency, then commit qualifying removals atomically through their natural-decay `MutationCause`. Do not embed a second loot algorithm in the lifecycle implementation. | One/both components decay; persistent mix; every slot/axis; atomic removal; exact natural-decay cause forwarded to leaf loot; no duplicate invocation; save/unload. | Observe a mixed canopy decay and verify timing, remaining geometry, particles, and exactly one leaf-loot invocation per removed component. | `Pending dependency` — B2 persistence and common component foundation |
-| Leaf loot parity | All ten leaf variants and their Slabee horizontal/vertical items | Generated tables; incomplete parity | Generated tables; incomplete parity | Partial component break | Partial component break | Partial component break | Partial component break | Slabee has generated leaf-shape loot tables and component break handling, but source-species sapling/stick/apple conditions, Fortune scaling, natural-decay routing, and half-component expected values are not established. | **Scope: Required. B3 accepted.** Shears or Silk Touch drops exactly one matching leaf Slab item for the removed component. Ordinary breaking and natural decay evaluate the mapped vanilla species loot with its Fortune context once, then give every generated `ItemStack` an independent 50% keep/drop roll. Do not roll once for the whole result or change a retained stack's `count`. One component targets half the vanilla expected value and two matching components target one vanilla block in expectation; exact distribution equality is not required. Mixed Doubles evaluate only the removed component. Creative, Fire, and other no-loot causes drop nothing. | Vanilla loot tables evaluate one full block at one position. Per-stack thinning preserves expected values but intentionally changes the full distribution and must not duplicate the loot context. | Evaluate the mapped vanilla loot once per removed component, bypass thinning for exact Shears/Silk drops, and independently thin only ordinary `ItemStack` results with a fixed-seed-reproducible roll stream. Keep lifecycle eligibility separate. | Exact tool/no-loot tests plus short fixed-seed CI tests for per-stack independence, unchanged `count`, no whole-result roll, species, Fortune, natural break/decay, mixed isolation, simultaneous removal, and no duplicate evaluation. Run the paired-difference formal suite with the design document's three fixed seeds and `n = 1,000,000` at Stage 12 completion and rerun the same task in Stage 14 before release, not on every CI run. | Break and decay representative oak, non-apple, azalea, and mangrove leaf components with bare hand, shears, Silk Touch, and Fortune; review fixed-seed reproduction, the formal statistical report, and the distribution caveat. | `Pending dependency` — common component/loot foundation and ordered Stage 12 work |
+| Leaf loot parity | All ten leaf variants and their Slabee horizontal/vertical items | Tested | Tested | Tested | Tested | Tested | Tested | Player breaks evaluate each removed leaf separately. Lifecycle-triggered decay is pending. | Shears or Silk Touch returns the matching half. Ordinary drops from two matching halves average one vanilla leaf. Creative and fire give no loot. | Different species and Fortune affect the source table. One table can return several stacks. | Evaluate each removed half's mapped table once with the original tool and independently keep each stack with 50% probability and its original count. | Fixed-seed GameTests compare against vanilla, including simultaneous stacks, mixed partners, both slots and axes, exact tool drops, and no-loot causes. Cover natural decay when lifecycle lands. | Break oak, non-apple, azalea and mangrove halves with bare hand, Fortune, shears and Silk Touch. Check mixed Doubles and natural decay. | `In progress` — breaking tested, lifecycle integration and manual checks pending |
 
 ### Ice, magma, soul sand, and bubbles
 
@@ -731,6 +729,11 @@ gate, not an unanswered design decision. The spike is not the Stage 6 implementa
   in the void. Vertical halves keep the spike's opposite-side merge and drop
   when obstructed, including by a bottom slab. Production will replace the
   spike's held carrier and remains unimplemented.
+- 2026-12-13: Stage 12 leaf loot. Player breaks use the mapped species table and
+  thin each returned stack independently. Normal CI compares the roll sequence
+  with vanilla and checks exact tool and no-loot outcomes. The lifecycle PR will
+  connect natural decay, preserve legacy leaves of unknown origin and propagate
+  distance at zero cost within a cell and one across cells.
 - Dev-environment note: Sodium cannot load in the yarn dev runtime (`getColorIndex`
   name clash in `BakedQuad`). Check it in a production-mapped client instead
   (Loom 1.10+ `ClientProductionRunTask`).
@@ -952,27 +955,17 @@ of the virtual-component foundation, not around apparent feature difficulty.
   equality is not required; expected-value equality is. Make fixed-seed runs
   reproducible. Bypass thinning for exact Shears/Silk Touch one-Slab drops and emit
   nothing for creative, Fire, and other no-loot causes.
-- Keep short fixed-seed coverage in normal CI. Provide the formal high-sample
-  statistical suite as a separate task/artifact. It uses three fixed seeds and
-  `n = 1,000,000` paired trials per seed and probabilistic condition. For a target
-  item in trial `i`, let `V_i` be the count from one vanilla leaf, `S_i` the total
-  from two same-species Slabee leaf components, and `D_i = S_i - V_i`. Compute
-  `mean_D`, the sample standard deviation `s_D` of the per-trial differences, and
-  `SE_D = s_D / sqrt(n)`; pass only when `abs(mean_D) <= 5 * SE_D`. Do not add the
-  vanilla and Slabee sample variances as independent samples. If `s_D = 0`, pass
-  only when `mean_D = 0`. Every seed, condition, and target item must pass. This
-  tests expected values, not complete distribution equality. Use exact equality
-  assertions instead for Shears, Silk Touch, Creative, Fire, and other deterministic
-  outcomes. Run the formal task at Stage 12 completion and rerun the same task in
-  Stage 14 before release, not on every CI run; normal CI contains only short
-  deterministic unit tests and fixtures. The seed literals, constant names, exact
-  trial-count representation, and paired-difference formula have one source of truth
-  in the design document's [Leaf loot](../design/virtual-components.md#leaf-loot)
-  section.
+- **【所有者決定・2026-12-13】** Each stack contributes half its count in expectation,
+  so two matching halves together average one vanilla leaf. Individual yields
+  can vary. Use short fixed-seed GameTests in normal CI to verify the table and
+  roll counts and exact results described in [Leaf loot](../design/virtual-components.md#leaf-loot).
+- For lifecycle, preserve all legacy leaf halves of unknown origin as persistent.
+  Touching leaf halves within one cell add zero distance. Crossing into the next
+  cell adds one.
 - Cover all ten leaf variants and natural versus player-placed components.
 - Exit only when the separate lifecycle and leaf-loot checklist rows are both
   `Complete`: asymmetric canopies update and decay across chunk save/load without
-  broad per-tick scans, and the Decision Record's exact and statistical loot tests
+  broad per-tick scans, and the fixed-seed loot GameTests
   pass for every relevant tool, cause, species, shape, slot, and axis.
 
 ### 13. Falling blocks
@@ -1015,9 +1008,8 @@ of the virtual-component foundation, not around apparent feature difficulty.
 - Run the required Sculk safety checks around a vanilla catalyst without adding
   catalyst propagation/bloom parity.
 - Run the full automated matrix, migration fixtures, clean-world and upgraded-world
-  manual plans, dedicated server smoke test, and client smoke test. Rerun the
-  existing Stage 12 B3 formal statistical task unchanged and retain its report as
-  the pre-release leaf-loot evidence; do not create another statistical gate or task.
+  manual plans, dedicated server smoke test, and client smoke test. The normal CI
+  suite includes the Stage 12 leaf-loot regression checks.
 - Run the complete fixed-environment B4 measurement and compare it with current
   main, matching vanilla controls, Single Slabs, and work per 1,000 events. Apply
   the pilot-versioned thresholds; do not use GitHub Actions shared-runner timings
@@ -1133,13 +1125,9 @@ Beta.4 may be published only when all of the following are true:
   DoubleVertical axes with no component/Block Entity loss, duplication, NBT damage,
   or client/server mismatch; any unsafe container movement is explicitly refused,
   and component-only movement is not required;
-- leaf loot remains classified as beta.4-required, uses the accepted per-`ItemStack`
-  independent 50% thinning Decision without whole-result rolls or `count` changes,
-  and exact Shears/Silk Touch/Creative/Fire results plus the design document's
-  three-seed, `n = 1,000,000` paired-difference formal expected-value test, including
-  its `s_D = 0` rule, passes for every seed, condition, and target item at both the
-  Stage 12 and pre-release executions of the same task;
-  lifecycle completion is assessed separately;
+- leaf loot passes normal CI for independent per-stack 50% rolls, unchanged stack
+  counts and exact Shears/Silk Touch/Creative/Fire results. Lifecycle completion
+  is assessed separately;
 - the B1 falling-payload spike passed save/reload, partner preservation, landing
   recombination, no-loss/no-duplication, Concrete Powder hardening, spawn rollback,
   and chunk-boundary checks before production falling implementation;
