@@ -107,8 +107,10 @@ public class HalfBreakGameTests implements FabricGameTest {
      * プレイヤーの目を {@code eyeRel} に置き、{@code targetRel} の点に向かせる（どちらもテスト構造の中の座標）。
      */
     static void aim(TestContext context, ServerPlayerEntity player, Vec3d eyeRel, Vec3d targetRel) {
-        Vec3d eye = context.getAbsolute(eyeRel);
-        Vec3d target = context.getAbsolute(targetRel);
+        aimAt(player, context.getAbsolute(eyeRel), context.getAbsolute(targetRel));
+    }
+
+    static void aimAt(ServerPlayerEntity player, Vec3d eye, Vec3d target) {
         double eyeHeight = player.getEyeY() - player.getY();
         Vec3d d = target.subtract(eye);
         float yaw = (float) (MathHelper.atan2(d.z, d.x) * MathHelper.DEGREES_PER_RADIAN) - 90.0F;
