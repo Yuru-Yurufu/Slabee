@@ -58,18 +58,18 @@ import java.util.stream.Stream;
  * 繰り返し・環境の記録・集計は別の測定スクリプトが行う。
  *
  * 設定（環境変数）：
- * - SLABEE_B4_SCENARIO … idle（置いておくだけ）/ render（描画）/ save（保存と読み直し）
+ * - SLABEE_B4_SCENARIO … idle（置いておくだけ）/ render（描画）/ save（保存と読み直し）/ bubble（泡の柱）
  * - SLABEE_B4_TRIAL … 試行の番号（1から）。fixture を測る順番を試行ごとにずらす
  * - SLABEE_B4_WARMUP_SEC / SLABEE_B4_SETTLE_SEC / SLABEE_B4_MEASURE_SEC … 慣らし・待ち・測定の秒数
- * - SLABEE_B4_MAX_FPS … フレーム数の上限（idle は 60、render は 260＝上限なし が既定）
+ * - SLABEE_B4_MAX_FPS … フレーム数の上限（idle は 60、render・bubble は 260＝上限なし が既定）
  *
  * 出力：実行フォルダの b4/result.json
  */
 public class B4Perf implements ClientModInitializer {
-    static final int PROCEDURE_VERSION = 1;
+    static final int PROCEDURE_VERSION = 2;
     private static final Logger LOGGER = LoggerFactory.getLogger("SlabeeB4");
 
-    private enum Scenario { IDLE, RENDER, SAVE }
+    private enum Scenario { IDLE, RENDER, SAVE, BUBBLE }
 
     private enum Phase {
         WAIT_TITLE, WAIT_WORLD, WARMUP, SETTLE, MEASURE,
@@ -78,6 +78,7 @@ public class B4Perf implements ClientModInitializer {
     }
 
     private Scenario scenario;
+    private B4Bubbles bubbles;
     private int trial;
     private int warmupTicks;
     private int settleTicks;
@@ -122,8 +123,14 @@ public class B4Perf implements ClientModInitializer {
         trial = Integer.parseInt(setting("SLABEE_B4_TRIAL", "1"));
         warmupTicks = 20 * Integer.parseInt(setting("SLABEE_B4_WARMUP_SEC", "600"));
         settleTicks = 20 * Integer.parseInt(setting("SLABEE_B4_SETTLE_SEC", "30"));
-        measureTicks = 20 * Integer.parseInt(setting("SLABEE_B4_MEASURE_SEC", scenario == Scenario.RENDER ? "180" : "300"));
+        measureTicks = 20 * Integer.parseInt(setting("SLABEE_B4_MEASURE_SEC", scenario == Scenario.RENDER || scenario == Scenario.BUBBLE ? "180" : "300"));
         List<B4Fixtures.Fixture> fixtures = scenario == Scenario.SAVE ? B4Fixtures.SAVE_FIXTURES : B4Fixtures.GRID_FIXTURES;
+        if (scenario == Scenario.BUBBLE) {
+            bubbles = new B4Bubbles();
+            fixtures = B4Bubbles.FIXTURES;
+            ServerTickEvents.START_SERVER_TICK.register(server -> bubbles.startTick(server.getOverworld()));
+            ServerTickEvents.END_SERVER_TICK.register(server -> bubbles.endTick());
+        }
         order = rotate(fixtures, trial - 1);
         B4Probe.enabled = true;
         LOGGER.info("Slabee B4 measurement: scenario={} trial={} order={}", scenario, trial, order.stream().map(B4Fixtures.Fixture::name).toList());
@@ -194,12 +201,13 @@ public class B4Perf implements ClientModInitializer {
                 }
             }
             case WARMUP -> {
-                B4Fixtures.Fixture warm = B4Fixtures.WARMUP;
+                B4Fixtures.Fixture warm = bubbles == null ? B4Fixtures.WARMUP : B4Bubbles.MIXED;
                 if (!teleported) {
                     teleport(client, warm);
                     yawStart = yawFor(warm);
                 }
                 camera(client, phaseTicks);
+                if (bubbles != null && !bubbles.ready) phaseTicks = 0;
                 if (phaseTicks >= warmupTicks) setPhase(Phase.SETTLE);
             }
             case SETTLE -> {
@@ -209,11 +217,18 @@ public class B4Perf implements ClientModInitializer {
                     yawStart = yawFor(fixture);
                 }
                 camera(client, 0);
-                if (settled(client) && phaseTicks >= settleTicks) {
+                if (settled(client) && phaseTicks >= settleTicks && (bubbles == null || bubbles.ready)) {
                     beginMeasure(client);
                     setPhase(Phase.MEASURE);
                     teleported = true;
                 } else if (phaseTicks > settleTicks + 20 * 60 * 3) {
+                    if (bubbles != null) {
+                        JsonObject error = new JsonObject();
+                        error.addProperty("error", fixture.name() + " did not settle with all items ticking");
+                        results.add(error);
+                        setPhase(Phase.FINISH);
+                        return;
+                    }
                     LOGGER.warn("Fixture {} did not settle; measuring anyway", fixture.name());
                     beginMeasure(client);
                     setPhase(Phase.MEASURE);
@@ -340,7 +355,7 @@ public class B4Perf implements ClientModInitializer {
             client.player.setPitch(35f);
         } else {
             client.player.setYaw(0f);
-            client.player.setPitch(55f);
+            client.player.setPitch(bubbles == null ? 55f : 0f);
         }
     }
 
@@ -350,13 +365,16 @@ public class B4Perf implements ClientModInitializer {
         double x = centerX(fixture);
         double z = scenario == Scenario.RENDER ? centerZ(fixture) : B4Fixtures.ORIGIN_Z - 10;
         double y = baseY + (scenario == Scenario.RENDER ? 20 : 30);
-        float pitch = scenario == Scenario.RENDER ? 35f : 55f;
-        server.execute(() -> {
+        float pitch = scenario == Scenario.RENDER ? 35f : bubbles == null ? 55f : 0f;
+        Runnable move = () -> {
             ServerPlayerEntity player = server.getPlayerManager().getPlayerList().getFirst();
             player.getAbilities().flying = true;
             player.sendAbilitiesUpdate();
             player.networkHandler.requestTeleport(x, y, z, 0f, pitch);
-        });
+            if (bubbles != null) bubbles.activate(fixture, baseY);
+        };
+        if (bubbles == null) server.execute(move);
+        else server.submitAndJoin(move);
         teleported = true;
         stableTicks = 0;
         lastCompletedChunks = -1;
@@ -392,17 +410,26 @@ public class B4Perf implements ClientModInitializer {
         lastFrameNanos = 0;
         frameRecording = true;
         measureStartNanos = System.nanoTime();
-        B4Probe.start();
+        if (bubbles == null) {
+            B4Probe.start();
+        } else {
+            server.submitAndJoin(() -> {
+                B4Probe.start();
+                bubbles.begin();
+            });
+        }
         LOGGER.info("Measuring fixture {}", order.get(index).name());
     }
 
     private JsonObject endMeasure(MinecraftClient client, B4Fixtures.Fixture fixture) {
-        B4Probe.Sample sample = B4Probe.stop();
+        IntegratedServer server = client.getServer();
+        JsonObject o = new JsonObject();
+        B4Probe.Sample sample = bubbles == null ? B4Probe.stop() : server.submit(() -> {
+            o.add("bubble", bubbles.finish());
+            return B4Probe.stop();
+        }).join();
         frameRecording = false;
         long elapsed = System.nanoTime() - measureStartNanos;
-        IntegratedServer server = client.getServer();
-
-        JsonObject o = new JsonObject();
         o.addProperty("fixture", fixture.name());
         o.addProperty("note", fixture.note());
         o.addProperty("components", fixture.count());
@@ -413,11 +440,15 @@ public class B4Perf implements ClientModInitializer {
         o.addProperty("gcMillis", gcTime() - gcTimeStart);
         o.addProperty("completedChunks", client.worldRenderer.getCompletedChunkCount());
         if (server != null) {
-            ServerWorld world = server.getOverworld();
-            o.addProperty("loadedChunks", world.getChunkManager().getLoadedChunkCount());
-            int entities = 0;
-            for (Entity ignored : world.iterateEntities()) entities++;
-            o.addProperty("entities", entities);
+            Runnable countWorld = () -> {
+                ServerWorld world = server.getOverworld();
+                o.addProperty("loadedChunks", world.getChunkManager().getLoadedChunkCount());
+                int entities = 0;
+                for (Entity ignored : world.iterateEntities()) entities++;
+                o.addProperty("entities", entities);
+            };
+            if (bubbles == null) countWorld.run();
+            else server.submitAndJoin(countWorld);
         }
         // 生データ（マイクロ秒）。集計は測定スクリプトが行う
         o.add("serverTickMicros", micros(sample.tickNanos()));
@@ -430,7 +461,7 @@ public class B4Perf implements ClientModInitializer {
         return o;
     }
 
-    private static JsonArray micros(long[] nanos) {
+    static JsonArray micros(long[] nanos) {
         JsonArray array = new JsonArray(nanos.length);
         for (long n : nanos) array.add(Math.round(n / 1000.0));
         return array;
@@ -580,7 +611,7 @@ public class B4Perf implements ClientModInitializer {
 
     // ---- 結果 ----
 
-    private static void configureOptions(GameOptions options) {
+    private void configureOptions(GameOptions options) {
         options.hudHidden = true;
         options.pauseOnLostFocus = false;
         options.getViewDistance().setValue(8);
@@ -589,16 +620,16 @@ public class B4Perf implements ClientModInitializer {
         options.getEnableVsync().setValue(false);
         options.getCloudRenderMode().setValue(CloudRenderMode.OFF);
         options.getBobView().setValue(false);
-        options.getParticles().setValue(ParticlesMode.MINIMAL);
+        options.getParticles().setValue(bubbles == null ? ParticlesMode.MINIMAL : ParticlesMode.ALL);
         options.getFov().setValue(70);
         options.getGraphicsMode().setValue(GraphicsMode.FANCY);
         options.getAo().setValue(true);
         options.getEntityShadows().setValue(true);
     }
 
-    private static int maxFps() {
-        String scenario = setting("SLABEE_B4_SCENARIO", "idle");
-        return Integer.parseInt(setting("SLABEE_B4_MAX_FPS", "render".equalsIgnoreCase(scenario) ? "260" : "60"));
+    private int maxFps() {
+        boolean uncapped = scenario == Scenario.RENDER || scenario == Scenario.BUBBLE;
+        return Integer.parseInt(setting("SLABEE_B4_MAX_FPS", uncapped ? "260" : "60"));
     }
 
     private void writeResults(MinecraftClient client) {
