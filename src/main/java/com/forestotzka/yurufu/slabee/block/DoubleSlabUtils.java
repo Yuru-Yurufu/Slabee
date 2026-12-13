@@ -90,7 +90,7 @@ public class DoubleSlabUtils {
     }
 
     /**
-     * ダブルハーフの中のハーフの明るさ。単体のハーフと同じ明るさにする（あやの決定 2026-10-23）。
+     * ダブルハーフの中のハーフの明るさ。単体のハーフと同じ明るさにする（2026-10-23 に決定）。
      * 光らない側のハーフがある方向には光が抜けないことは、光をさえぎる形（getLightingShape）で表している。
      */
     public static int getLuminance(BlockState state) {
