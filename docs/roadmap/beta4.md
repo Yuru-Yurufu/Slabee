@@ -1034,6 +1034,12 @@ of the virtual-component foundation, not around apparent feature difficulty.
   green, and the owner approves publication. Publishing is
   a later, explicit operation and is not part of these implementation PRs.
 
+### Farmland halves in Stage 14
+
+**【所有者決定・2026-12-13】** Till each exposed soil half independently. A horizontal bottom or top farmland half supports one crop. A vertical cell supports one central crop only when both sides are farmland. A lone vertical farmland half or a farmland/stone pair can still be tilled, hydrated and trampled. Breaking farmland drops the corresponding dirt half, including with Silk Touch.
+
+The first change adds tilling and drops. Later changes add moisture and reversion, bottom-slab snow layers and carpets, and crop growth. Crops on bottom farmland use the ordinary block above with the half-block visual offset.
+
 ## Performance baseline before feature code
 
 Record the baseline on a fixed Java 21 runtime, fixed JVM arguments, fixed render

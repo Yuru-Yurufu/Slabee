@@ -1060,6 +1060,11 @@ public class ModBlocks {
                     .nonOpaque()
                     .sounds(BlockSoundGroup.GRASS)));
 
+    public static final Block FARMLAND_SLAB = registerBlock("farmland_slab",
+            new FarmlandSlabBlock(AbstractBlock.Settings.create()
+                    .mapColor(Blocks.FARMLAND.getDefaultMapColor()).strength(0.6F)
+                    .nonOpaque().sounds(BlockSoundGroup.GRAVEL)));
+
     public static final Block COARSE_DIRT_SLAB = registerBlock("coarse_dirt_slab",
             new SlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.COARSE_DIRT.getDefaultMapColor())
@@ -2898,6 +2903,11 @@ public class ModBlocks {
                     .nonOpaque()
                     .sounds(BlockSoundGroup.GRASS)));
 
+    public static final Block FARMLAND_VERTICAL_SLAB = registerBlock("farmland_vertical_slab",
+            new FarmlandVerticalSlabBlock(AbstractBlock.Settings.create()
+                    .mapColor(Blocks.FARMLAND.getDefaultMapColor()).strength(0.6F)
+                    .nonOpaque().sounds(BlockSoundGroup.GRAVEL)));
+
     public static final Block COARSE_DIRT_VERTICAL_SLAB = registerBlock("coarse_dirt_vertical_slab",
             new VerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.COARSE_DIRT.getDefaultMapColor())
@@ -3329,6 +3339,11 @@ public class ModBlocks {
                     })));
 
 
+
+    static boolean hasLoweredSoilSurface(BlockState state) {
+        return state.isOf(DIRT_PATH_SLAB) || state.isOf(DIRT_PATH_VERTICAL_SLAB)
+                || state.isOf(FARMLAND_SLAB) || state.isOf(FARMLAND_VERTICAL_SLAB);
+    }
 
     private static Block registerBlock(String name, Block block) {
         registerBlockItem(name, block);
