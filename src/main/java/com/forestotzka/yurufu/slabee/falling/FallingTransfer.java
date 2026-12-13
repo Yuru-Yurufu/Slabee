@@ -15,6 +15,7 @@ import net.minecraft.state.property.Properties;
 import net.minecraft.util.math.*;
 import net.minecraft.world.GameRules;
 
+import java.util.Optional;
 import java.util.function.Predicate;
 
 public final class FallingTransfer {
@@ -66,7 +67,7 @@ public final class FallingTransfer {
             entity.discard();
             return true;
         }
-        if (!entity.isOnGround()) return false; // Vanilla drag and flight timeout.
+        if (!entity.isOnGround() || world.getBlockState(at).isOf(Blocks.MOVING_PISTON)) return false;
 
         boolean placed = land(world, entity, at, payload);
         entity.discard();
@@ -78,45 +79,43 @@ public final class FallingTransfer {
 
     private static boolean land(ServerWorld world, FallingBlockEntity entity, BlockPos at, FallingPayload payload) {
         Direction side = payload.side();
-        boolean horizontal = side.getAxis().isVertical();
-        var feet = contactBox(entity);
-        var halfFeet = feet;
-        if (!horizontal) {
-            // The rendered half occupies only its own side of the vanilla entity's full-width box.
-            halfFeet = feet.shrink(-side.getOffsetX() * feet.getLengthX() / 2, 0,
-                    -side.getOffsetZ() * feet.getLengthZ() / 2);
-        }
+        var partner = landingPartner(world, entity, at, side);
+        if (partner.isPresent()) return merge(world, partner.get(), payload.state());
 
-        var partnerSide = horizontal ? Direction.DOWN : side.getOpposite();
-        var below = at.down();
-        var support = world.getBlockState(below);
-        if (!horizontal && restsOn(world, below, support, feet)) {
-            var lowerPartner = ComponentLookup.get(world, below, ComponentLocation.SINGLE);
-            // The full-width carrier stops on top of the opposite half. The payload fits beside it,
-            // even when its source partner still occupies the other side of the cell above.
-            if (lowerPartner.isPresent() && lowerPartner.get().side() == partnerSide
-                    && verticalHalfFits(world, entity, below, halfFeet)) {
-                return merge(world, lowerPartner.get(), payload.state());
-            }
-        }
+        // Ordinary placement uses the cell where vanilla's full-width carrier stopped.
         var current = world.getBlockState(at);
-        var partner = ComponentLookup.get(world, at, ComponentLocation.SINGLE);
-        if (partner.isPresent()) {
-            if (partner.get().side() != partnerSide) return false;
-            if (horizontal) {
-                if (!restsOn(world, at, current, feet)) return false;
-            } else {
-                // For a short vertical partner, the carrier's feet can stop inside its cell.
-                if (!verticalHalfFits(world, entity, at, halfFeet)) return false;
-                if (!restsOn(world, at, current, feet) && !restsOn(world, below, support, halfFeet)) return false;
-            }
-            return merge(world, partner.get(), payload.state());
-        }
         var placement = new AutomaticItemPlacementContext(world, at, Direction.DOWN, ItemStack.EMPTY, Direction.UP);
-        if (!current.canReplace(placement) || !restsOn(world, below, support, halfFeet)) return false;
-        var single = ComponentGeometry.normalizeDoubleState(payload.state(), horizontal ? Direction.DOWN : side);
+        var single = ComponentGeometry.normalizeDoubleState(payload.state(), side.getAxis().isVertical() ? Direction.DOWN : side);
+        if (!current.canReplace(placement) || !single.canPlaceAt(world, at)
+                || FallingBlock.canFallThrough(world.getBlockState(at.down()))) return false;
         var fluid = current.getFluidState();
         return world.setBlockState(at, single.with(Properties.WATERLOGGED, fluid.isStill() && fluid.isIn(FluidTags.WATER)), Block.NOTIFY_ALL);
+    }
+
+    private static Optional<ComponentRef> landingPartner(ServerWorld world, FallingBlockEntity entity, BlockPos at, Direction side) {
+        if (side.getAxis().isVertical()) {
+            return ComponentLookup.get(world, at, ComponentLocation.SINGLE)
+                    .filter(other -> other.side() == Direction.DOWN && other.sourceBlock() != null);
+        }
+
+        var feet = contactBox(entity);
+        var below = at.down();
+        var support = world.getBlockState(below);
+        if (restsOn(world, below, support, feet)) {
+            var lower = verticalPartner(world, entity, below, feet, side);
+            if (lower.isPresent()) return lower;
+        }
+        // Two halves can reach the same cell in one tick. The first arrival has already
+        // installed the partner when the second stops on the floor in its free slot.
+        return verticalPartner(world, entity, at, feet, side)
+                .filter(other -> restsOn(world, at, other.state(), feet) || restsOn(world, below, support, feet));
+    }
+
+    private static Optional<ComponentRef> verticalPartner(ServerWorld world, FallingBlockEntity entity,
+                                                          BlockPos target, Box feet, Direction side) {
+        return ComponentLookup.get(world, target, ComponentLocation.SINGLE)
+                .filter(other -> other.side() == side.getOpposite() && other.sourceBlock() != null)
+                .filter(other -> verticalHalfFits(world, entity, target, feet, side));
     }
 
     private static Box contactBox(FallingBlockEntity entity) {
@@ -129,7 +128,8 @@ public final class FallingTransfer {
                 .anyMatch(box -> box.maxY <= feet.maxY && box.intersects(feet));
     }
 
-    private static boolean verticalHalfFits(ServerWorld world, FallingBlockEntity entity, BlockPos target, Box halfFeet) {
+    private static boolean verticalHalfFits(ServerWorld world, FallingBlockEntity entity, BlockPos target, Box feet, Direction side) {
+        var halfFeet = feet.shrink(-side.getOffsetX() * feet.getLengthX() / 2, 0, -side.getOffsetZ() * feet.getLengthZ() / 2);
         // Check the depth of the destination slot as well as its lip when falling diagonally.
         var slot = new Box(halfFeet.minX, target.getY() + CONTACT_EPSILON, halfFeet.minZ,
                 halfFeet.maxX, target.getY() + 1 - CONTACT_EPSILON, halfFeet.maxZ);
@@ -137,7 +137,6 @@ public final class FallingTransfer {
     }
 
     private static boolean merge(ServerWorld world, ComponentRef other, BlockState state) {
-        if (other.sourceBlock() == null) return false;
         var at = other.pos();
         var current = other.state();
         Direction side = other.side().getOpposite();

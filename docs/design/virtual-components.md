@@ -282,13 +282,15 @@ check. One successful burn must not force the other check to succeed.
 Support is evaluated in the direction used by the vanilla behavior.
 
 - A normal full block supplies cell-wide support on its solid face.
-- Slabee-to-Slabee support is decided per component by projected contact.
+- Slabee-to-Slabee structural support uses projected contact, except for the
+  falling-component rules below.
 - An upper horizontal component can be supported by its lower partner.
 - A gravity-affected lower horizontal component still needs support below the
   cell; a non-falling upper partner does not prevent the lower component from
   falling.
-- Each half of a vertical pair tests the matching half of the cell below. A full
-  supporting block below supports both halves.
+- For falling components, Stage 13 uses vanilla cell-wide `canFallThrough` and
+  the two [owner-approved merge exceptions](../roadmap/beta4.md#13-falling-blocks).
+  A stair or fence can support both halves of a vertical pair.
 
 These rules describe structural support only. They do not make ordinary
 non-falling blocks fall when their support disappears.
