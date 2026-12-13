@@ -40,7 +40,7 @@ public class MaterialSettingsGameTests implements FabricGameTest {
                     ctx.assertTrue(source.getBlastResistance() == half.getBlastResistance(), "爆破耐性 " + id);
                 }
                 ctx.assertTrue(a.getSoundGroup() == b.getSoundGroup(), "音 " + id);
-                ctx.assertTrue(b.isToolRequired() == (a.isToolRequired() || source == Blocks.REINFORCED_DEEPSLATE), "適正道具 " + id);
+                ctx.assertTrue(b.isToolRequired() == a.isToolRequired(), "適正道具 " + id);
                 ctx.assertTrue(a.isBurnable() == b.isBurnable(), "溶岩着火 " + id);
                 ctx.assertTrue(fire.get(source).getSpreadChance() == fire.get(half).getSpreadChance()
                         && fire.get(source).getBurnChance() == fire.get(half).getBurnChance(), "燃えやすさ " + id);
