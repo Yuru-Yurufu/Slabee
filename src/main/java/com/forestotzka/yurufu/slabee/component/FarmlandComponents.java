@@ -59,22 +59,13 @@ public final class FarmlandComponents {
         Water water = water(world, pos);
         if (water == Water.UNKNOWN) return;
         boolean crop = world.getBlockState(pos.up()).isIn(BlockTags.MAINTAINS_FARMLAND)
-                && supportsCrop(world, pos, state);
+                && FarmlandCrops.supportsCrop(state);
         update(world, pos, state, half -> {
             int moisture = half.get(FarmlandBlock.MOISTURE);
             if (water == Water.WET) return half.with(FarmlandBlock.MOISTURE, FarmlandBlock.MAX_MOISTURE);
             if (moisture > 0) return half.with(FarmlandBlock.MOISTURE, moisture - 1);
             return crop ? half : dirt(half);
         }, null);
-    }
-
-    private static boolean supportsCrop(ServerWorld world, BlockPos pos, BlockState state) {
-        if (state.isOf(ModBlocks.FARMLAND_VERTICAL_SLAB)) return state.get(VerticalSlabBlock.IS_DOUBLE);
-        if (state.isOf(ModBlocks.DOUBLE_VERTICAL_SLAB_BLOCK)) {
-            return ComponentLookup.resolve(world, pos, state)
-                    .map(cell -> cell.components().stream().allMatch(ref -> farmland(ref.state()))).orElse(false);
-        }
-        return true;
     }
 
     public static void scheduleCoverCheck(ServerWorld world, BlockPos pos, BlockState state) {

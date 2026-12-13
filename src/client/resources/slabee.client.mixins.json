@@ -8,6 +8,7 @@
         "ClientPlayerInteractionManagerMixin",
         "MinecraftClientMixin",
         "ParticleManagerMixin",
+        "CropParticleMixin",
         "BubbleColumnDisplayMixin",
         "ParticleAtlasAccessor",
         "LoweredModelsMixin",

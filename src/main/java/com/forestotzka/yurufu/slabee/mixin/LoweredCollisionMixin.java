@@ -1,9 +1,12 @@
 package com.forestotzka.yurufu.slabee.mixin;
 
+import com.forestotzka.yurufu.slabee.component.FarmlandCrops;
 import com.forestotzka.yurufu.slabee.component.LoweredBlocks;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.block.BlockState;
+import net.minecraft.block.Blocks;
 import net.minecraft.block.ShapeContext;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
@@ -23,8 +26,10 @@ abstract class LoweredCollisionMixin {
     // The existing iterator already visits a one-block margin. Include overhanging owners
     // there, then let its normal intersection test discard shapes outside the query box.
     @WrapOperation(method = "computeNext", at = @At(value = "INVOKE", target = "Lnet/minecraft/block/BlockState;exceedsCube()Z"))
-    private boolean includeCover(BlockState state, Operation<Boolean> original) {
-        return original.call(state) || (pos.getY() >= box.maxY && LoweredBlocks.collisionCandidate(state));
+    private boolean includeOverhang(BlockState state, Operation<Boolean> original, @Local BlockView chunk) {
+        if (original.call(state)) return true;
+        if (pos.getY() < box.maxY) return false;
+        return LoweredBlocks.cover(state) || (state.isOf(Blocks.PITCHER_CROP) && FarmlandCrops.lowered(chunk, pos, state));
     }
 
     @WrapOperation(method = "computeNext", at = @At(value = "INVOKE", target = "Lnet/minecraft/block/BlockState;getCollisionShape(Lnet/minecraft/world/BlockView;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/ShapeContext;)Lnet/minecraft/util/shape/VoxelShape;"))
