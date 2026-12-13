@@ -4,6 +4,11 @@
     "package": "com.forestotzka.yurufu.slabee.mixin",
     "compatibilityLevel": "JAVA_21",
     "mixins": [
+        "ItemUsageContextMixin",
+        "AxeItemMixin",
+        "HoneycombItemMixin",
+        "LootContextPredicateAccessor",
+        "WaxBlockPredicateMixin",
         "BlockItemMixin",
         "BlockMixin",
         "BoatEntityMixin",
