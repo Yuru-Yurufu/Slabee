@@ -76,8 +76,9 @@ public class SceneCapture implements ClientModInitializer {
     private static final boolean FALLING = "falling".equals(setting("SLABEE_SCENE_ONLY", "slabee.scene.only"));
     private static final boolean COVERS = "covers".equals(setting("SLABEE_SCENE_ONLY", "slabee.scene.only"));
     private static final boolean CROPS = "crops".equals(setting("SLABEE_SCENE_ONLY", "slabee.scene.only"));
+    private static final boolean SOIL = "soil".equals(setting("SLABEE_SCENE_ONLY", "slabee.scene.only"));
     private static final boolean PARTICLES = "particles".equals(setting("SLABEE_SCENE_ONLY", "slabee.scene.only"));
-    private static final String WORLD_NAME = PARTICLES ? "slabee-particles-scene" : CROPS ? "slabee-crops-scene" : COVERS ? "slabee-covers-scene" : FALLING ? "slabee-b1-scene" : "slabee-scene";
+    private static final String WORLD_NAME = SOIL ? "slabee-soil-scene" : PARTICLES ? "slabee-particles-scene" : CROPS ? "slabee-crops-scene" : COVERS ? "slabee-covers-scene" : FALLING ? "slabee-b1-scene" : "slabee-scene";
     private static final int GROUP_SIZE = 6;
     private static final int MAX_TOTAL_TICKS = 20 * 60 * 45;
 
@@ -241,6 +242,11 @@ public class SceneCapture implements ClientModInitializer {
             world.setWeather(1000000, 0, false, false);
             baseY = world.getTopY(Heightmap.Type.MOTION_BLOCKING, 0, 0);
 
+            if (SOIL) {
+                server.getPlayerManager().getPlayerList().getFirst().changeGameMode(GameMode.SPECTATOR);
+                buildSoil(world);
+                return;
+            }
             if (PARTICLES) {
                 server.getPlayerManager().getPlayerList().getFirst().changeGameMode(GameMode.SPECTATOR);
                 int y = baseY + 3;
@@ -391,6 +397,39 @@ public class SceneCapture implements ClientModInitializer {
                 "Slabeeのダブルハーフ（オーク/石）100x100 = 10,000個"));
         perfStages.add(new View("vanilla_field", fieldCenterX, baseY + 25, SceneBuilder.VANILLA_FIELD_Z - 15, 0f, 40f,
                 "バニラのダブルハーフ（オーク/石）100x100 = 10,000個"));
+    }
+
+    private void buildSoil(ServerWorld world) {
+        var start = new BlockPos(0, baseY + 1, 0);
+        for (int x = 0; x < 5; x++) world.setBlockState(start.east(x).down(), Blocks.SMOOTH_STONE.getDefaultState());
+        world.setBlockState(start, ModBlocks.MUD_SLAB.getDefaultState());
+        world.setBlockState(start.up(), Blocks.SNOW.getDefaultState());
+        world.setBlockState(start.east(), ModBlocks.MUD_SLAB.getDefaultState());
+        world.setBlockState(start.east(2), ModBlocks.MUD_SLAB.getDefaultState().with(Properties.SLAB_TYPE, SlabType.TOP));
+        SceneBuilder.placeDoubleVertical(world, start.east(3), "x", ModBlocks.DIRT_PATH_VERTICAL_SLAB, ModBlocks.MUD_VERTICAL_SLAB);
+        SceneBuilder.placeDouble(world, start.east(4), ModBlocks.MUD_SLAB, Blocks.STONE_SLAB);
+        world.setBlockState(start.east(4).up(), Blocks.SNOW.getDefaultState());
+        BlockPos plot = start.south(8);
+        for (int x = 0; x < 6; x++) {
+            var bed = plot.east(x);
+            world.setBlockState(bed.down(), Blocks.SMOOTH_STONE.getDefaultState());
+            var block = x < 2 ? ModBlocks.CRIMSON_NYLIUM_SLAB : x < 4 ? ModBlocks.WARPED_NYLIUM_SLAB : ModBlocks.MOSS_SLAB;
+            var floor = block.getDefaultState().with(Properties.SLAB_TYPE, x % 2 == 0 ? SlabType.BOTTOM : SlabType.TOP);
+            world.setBlockState(bed, floor);
+        }
+        for (int x = 0; x < 6; x++) {
+            var bed = plot.east(x);
+            var floor = world.getBlockState(bed);
+            for (int attempt = 0; attempt < 20 && world.isAir(bed.up()); attempt++) {
+                ((net.minecraft.block.Fertilizable)floor.getBlock()).grow(world, net.minecraft.util.math.random.Random.create(400 + attempt), bed, floor);
+            }
+        }
+        var roots = plot.east(6).up(2);
+        world.setBlockState(roots, ModBlocks.ROOTED_DIRT_SLAB.getDefaultState());
+        var rooted = world.getBlockState(roots);
+        ((net.minecraft.block.Fertilizable)rooted.getBlock()).grow(world, world.random, roots, rooted);
+        shots.add(new View("soil_vegetation", 4.4, baseY + 2.25, 14, 172, 17, "両色のナイリウムと苔を下付き・上付きで比較、右に垂れ根"));
+        shots.add(new View("mud_surfaces", 3.6, baseY + 1.45, 4.8, 168, 17, "積雪・下付き・上付き・道との縦ペア・石との横ペア"));
     }
 
     private void buildCrops(ServerWorld world) {

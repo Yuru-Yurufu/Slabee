@@ -1,5 +1,8 @@
 package com.forestotzka.yurufu.slabee.component;
 
+import com.forestotzka.yurufu.slabee.block.AbstractDoubleSlabBlock;
+import com.forestotzka.yurufu.slabee.block.DoubleSlabRenderData;
+import com.forestotzka.yurufu.slabee.block.ModBlocks;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.CarpetBlock;
@@ -55,7 +58,13 @@ public final class LoweredBlocks {
             } while (fullSnow(support));
             floor = cursor;
         }
-        if (!FireComponents.bottomSlab(support)) return 0;
+        if (support.getBlock() instanceof AbstractDoubleSlabBlock) {
+            if (!(world.getBlockEntityRenderData(floor) instanceof DoubleSlabRenderData halves) || !halves.exposesMud()) return 0;
+            double top = Math.max(halves.positive().getOutlineShape(world, floor).getMax(Direction.Axis.Y),
+                    halves.negative().getOutlineShape(world, floor).getMax(Direction.Axis.Y));
+            return 1 - top;
+        }
+        if (!FireComponents.bottomSlab(support) && !mud(support)) return 0;
         var surface = support.getOutlineShape(world, floor);
         return surface.isEmpty() ? 0 : Math.max(0, 1 - surface.getMax(Direction.Axis.Y));
     }
@@ -71,17 +80,24 @@ public final class LoweredBlocks {
                 || (state.isOf(Blocks.PITCHER_CROP) && !LoweredPlants.upper(state));
     }
 
+    private static boolean mud(BlockState state) {
+        return state.isOf(ModBlocks.MUD_SLAB) || state.isOf(ModBlocks.MUD_VERTICAL_SLAB);
+    }
+
     public static boolean mayContainAbove(BlockState state) {
-        return fullSnow(state) || mayContainContactAbove(state);
+        return fullSnow(state) || mayContainContactAbove(state) || mud(state) || state.getBlock() instanceof AbstractDoubleSlabBlock;
     }
 
     public static int redrawHeight(BlockView world, BlockPos pos, BlockState before, BlockState after) {
-        if (before == after) return 0;
-        if (FireComponents.bottomSlab(before) || FireComponents.bottomSlab(after) || fullSnow(before) != fullSnow(after)) {
+        // A component packet can change the floor height while the Double's outer state stays identical.
+        boolean pair = before.getBlock() instanceof AbstractDoubleSlabBlock || after.getBlock() instanceof AbstractDoubleSlabBlock;
+        if (before == after && !pair) return 0;
+        if (pair || mud(before) || mud(after) || FireComponents.bottomSlab(before) || FireComponents.bottomSlab(after)
+                || fullSnow(before) != fullSnow(after)) {
             int height = 0;
             BlockPos.Mutable above = pos.mutableCopy().move(Direction.UP);
             BlockState next = world.getBlockState(above);
-            if (cover(next) && supportDrop(world, pos, before) != supportDrop(world, pos, after)) {
+            if (cover(next) && (pair || supportDrop(world, pos, before) != supportDrop(world, pos, after))) {
                 while (fullSnow(next)) {
                     height++;
                     next = world.getBlockState(above.move(Direction.UP));

@@ -27,12 +27,24 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.util.shape.VoxelShape;
 
+import org.spongepowered.asm.mixin.injection.ModifyArg;
+import com.llamalad7.mixinextras.sugar.Local;
+import net.minecraft.entity.Entity;
+import com.forestotzka.yurufu.slabee.component.SupportContact;
 import java.util.Objects;
 
 import static com.forestotzka.yurufu.slabee.block.DoubleVerticalSlabBlock.AXIS;
 
 @Mixin(Block.class)
 public abstract class BlockMixin {
+
+    @ModifyArg(method = "onLandedUpon", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/entity/Entity;handleFallDamage(FFLnet/minecraft/entity/damage/DamageSource;)Z"), index = 1)
+    private float hayLanding(float multiplier, @Local(argsOnly = true) BlockState state,
+                             @Local(argsOnly = true) BlockPos pos,
+                             @Local(argsOnly = true) Entity entity) {
+        return SupportContact.landedOnHay(entity, pos, state) ? .2F : multiplier;
+    }
 
     @Shadow
     public abstract BlockState getDefaultState();
@@ -47,7 +59,11 @@ public abstract class BlockMixin {
     @WrapOperation(method = "shouldDrawSide", at = @At(value = "INVOKE", target = "Lnet/minecraft/block/BlockState;isOpaque()Z"))
     private static boolean coverOcclusion(BlockState neighbor, Operation<Boolean> original, BlockState state,
                                           BlockView world, BlockPos pos, Direction side, BlockPos otherPos) {
-        return original.call(neighbor) && !(LoweredBlocks.cover(neighbor) && LoweredBlocks.lowered(world, otherPos, neighbor));
+        if (!original.call(neighbor)) return false;
+        // A Double's cached outer state cannot describe the visible strip above its mud half.
+        if (side != Direction.UP && neighbor.getBlock() instanceof AbstractDoubleSlabBlock
+                && world.getBlockEntityRenderData(otherPos) instanceof DoubleSlabRenderData halves && halves.exposesMud()) return false;
+        return !(LoweredBlocks.cover(neighbor) && LoweredBlocks.lowered(world, otherPos, neighbor));
     }
 
     @Inject(method = "getPickStack", at= @At("HEAD"), cancellable = true)

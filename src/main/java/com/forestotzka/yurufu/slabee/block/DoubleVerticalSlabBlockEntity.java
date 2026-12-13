@@ -27,6 +27,7 @@ public class DoubleVerticalSlabBlockEntity extends AbstractDoubleSlabBlockEntity
 
     @Override
     public VoxelShape getPositiveOutlineShape() {
+        if (positiveSlabState.getBlock() instanceof MudVerticalSlabBlock) return positiveSlabState.getOutlineShape(world, pos);
         if (ModBlocks.hasLoweredSoilSurface(this.positiveSlabState)) {
             if (isX()) {
                 return DirtPathVerticalSlabBlock.EAST;
@@ -44,6 +45,7 @@ public class DoubleVerticalSlabBlockEntity extends AbstractDoubleSlabBlockEntity
 
     @Override
     public VoxelShape getNegativeOutlineShape() {
+        if (negativeSlabState.getBlock() instanceof MudVerticalSlabBlock) return negativeSlabState.getOutlineShape(world, pos);
         if (ModBlocks.hasLoweredSoilSurface(this.negativeSlabState)) {
             if (isX()) {
                 return DirtPathVerticalSlabBlock.WEST;

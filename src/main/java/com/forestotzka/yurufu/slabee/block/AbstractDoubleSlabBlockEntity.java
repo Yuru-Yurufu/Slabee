@@ -46,8 +46,9 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
     public static ToIntFunction<BlockState> LUMINANCE = state -> state.get(LIGHT_LEVEL);
     private static final Diagnostics DIAGNOSTICS = new Diagnostics(System::currentTimeMillis, 8, 60_000, Slabee.LOGGER::warn);
     private final Family family;
-    private record Collision(VoxelShape positive, VoxelShape negative, VoxelShape combined) {}
-    private volatile Collision collision;
+    private record ShapePair(VoxelShape positive, VoxelShape negative, VoxelShape combined) {}
+    private volatile ShapePair collision;
+    private volatile ShapePair outline;
 
     protected BlockState positiveSlabState;
     protected BlockState negativeSlabState;
@@ -104,12 +105,23 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
 
     VoxelShape collisionShape(BlockView view, BlockPos pos, ShapeContext context) {
         VoxelShape positive = positiveSlabState.getCollisionShape(view, pos, context);
-        VoxelShape negative = negativeSlabState.getCollisionShape(view, pos, context);
-        Collision last = collision;
+        VoxelShape negative = negativeSlabState.isOf(ModBlocks.MUD_SLAB) ? getNegativeOutlineShape()
+                : negativeSlabState.getCollisionShape(view, pos, context);
+        ShapePair last = collision;
         if (last != null && last.positive == positive && last.negative == negative) return last.combined;
         VoxelShape combined = VoxelShapes.union(positive, negative);
-        collision = new Collision(positive, negative, combined);
+        collision = new ShapePair(positive, negative, combined);
         return combined;
+    }
+
+    VoxelShape outlineShape() {
+        VoxelShape positive = getPositiveOutlineShape();
+        VoxelShape negative = getNegativeOutlineShape();
+        ShapePair last = outline;
+        if (last == null || last.positive != positive || last.negative != negative) {
+            outline = last = new ShapePair(positive, negative, VoxelShapes.union(positive, negative));
+        }
+        return last.combined;
     }
 
     public Identifier getPositiveSlabId() {
