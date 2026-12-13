@@ -77,7 +77,8 @@ public class SceneCapture implements ClientModInitializer {
     private static final boolean COVERS = "covers".equals(setting("SLABEE_SCENE_ONLY", "slabee.scene.only"));
     private static final boolean CROPS = "crops".equals(setting("SLABEE_SCENE_ONLY", "slabee.scene.only"));
     private static final boolean SOIL = "soil".equals(setting("SLABEE_SCENE_ONLY", "slabee.scene.only"));
-    private static final String WORLD_NAME = SOIL ? "slabee-soil-scene" : CROPS ? "slabee-crops-scene" : COVERS ? "slabee-covers-scene" : FALLING ? "slabee-b1-scene" : "slabee-scene";
+    private static final boolean PARTICLES = "particles".equals(setting("SLABEE_SCENE_ONLY", "slabee.scene.only"));
+    private static final String WORLD_NAME = SOIL ? "slabee-soil-scene" : PARTICLES ? "slabee-particles-scene" : CROPS ? "slabee-crops-scene" : COVERS ? "slabee-covers-scene" : FALLING ? "slabee-b1-scene" : "slabee-scene";
     private static final int GROUP_SIZE = 6;
     private static final int MAX_TOTAL_TICKS = 20 * 60 * 45;
 
@@ -198,7 +199,7 @@ public class SceneCapture implements ClientModInitializer {
         options.getEnableVsync().setValue(false);
         options.getCloudRenderMode().setValue(CloudRenderMode.OFF);
         options.getBobView().setValue(false);
-        options.getParticles().setValue(CROPS ? ParticlesMode.ALL : ParticlesMode.MINIMAL);
+        options.getParticles().setValue(CROPS || PARTICLES ? ParticlesMode.ALL : ParticlesMode.MINIMAL);
         options.getFov().setValue(70);
         options.getGraphicsMode().setValue(GraphicsMode.FANCY);
         options.getAo().setValue(true);
@@ -244,6 +245,21 @@ public class SceneCapture implements ClientModInitializer {
             if (SOIL) {
                 server.getPlayerManager().getPlayerList().getFirst().changeGameMode(GameMode.SPECTATOR);
                 buildSoil(world);
+                return;
+            }
+            if (PARTICLES) {
+                server.getPlayerManager().getPlayerList().getFirst().changeGameMode(GameMode.SPECTATOR);
+                int y = baseY + 3;
+                world.setBlockState(new BlockPos(-3, y, 0), Blocks.CRYING_OBSIDIAN.getDefaultState());
+                world.setBlockState(new BlockPos(-1, y, 0), ModBlocks.CRYING_OBSIDIAN_SLAB.getDefaultState());
+                SceneBuilder.placeDouble(world, new BlockPos(1, y, 0), ModBlocks.CRYING_OBSIDIAN_SLAB, Blocks.QUARTZ_SLAB);
+                SceneBuilder.placeDoubleVertical(world, new BlockPos(3, y, 0), "x", ModBlocks.QUARTZ_VERTICAL_SLAB, ModBlocks.CRYING_OBSIDIAN_VERTICAL_SLAB);
+                world.setBlockState(new BlockPos(-3, y, 10), ModBlocks.MYCELIUM_SLAB.getDefaultState());
+                world.setBlockState(new BlockPos(-1, y, 10), ModBlocks.CHERRY_LEAF_SLAB.getDefaultState());
+                SceneBuilder.placeDouble(world, new BlockPos(1, y, 10), Blocks.QUARTZ_SLAB, ModBlocks.WET_SPONGE_SLAB);
+                SceneBuilder.placeDoubleVertical(world, new BlockPos(3, y, 10), "x", ModBlocks.CHERRY_LEAF_VERTICAL_SLAB, ModBlocks.WET_SPONGE_VERTICAL_SLAB);
+                shots.add(new View("obsidian_tears", 0.5, y - 0.8, 6, 180, 3, "左からバニラ、下付き、上側、縦の片側"));
+                shots.add(new View("spores_petals_water", 0.5, y - 0.8, 16, 180, 3, "菌糸、桜、濡れたスポンジ、桜とスポンジ"));
                 return;
             }
             if (CROPS) {
@@ -533,6 +549,16 @@ public class SceneCapture implements ClientModInitializer {
         }
         if (client.world != null && view.name().equals("crop_effects") && stepTicks % 5 == 0) {
             BoneMealItem.createParticles(client.world, new BlockPos(0, baseY + 2, 7), 6);
+        }
+        if (PARTICLES && client.world != null) {
+            // 撮影中だけ表示 tick を増やし、実際の粒子を静止画に収める。
+            int z = view.name().equals("obsidian_tears") ? 0 : 10;
+            var random = net.minecraft.util.math.random.Random.create(747L + stepTicks);
+            for (int x = -3; x <= 3; x += 2) {
+                var pos = new BlockPos(x, baseY + 3, z);
+                var state = client.world.getBlockState(pos);
+                state.getBlock().randomDisplayTick(state, client.world, pos, random);
+            }
         }
         if (client.world != null && view.name().equals("cover_particles")) {
             for (int x : List.of(0, 2)) {

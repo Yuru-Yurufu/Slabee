@@ -44,7 +44,11 @@ import net.minecraft.world.event.GameEvent;
 import net.minecraft.world.tick.ChunkTickScheduler;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.item.ItemStack;
+import net.minecraft.loot.context.LootContextParameters;
+import net.minecraft.loot.context.LootContextParameterSet;
 
 public abstract class AbstractDoubleSlabBlock extends BlockWithEntity implements BlockEntityProvider, FertilizableSoil {
     public static final IntProperty LIGHT_LEVEL = ModProperties.LIGHT_LEVEL;
@@ -137,6 +141,29 @@ public abstract class AbstractDoubleSlabBlock extends BlockWithEntity implements
         return ComponentLookup.resolve(view, pos, state)
                 .map(container -> BreakTargeting.select(player, container).location() == ComponentLocation.POSITIVE)
                 .orElse(false);
+    }
+
+    @Override
+    protected List<ItemStack> getDroppedStacks(BlockState state, LootContextParameterSet.Builder builder) {
+        if (!(builder.getOptional(LootContextParameters.BLOCK_ENTITY) instanceof AbstractDoubleSlabBlockEntity entity)
+                || !entity.hasDecodedPair()) return List.of();
+        // 爆発半径・道具・破壊者は両側に渡し、コンテナの NBT は渡さない。
+        builder.addOptional(LootContextParameters.BLOCK_ENTITY, null);
+        try {
+            var drops = new ArrayList<>(entity.getPositiveSlabState().getDroppedStacks(builder));
+            drops.addAll(entity.getNegativeSlabState().getDroppedStacks(builder));
+            return drops;
+        } finally {
+            builder.add(LootContextParameters.BLOCK_ENTITY, entity).add(LootContextParameters.BLOCK_STATE, state);
+        }
+    }
+
+    @Override
+    protected void onStacksDropped(BlockState state, ServerWorld world, BlockPos pos, ItemStack tool, boolean dropExperience) {
+        if (dropExperience && world.getBlockEntity(pos) instanceof AbstractDoubleSlabBlockEntity entity && entity.hasDecodedPair()) {
+            entity.getPositiveSlabState().onStacksDropped(world, pos, tool, true);
+            entity.getNegativeSlabState().onStacksDropped(world, pos, tool, true);
+        }
     }
 
     @Override
