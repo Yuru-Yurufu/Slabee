@@ -4,7 +4,6 @@ import com.forestotzka.yurufu.slabee.block.VerticalSlabBlock;
 import com.forestotzka.yurufu.slabee.component.*;
 import com.forestotzka.yurufu.slabee.falling.FallingPayload;
 import com.forestotzka.yurufu.slabee.falling.FallingTransfer;
-import com.forestotzka.yurufu.slabee.gametest.falling.FallingSupportFixture;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.block.*;
 import net.minecraft.entity.*;
@@ -68,14 +67,19 @@ public class FallingGameTests implements FabricGameTest {
         }
         ComponentRef prepare(Block material, Direction side, boolean paired) {
             world().setBlockState(floor, Blocks.STONE.getDefaultState());
-            world().setBlockState(source.down(), FallingSupportFixture.SUPPORT.getDefaultState());
+            world().setBlockState(source.down(), Blocks.STONE.getDefaultState());
             var target = half(material, side);
             if (paired) pair(world(), source, side, target, half(Blocks.OAK_PLANKS, side.getOpposite()));
             else world().setBlockState(source, target);
             return ComponentLookup.resolve(world(), source).orElseThrow().components().stream()
                     .filter(ref -> ref.side() == side).findFirst().orElseThrow();
         }
-        void release() { world().removeBlock(source.down(), false); }
+        // Transport tests step the server handoff and the carrier synchronously (including save/reload).
+        // Natural-gravity tests below advance the actual world scheduler.
+        void startTransport() {
+            world().removeBlock(source.down(), false);
+            FallingTransfer.gravityTick(world(), source);
+        }
         void expect(BlockPos at, BlockState expected) {
             var actual = world().getBlockState(at);
             ctx.assertTrue(expected == actual, at + " expected " + expected + " got " + actual);
@@ -127,6 +131,236 @@ public class FallingGameTests implements FabricGameTest {
         return restored;
     }
 
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "gravity", tickLimit = 420)
+    public void sandFallsAfterBreakingStone(TestContext ctx) { naturalLayouts(ctx, Blocks.SAND); }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "gravity", tickLimit = 420)
+    public void redSandFallsAfterBreakingStone(TestContext ctx) { naturalLayouts(ctx, Blocks.RED_SAND); }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "gravity", tickLimit = 420)
+    public void gravelFallsAfterBreakingStone(TestContext ctx) { naturalLayouts(ctx, Blocks.GRAVEL); }
+
+    private static void naturalLayouts(TestContext ctx, Block material) {
+        var s = new Shaft(ctx);
+        long next = ctx.getTick() + 1;
+        for (Direction side : Direction.values()) for (boolean paired : List.of(false, true)) {
+            var arriving = half(material, side);
+            var wood = half(Blocks.OAK_PLANKS, side.getOpposite());
+            int total = paired ? 2 : 1;
+            boolean held = paired && side == Direction.UP;
+            ctx.runAtTick(next, () -> {
+                s.world().setBlockState(s.floor, Blocks.STONE.getDefaultState());
+                s.world().setBlockState(s.source.down(), Blocks.STONE.getDefaultState());
+                s.world().setBlockState(s.source, paired ? wood : arriving);
+                if (paired) {
+                    SlabeeTestUtil.placeItemOn(ctx, arriving.getBlock(), new BlockPos(1, 10, 1), side, new Vec3d(.5, .5, .5));
+                }
+            });
+            ctx.runAtTick(next + 5, () -> {
+                s.inventory(total, 0); // Initial placement ticks have run on solid support.
+                s.world().breakBlock(s.source.down(), false);
+            });
+            ctx.runAtTick(next + 10, () -> {
+                s.inventory(held ? total : total - 1, held ? 0 : 1);
+                if (!held) ctx.assertTrue(s.onlyCarrier().getBlockState() == arriving, "airborne " + arriving);
+            });
+            ctx.runAtTick(next + 32, () -> {
+                if (held) {
+                    var pair = ComponentLookup.resolve(s.world(), s.source).orElseThrow();
+                    ctx.assertTrue(pair.isDouble() && pair.components().getFirst().state() == arriving
+                            && pair.components().getLast().state() == wood, "wood must support upper " + arriving);
+                    s.expect(s.landing(), Blocks.AIR.getDefaultState());
+                } else {
+                    s.expect(s.source, paired ? wood : Blocks.AIR.getDefaultState());
+                    s.expect(s.landing(), half(material, side.getAxis().isVertical() ? Direction.DOWN : side));
+                }
+                s.inventory(total, 0);
+                s.clear();
+            });
+            next += 34;
+        }
+        ctx.runAtTick(next, ctx::complete);
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "gravity")
+    public void placingUnsupportedSingleAndStackingOnWoodStartFalls(TestContext ctx) {
+        var s = new Shaft(ctx);
+        s.world().setBlockState(s.floor, Blocks.STONE.getDefaultState());
+        s.world().removeBlock(s.source.down(), false);
+        var sand = half(Blocks.SAND, Direction.DOWN);
+        var wood = half(Blocks.OAK_PLANKS, Direction.UP);
+        s.world().setBlockState(s.source, sand);
+        ctx.runAtTick(5, () -> s.inventory(0, 1));
+        ctx.runAtTick(30, () -> {
+            s.expect(s.landing(), sand);
+            s.world().removeBlock(s.landing(), false);
+            s.world().setBlockState(s.source, wood);
+            SlabeeTestUtil.placeItemOn(ctx, sand.getBlock(), new BlockPos(1, 10, 1), Direction.DOWN, new Vec3d(.5, .5, .5));
+            s.inventory(2, 0);
+        });
+        ctx.runAtTick(35, () -> {
+            s.expect(s.source, wood);
+            s.inventory(1, 1);
+        });
+        ctx.runAtTick(60, () -> {
+            s.expect(s.landing(), sand);
+            s.expect(s.source, wood);
+            s.inventory(2, 0);
+            ctx.complete();
+        });
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "gravity", tickLimit = 160)
+    public void onlyMatchingSlotsReleaseOverSolidSupport(TestContext ctx) {
+        var s = new Shaft(ctx);
+        long next = ctx.getTick() + 1;
+        for (Direction side : List.of(Direction.UP, Direction.DOWN, Direction.WEST, Direction.NORTH)) {
+            boolean horizontal = side.getAxis().isVertical();
+            var target = half(Blocks.SPRUCE_PLANKS, horizontal ? Direction.DOWN : side.getOpposite());
+            var landed = half(Blocks.GRAVEL, horizontal ? Direction.UP : side);
+            ctx.runAtTick(next, () -> {
+                s.prepare(Blocks.GRAVEL, side, false);
+                s.world().setBlockState(s.source.down(2), Blocks.STONE.getDefaultState());
+            });
+            ctx.runAtTick(next + 5, () -> s.world().setBlockState(s.source.down(), target));
+            ctx.runAtTick(next + 20, () -> {
+                var pair = ComponentLookup.resolve(s.world(), s.source.down()).orElseThrow();
+                ctx.assertTrue(pair.isDouble() && pair.components().stream().anyMatch(r -> r.state() == target)
+                        && pair.components().stream().anyMatch(r -> r.state() == landed), "fit " + side);
+                s.expect(s.source, Blocks.AIR.getDefaultState());
+                s.inventory(2, 0);
+                s.clear();
+            });
+            next += 24;
+        }
+        ctx.runAtTick(next, ctx::complete);
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "gravity", tickLimit = 240)
+    public void landedVerticalHalfStaysOnVanillaSupports(TestContext ctx) {
+        var s = new Shaft(ctx);
+        var sand = half(Blocks.RED_SAND, Direction.EAST);
+        long next = ctx.getTick() + 1;
+        for (var support : List.of(Blocks.OAK_STAIRS.getDefaultState().with(StairsBlock.FACING, Direction.WEST),
+                Blocks.OAK_FENCE.getDefaultState(), half(Blocks.STONE, Direction.NORTH), half(Blocks.STONE, Direction.EAST))) {
+            ctx.runAtTick(next, () -> {
+                s.prepare(Blocks.RED_SAND, Direction.EAST, false);
+                s.world().setBlockState(s.landing(), support);
+                s.world().breakBlock(s.source.down(), false);
+            });
+            ctx.runAtTick(next + 5, () -> s.onlyCarrier());
+            ctx.runAtTick(next + 28, () -> {
+                s.expect(s.landing().up(), sand);
+                // A real support update after landing must also leave the half in place.
+                s.world().setBlockState(s.landing(), Blocks.STONE.getDefaultState());
+                s.world().setBlockState(s.landing(), support);
+            });
+            ctx.runAtTick(next + 38, () -> {
+                s.expect(s.landing().up(), sand);
+                s.expect(s.landing(), support);
+                s.inventory(support.getBlock() instanceof VerticalSlabBlock ? 2 : 1, 0);
+                s.world().removeBlock(s.landing().up(), false);
+                s.clear();
+            });
+            next += 40;
+        }
+        ctx.runAtTick(next, ctx::complete);
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "gravity")
+    public void restoredSupportAndObstructedVerticalSlotKeepTheHalf(TestContext ctx) {
+        var s = new Shaft(ctx);
+        var ref = s.prepare(Blocks.SAND, Direction.EAST, false);
+        var opposite = half(Blocks.STONE, Direction.WEST);
+        s.world().breakBlock(s.source.down(), false);
+        s.world().setBlockState(s.source.down(), half(Blocks.OAK_PLANKS, Direction.DOWN));
+        ctx.runAtTick(6, () -> {
+            s.expect(s.source, ref.state()); // The bottom slab is solid to a stationary vertical half.
+            s.inventory(2, 0);
+            s.world().setBlockState(s.source.down(2), Blocks.OAK_FENCE.getDefaultState());
+            s.world().setBlockState(s.source.down(), opposite);
+        });
+        ctx.runAtTick(12, () -> {
+            s.expect(s.source, ref.state());
+            s.inventory(2, 0);
+            s.world().setBlockState(s.source.down(2), Blocks.STONE.getDefaultState());
+        });
+        ctx.runAtTick(24, () -> {
+            var merged = ComponentLookup.resolve(s.world(), s.source.down()).orElseThrow();
+            ctx.assertTrue(merged.isDouble() && merged.components().getFirst().state() == ref.state()
+                    && merged.components().getLast().state() == opposite, "fence removed from the slot");
+            s.inventory(2, 0);
+            s.prepare(Blocks.SAND, Direction.EAST, false);
+            s.world().setBlockState(s.source.down(), Blocks.WATER.getDefaultState());
+        });
+        ctx.runAtTick(44, () -> {
+            s.expect(s.source.down(), ref.state().with(Properties.WATERLOGGED, true));
+            s.inventory(1, 0);
+            ctx.complete();
+        });
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "gravity")
+    public void gravityCheckKeepsTheBubbleDeadline(TestContext ctx) {
+        var s = new Shaft(ctx);
+        s.world().setBlockState(s.source.down(), Blocks.STONE.getDefaultState());
+        s.world().setBlockState(s.source.up(), Blocks.WATER.getDefaultState(), Block.FORCE_STATE);
+        pair(s.world(), s.source, Direction.EAST, half(Blocks.SAND, Direction.EAST), half(Blocks.SOUL_SAND, Direction.WEST));
+        ctx.runAtTick(5, () -> {
+            s.expect(s.source.up(), Blocks.WATER.getDefaultState());
+            s.inventory(2, 0);
+        });
+        ctx.runAtTick(24, () -> {
+            ctx.assertTrue(s.world().getBlockState(s.source.up()).isOf(Blocks.BUBBLE_COLUMN), "original bubble tick must still run");
+            s.inventory(2, 0);
+            ctx.complete();
+        });
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "gravity_chain", tickLimit = 100)
+    public void columnTransfersEachHalfOnceAndStops(TestContext ctx) {
+        var base = new Shaft(ctx);
+        int layers = 12;
+        var s = new Shaft(ctx, base.floor, base.source.up(layers - 1));
+        var east = half(Blocks.SAND, Direction.EAST);
+        var west = half(Blocks.GRAVEL, Direction.WEST);
+        var seen = new HashSet<UUID>();
+        var activeTickNanos = new LongSummaryStatistics();
+        s.world().setBlockState(s.floor, Blocks.STONE.getDefaultState());
+        s.world().setBlockState(base.source.down(), Blocks.STONE.getDefaultState());
+        for (int i = 0; i < layers; i++) pair(s.world(), base.source.up(i), Direction.EAST, east, west);
+        ctx.runAtTick(5, () -> {
+            s.inventory(2 * layers, 0);
+            s.world().breakBlock(base.source.down(), false);
+        });
+        for (int t = 6; t < 80; t++) ctx.runAtTick(t, () -> {
+            var flying = s.carriers();
+            flying.forEach(e -> seen.add(e.getUuid()));
+            if (!flying.isEmpty()) {
+                var server = s.world().getServer();
+                long[] ring = server.getTickTimes();
+                activeTickNanos.accept(ring[(server.getTicks() - 1) % ring.length]);
+            }
+            ctx.assertTrue(seen.size() <= 2 * layers, "repeated releases: " + seen.size());
+            s.inventory(2 * layers - flying.size(), flying.size());
+        });
+        ctx.runAtTick(80, () -> {
+            org.slf4j.LoggerFactory.getLogger("slabee-gametest").info("Gravity column: {} carriers, {} active ticks, mean server tick {} ms",
+                    seen.size(), activeTickNanos.getCount(), activeTickNanos.getAverage() / 1_000_000);
+            ctx.assertTrue(seen.size() == 2 * layers, "all halves must travel: " + seen.size());
+            for (int i = 0; i < layers; i++) {
+                var at = s.landing().up(i);
+                var pair = ComponentLookup.resolve(s.world(), at).orElseThrow();
+                ctx.assertTrue(pair.isDouble() && pair.components().getFirst().state() == east
+                        && pair.components().getLast().state() == west, "chain layer " + i);
+                ctx.assertFalse(s.world().getBlockTickScheduler().isQueued(at, half(Blocks.SAND, Direction.DOWN).getBlock()),
+                        "gravity still queued at settled layer " + i);
+            }
+            s.inventory(2 * layers, 0);
+            ctx.complete();
+        });
+    }
+
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "b1")
     public void singlesAndMixedPairsConserveEveryHalf(TestContext ctx) {
         var s = new Shaft(ctx);
@@ -135,7 +369,8 @@ public class FallingGameTests implements FabricGameTest {
             int total = paired ? 2 : 1;
             s.inventory(total, 0);
             ctx.assertFalse(FallingTransfer.start(s.world(), ref, s.world()::spawnEntity), "full support");
-            s.release();
+            s.startTransport();
+            if (material == Blocks.WHITE_CONCRETE_POWDER) FallingTransfer.start(s.world(), ref, s.world()::spawnEntity);
             if (paired && side == Direction.UP) {
                 ctx.assertTrue(ComponentLookup.get(s.world(), s.source, ref.location()).orElseThrow().equals(ref), "upper must stay on partner");
                 s.inventory(2, 0);
@@ -163,7 +398,7 @@ public class FallingGameTests implements FabricGameTest {
             var arrivingSide = side.getAxis().isVertical() ? Direction.UP : side;
             var partner = half(Blocks.SPRUCE_PLANKS, arrivingSide.getOpposite());
             s.world().setBlockState(s.landing(), partner);
-            s.release();
+            s.startTransport();
             var e = s.onlyCarrier();
             finishFlight(ctx, e);
             var pair = ComponentLookup.resolve(s.world(), s.landing()).orElseThrow();
@@ -184,6 +419,7 @@ public class FallingGameTests implements FabricGameTest {
         pair(s.world(), s.source, Direction.WEST, ref.state(), other);
         var support = half(Blocks.STONE, Direction.EAST);
         s.world().setBlockState(s.source.down(), support);
+        FallingTransfer.gravityTick(s.world(), s.source);
         s.expect(s.source, other);
         s.inventory(2, 1);
         finishFlight(ctx, s.onlyCarrier());
@@ -201,7 +437,7 @@ public class FallingGameTests implements FabricGameTest {
         var ref = s.prepare(Blocks.SAND, Direction.EAST, true);
         var west = half(Blocks.GRAVEL, Direction.WEST);
         pair(s.world(), s.source, Direction.EAST, ref.state(), west);
-        s.release();
+        s.startTransport();
         s.inventory(0, 2);
         var falling = s.carriers();
         for (int i = 0; i < 80 && falling.stream().anyMatch(Entity::isAlive); i++) {
@@ -221,7 +457,7 @@ public class FallingGameTests implements FabricGameTest {
             var ref = s.prepare(Blocks.SAND, Direction.EAST, false);
             var support = half(Blocks.STONE, supportSide);
             s.world().setBlockState(s.landing(), support);
-            s.release();
+            s.startTransport();
             finishFlight(ctx, s.onlyCarrier());
             s.expect(s.landing(), support);
             s.expect(s.landing().up(), ref.state());
@@ -282,7 +518,7 @@ public class FallingGameTests implements FabricGameTest {
                 s.prepare(Blocks.SAND, side, false);
                 s.world().setBlockState(s.floor, Blocks.DIRT.getDefaultState());
                 s.world().setBlockState(s.landing(), terrain.surface);
-                s.release();
+                s.startTransport();
                 var e = s.onlyCarrier();
                 e.setPosition(start);
                 finishFlight(ctx, e);
@@ -332,7 +568,7 @@ public class FallingGameTests implements FabricGameTest {
             var stepState = stepHeight < 0 ? half(Blocks.STONE, Direction.DOWN) : Blocks.STONE.getDefaultState();
             s.world().setBlockState(s.landing(), lower);
             s.world().setBlockState(step, stepState);
-            s.release();
+            s.startTransport();
             var e = s.onlyCarrier();
             // The carrier overlaps the oak, but its east half cannot descend past the step next door.
             e.setPosition(Vec3d.ofBottomCenter(s.landing().up(3)).add(.15, 0, 0));
@@ -345,8 +581,10 @@ public class FallingGameTests implements FabricGameTest {
             boolean placed = stepHeight <= 0;
             s.expect(s.landing().up(), placed ? ref.state() : Blocks.AIR.getDefaultState());
             s.inventory((stepHeight < 0 ? 2 : 1) + (placed ? 1 : 0), 0, placed ? 0 : 1);
-            if (placed) s.world().removeBlock(s.landing().up(), false);
-            else s.expectDrop(ref.block());
+            if (placed) {
+                ctx.assertFalse(s.world().getBlockTickScheduler().isQueued(s.landing().up(), ref.block()), "landing must not queue a second fall");
+                s.world().removeBlock(s.landing().up(), false);
+            } else s.expectDrop(ref.block());
             s.world().removeBlock(step, false);
             s.clear();
         }
@@ -357,7 +595,7 @@ public class FallingGameTests implements FabricGameTest {
     public void longFlightUsesVanillaTimeout(TestContext ctx) {
         var s = new Shaft(ctx);
         var ref = s.prepare(Blocks.GRAVEL, Direction.NORTH, false);
-        s.release();
+        s.startTransport();
         var e = s.onlyCarrier();
         e.timeFalling = 599;
         tick(e);
@@ -391,7 +629,7 @@ public class FallingGameTests implements FabricGameTest {
                 if (!placed) s.expectDrop(Blocks.SAND);
                 s.clear();
                 var ref = s.prepare(Blocks.SAND, Direction.DOWN, false);
-                s.release();
+                s.startTransport();
                 finishFlight(ctx, s.onlyCarrier());
                 s.inventory(placed ? 1 : 0, 0, placed ? 0 : 1);
                 if (placed) s.expect(s.landing(), ref.state());
@@ -412,7 +650,7 @@ public class FallingGameTests implements FabricGameTest {
         var water = s.source.down(3);
         s.world().setBlockState(water, Blocks.WATER.getDefaultState(), Block.FORCE_STATE);
         s.world().setBlockState(s.landing(), Blocks.WATER.getDefaultState(), Block.FORCE_STATE);
-        s.release();
+        s.startTransport();
         var e = s.onlyCarrier();
         expectPayload(ctx, e, ref);
         e.setVelocity(0, -5, 0);
@@ -480,7 +718,7 @@ public class FallingGameTests implements FabricGameTest {
         var ref = s.prepare(Blocks.GRAVEL, Direction.UP, false);
         var partner = half(Blocks.BIRCH_PLANKS, Direction.DOWN);
         s.world().setBlockState(s.landing(), partner);
-        s.release();
+        s.startTransport();
         var e = s.onlyCarrier();
         try (var probe = new ReplacementProbe(s.world(), s.landing(), () -> {})) {
             probe.rejectWrite = true;
@@ -499,7 +737,7 @@ public class FallingGameTests implements FabricGameTest {
         var s = new Shaft(ctx);
         var ref = s.prepare(Blocks.SAND, Direction.WEST, false);
         s.world().setBlockState(s.source, ref.state().with(Properties.WATERLOGGED, true));
-        s.release();
+        s.startTransport();
         var e = s.onlyCarrier();
         s.expect(s.source, Blocks.WATER.getDefaultState());
         expectPayload(ctx, e, ref);
@@ -521,7 +759,7 @@ public class FallingGameTests implements FabricGameTest {
                 rule.set(gameDrops, s.world().getServer());
                 for (Direction side : List.of(Direction.DOWN, Direction.WEST)) {
                     var ref = s.prepare(Blocks.RED_SAND, side, true);
-                    s.release();
+                    s.startTransport();
                     var e = reloadInFlight(s, s.onlyCarrier(), ref);
                     e.dropItem = entityDrops;
                     var obstacle = side == Direction.DOWN ? Blocks.TORCH.getDefaultState() : half(Blocks.STONE, Direction.DOWN);
@@ -545,7 +783,7 @@ public class FallingGameTests implements FabricGameTest {
     public void voidConsumesOnlyTheFallingHalf(TestContext ctx) {
         var s = new Shaft(ctx);
         s.prepare(Blocks.GRAVEL, Direction.DOWN, true);
-        s.release();
+        s.startTransport();
         var e = s.onlyCarrier();
         var bottom = s.floor.withY(s.world().getBottomY());
         var terrain = new HashMap<BlockPos, BlockState>();
@@ -580,7 +818,7 @@ public class FallingGameTests implements FabricGameTest {
         var ref = s.prepare(Blocks.GRAVEL, Direction.UP, false);
         var foreignBottom = foreign.state().with(SlabBlock.TYPE, net.minecraft.block.enums.SlabType.BOTTOM);
         s.world().setBlockState(s.landing(), foreignBottom);
-        s.release();
+        s.startTransport();
         var tagged = s.onlyCarrier();
         finishFlight(ctx, tagged);
         s.expect(s.landing(), foreignBottom);
@@ -605,7 +843,7 @@ public class FallingGameTests implements FabricGameTest {
         var ref = s.prepare(Blocks.GRAVEL, Direction.SOUTH, true);
         var dryPartner = half(Blocks.BIRCH_PLANKS, Direction.NORTH);
         s.world().setBlockState(s.landing(), dryPartner.with(Properties.WATERLOGGED, true));
-        s.release();
+        s.startTransport();
         var restored = reloadInFlight(s, s.onlyCarrier(), ref);
         s.inventory(2, 1);
         finishFlight(ctx, restored);
@@ -621,7 +859,7 @@ public class FallingGameTests implements FabricGameTest {
     public void unknownVersionAndInvalidSlotArePreservedForReview(TestContext ctx) {
         var s = new Shaft(ctx);
         var ref = s.prepare(Blocks.RED_SAND, Direction.EAST, true);
-        s.release();
+        s.startTransport();
         var original = s.onlyCarrier();
         var saved = expectPayload(ctx, original, ref);
         original.discard();
@@ -667,7 +905,7 @@ public class FallingGameTests implements FabricGameTest {
         var landing = shaft.landing();
         var ref = shaft.prepare(Blocks.GRAVEL, Direction.NORTH, true);
         world.setBlockState(landing, Blocks.WATER.getDefaultState(), Block.FORCE_STATE);
-        shaft.release();
+        shaft.startTransport();
         var original = shaft.onlyCarrier();
         original.setVelocity(.8, -.5, 0);
         var probe = new ReplacementProbe(world, landing, () -> {});

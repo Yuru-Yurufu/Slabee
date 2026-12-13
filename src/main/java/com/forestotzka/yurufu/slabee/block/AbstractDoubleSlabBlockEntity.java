@@ -9,6 +9,7 @@ import com.forestotzka.yurufu.slabee.component.ComponentReplacement;
 import com.forestotzka.yurufu.slabee.component.persistence.ComponentStateCodec.*;
 import com.forestotzka.yurufu.slabee.component.persistence.ComponentStateCodec;
 import com.forestotzka.yurufu.slabee.component.persistence.Diagnostics;
+import com.forestotzka.yurufu.slabee.falling.FallingTransfer;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.ShapeContext;
@@ -285,6 +286,14 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
         }
     }
 
+    void scheduleGravity(ServerWorld server) {
+        if (pendingRead == null && (FallingTransfer.hasGravity(positiveSlabState.getBlock())
+                || FallingTransfer.hasGravity(negativeSlabState.getBlock()))) {
+            // A separate scheduler key keeps path, bubble and coral deadlines independent.
+            FallingTransfer.schedule(server, pos, ModBlocks.SAND_SLAB);
+        }
+    }
+
     boolean hasAquaticHalf() {
         return pendingRead == null && (AquaticComponents.reactive(positiveSlabState.getBlock())
                 || AquaticComponents.reactive(negativeSlabState.getBlock()));
@@ -343,6 +352,7 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
         positiveSlabState = positive;
         negativeSlabState = negative;
         pendingRead = null;
+        scheduleGravity(server);
         // 保存形式だけの移行は次の通常保存に任せる。外側が同じなら隣には通知しない。
         if (pending.publish) server.markDirty(pos);
         if (redraw) server.updateListeners(pos, outer, outer, Block.NOTIFY_LISTENERS);
@@ -408,6 +418,7 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
         if (!committed) return false;
         PendingRead read = pendingRead;
         pendingRead = null;
+        scheduleGravity(world);
         if (beforeNotify != null) beforeNotify.run();
         if (notifyNeighbors) {
             markDirty();

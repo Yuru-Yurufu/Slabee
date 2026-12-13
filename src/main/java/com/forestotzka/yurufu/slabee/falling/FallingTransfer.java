@@ -14,6 +14,8 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.state.property.Properties;
 import net.minecraft.util.math.*;
 import net.minecraft.world.GameRules;
+import net.minecraft.world.World;
+import net.minecraft.world.WorldAccess;
 
 import java.util.Optional;
 import java.util.function.Predicate;
@@ -22,17 +24,41 @@ public final class FallingTransfer {
     // A falling entity can stop precisely on an integer or half-block boundary.
     private static final double CONTACT_EPSILON = 1.0E-6;
 
+    // A successful ordinary landing has already checked support at the carrier's stop position.
+    // Snapping an off-centre half to the cell must not turn that same landing into a second fall.
+    private record Landing(ServerWorld world, BlockPos pos, Block block) {}
+    private static final ThreadLocal<Landing> LANDING = new ThreadLocal<>();
+
     private FallingTransfer() {}
 
+    public static void schedulePlacement(World world, BlockPos pos, Block block) {
+        var current = LANDING.get();
+        if (current != null && current.world == world && current.block == block && current.pos.equals(pos)) {
+            LANDING.remove();
+            return;
+        }
+        schedule(world, pos, block);
+    }
+
+    public static void schedule(WorldAccess world, BlockPos pos, Block key) {
+        if (!world.isClient()) world.scheduleBlockTick(pos, key, 2);
+    }
+
+    public static boolean hasGravity(Block block) {
+        return block instanceof GravitySlabBlock || block instanceof GravityVerticalSlabBlock;
+    }
+
     /** Re-read after a transfer: the other ref in the snapshot may now be a Single. */
-    public static void supportChanged(ServerWorld world, BlockPos pos) {
+    public static void gravityTick(ServerWorld world, BlockPos pos) {
         var cell = ComponentLookup.resolve(world, pos);
         if (cell.isEmpty()) return;
         for (var ref : cell.get().components()) {
-            if (start(world, ref, world::spawnEntity) && !ref.isSingle()) {
-                ComponentLookup.get(world, pos, ComponentLocation.SINGLE).ifPresent(next -> start(world, next, world::spawnEntity));
-                return;
+            if (!hasGravity(ref.block()) || !start(world, ref, world::spawnEntity)) continue;
+            if (!ref.isSingle()) {
+                ComponentLookup.get(world, pos, ComponentLocation.SINGLE).filter(next -> hasGravity(next.block()))
+                        .ifPresent(next -> start(world, next, world::spawnEntity));
             }
+            return;
         }
     }
 
@@ -54,10 +80,13 @@ public final class FallingTransfer {
     private static boolean supported(ServerWorld world, ComponentRef ref) {
         if (!ref.isSingle() && ref.side() == Direction.UP) return true;
         var below = ref.pos().down();
-        var halves = ComponentLookup.resolve(world, below);
-        if (halves.isEmpty()) return !FallingBlock.canFallThrough(world.getBlockState(below));
-        return halves.get().components().stream().anyMatch(other -> other.reachesCellFace(Direction.UP)
-                && (ref.axis().isVertical() || ref.side().getOpposite() != other.side()));
+        var state = world.getBlockState(below);
+        if (FallingBlock.canFallThrough(state)) return false;
+        Direction partnerSide = ref.axis().isVertical() ? Direction.DOWN : ref.side().getOpposite();
+        if (matchingHalf(world, below, partnerSide).isEmpty()) return true;
+        // A tall collision shape (e.g. a fence below the partner) can intrude into a vertical slot.
+        return !ref.axis().isVertical() && world.getBlockCollisions(null,
+                ref.worldBox().offset(0, -1, 0).contract(CONTACT_EPSILON)).iterator().hasNext();
     }
 
     /** Vanilla has already moved the entity. Return true only when this transfer owns the end of the tick. */
@@ -89,13 +118,20 @@ public final class FallingTransfer {
         if (!current.canReplace(placement) || !single.canPlaceAt(world, at)
                 || FallingBlock.canFallThrough(world.getBlockState(at.down()))) return false;
         var fluid = current.getFluidState();
-        return world.setBlockState(at, single.with(Properties.WATERLOGGED, fluid.isStill() && fluid.isIn(FluidTags.WATER)), Block.NOTIFY_ALL);
+        single = single.with(Properties.WATERLOGGED, fluid.isStill() && fluid.isIn(FluidTags.WATER));
+        var previous = LANDING.get();
+        LANDING.set(new Landing(world, at, single.getBlock()));
+        try {
+            return world.setBlockState(at, single, Block.NOTIFY_ALL);
+        } finally {
+            if (previous == null) LANDING.remove();
+            else LANDING.set(previous);
+        }
     }
 
     private static Optional<ComponentRef> landingPartner(ServerWorld world, FallingBlockEntity entity, BlockPos at, Direction side) {
         if (side.getAxis().isVertical()) {
-            return ComponentLookup.get(world, at, ComponentLocation.SINGLE)
-                    .filter(other -> other.side() == Direction.DOWN && other.sourceBlock() != null);
+            return matchingHalf(world, at, Direction.DOWN);
         }
 
         var feet = contactBox(entity);
@@ -113,9 +149,17 @@ public final class FallingTransfer {
 
     private static Optional<ComponentRef> verticalPartner(ServerWorld world, FallingBlockEntity entity,
                                                           BlockPos target, Box feet, Direction side) {
-        return ComponentLookup.get(world, target, ComponentLocation.SINGLE)
-                .filter(other -> other.side() == side.getOpposite() && other.sourceBlock() != null)
+        return matchingHalf(world, target, side.getOpposite())
                 .filter(other -> verticalHalfFits(world, entity, target, feet, side));
+    }
+
+    private static Optional<ComponentRef> matchingHalf(ServerWorld world, BlockPos pos, Direction side) {
+        var state = world.getBlockState(pos);
+        boolean singleShape = side.getAxis().isVertical() ? state.getBlock() instanceof SlabBlock
+                : state.getBlock() instanceof VerticalSlabBlock;
+        if (!singleShape) return Optional.empty();
+        return ComponentLookup.resolve(world, pos, state).map(ComponentContainer::single)
+                .filter(other -> other.side() == side && other.sourceBlock() != null);
     }
 
     private static Box contactBox(FallingBlockEntity entity) {
