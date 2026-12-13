@@ -16,6 +16,7 @@
             "com.forestotzka.yurufu.slabee.gametest.ComponentToolGameTests",
             "com.forestotzka.yurufu.slabee.gametest.CopperOxidationGameTests",
             "com.forestotzka.yurufu.slabee.gametest.SoilGameTests",
+            "com.forestotzka.yurufu.slabee.gametest.FarmlandGameTests",
             "com.forestotzka.yurufu.slabee.gametest.LoweredPlantGameTests",
             "com.forestotzka.yurufu.slabee.gametest.AquaticGameTests",
             "com.forestotzka.yurufu.slabee.gametest.DoubleSlabFluidGameTests",
