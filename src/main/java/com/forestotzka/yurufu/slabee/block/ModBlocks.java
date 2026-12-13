@@ -7,6 +7,10 @@ import net.minecraft.block.*;
 import net.minecraft.block.enums.NoteBlockInstrument;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.math.BlockPos;
+import com.forestotzka.yurufu.slabee.component.HalfSourceLoot;
 import net.minecraft.item.ItemGroups;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
@@ -1457,7 +1461,12 @@ public class ModBlocks {
                     .mapColor(Blocks.SCULK.getDefaultMapColor())
                     .strength(0.8F)
                     .sounds(BlockSoundGroup.SCULK)
-                    .instrument(NoteBlockInstrument.BASS)));
+                    .instrument(NoteBlockInstrument.BASS)) {
+                @Override
+                protected void onStacksDropped(BlockState state, ServerWorld world, BlockPos pos, ItemStack tool, boolean dropExperience) {
+                    HalfSourceLoot.sculkExperience(state, world, pos, tool, dropExperience);
+                }
+            });
 
     public static final Block BEDROCK_SLAB = registerBlock("bedrock_slab",
             new SlabBlock(AbstractBlock.Settings.create()
@@ -3300,7 +3309,12 @@ public class ModBlocks {
                     .mapColor(Blocks.SCULK.getDefaultMapColor())
                     .strength(0.8F)
                     .sounds(BlockSoundGroup.SCULK)
-                    .instrument(NoteBlockInstrument.BASS)));
+                    .instrument(NoteBlockInstrument.BASS)) {
+                @Override
+                protected void onStacksDropped(BlockState state, ServerWorld world, BlockPos pos, ItemStack tool, boolean dropExperience) {
+                    HalfSourceLoot.sculkExperience(state, world, pos, tool, dropExperience);
+                }
+            });
 
     public static final Block BEDROCK_VERTICAL_SLAB = registerBlock("bedrock_vertical_slab",
             new VerticalSlabBlock(AbstractBlock.Settings.create()

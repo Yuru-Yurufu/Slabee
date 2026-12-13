@@ -109,7 +109,7 @@ public class PlayerBreakGameTests implements FabricGameTest {
      * サバイバルのプレイヤーを接続する。{@code createMockCreativeServerPlayerInWorld} のプレイヤーは
      * ゲームモードを変えても {@code isCreative()} が常に true なので、同じ手順で上書きのないプレイヤーを作る。
      */
-    private static ServerPlayerEntity survivalPlayer(TestContext context, ItemStack tool) {
+    static ServerPlayerEntity survivalPlayer(TestContext context, ItemStack tool) {
         ServerWorld world = context.getWorld();
         ConnectedClientData data = ConnectedClientData.createDefault(new GameProfile(UUID.randomUUID(), "test-survival-player"), false);
         ServerPlayerEntity player = new ServerPlayerEntity(world.getServer(), world, data.gameProfile(), data.syncedOptions());
