@@ -37,6 +37,7 @@
             "com.forestotzka.yurufu.slabee.gametest.LightingGameTests",
             "com.forestotzka.yurufu.slabee.gametest.MaterialLootGameTests",
             "com.forestotzka.yurufu.slabee.gametest.MaterialSettingsGameTests",
+            "com.forestotzka.yurufu.slabee.component.ComponentParticleGameTests",
             "com.forestotzka.yurufu.slabee.gametest.LeafLootGameTests",
             "com.forestotzka.yurufu.slabee.gametest.LeafLifecycleGameTests",
             "com.forestotzka.yurufu.slabee.gametest.LeafFireGameTests",
