@@ -4,6 +4,9 @@ import com.forestotzka.yurufu.slabee.component.LoweredBlocks;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.block.*;
 import net.minecraft.entity.EntityType;
+import net.minecraft.entity.MovementType;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.world.RaycastContext;
 import net.minecraft.test.GameTest;
 import net.minecraft.test.TestContext;
 import net.minecraft.util.math.*;
@@ -25,19 +28,47 @@ public class SoilContactGameTests implements FabricGameTest {
                     && mud.getCollisionShape(world, pos).getMax(Direction.Axis.Y) == top, "泥の選択枠・床 " + side);
             var snow = Blocks.SNOW.getDefaultState();
             ctx.assertTrue(snow.canPlaceAt(world, pos.up()) == side.getAxis().isVertical(), "雪の全面支持 " + side);
-            if (side == Direction.DOWN) ctx.assertTrue(LoweredBlocks.drop(world, pos.up(), snow) == .625, "泥の上の雪の高さ");
+            if (side.getAxis().isVertical()) ctx.assertTrue(LoweredBlocks.drop(world, pos.up(), snow) == 1 - top, "泥の上の雪の高さ");
         }
         pair(world, pos, Direction.EAST, half(Blocks.MUD, Direction.EAST), half(Blocks.DIRT_PATH, Direction.WEST));
         var narrow = Box.of(Vec3d.of(pos).add(.65, .91, .5), .15, .02, .15);
         var wide = narrow.expand(.2, 0, .2);
         ctx.assertTrue(!world.getBlockCollisions(null, narrow).iterator().hasNext()
                 && world.getBlockCollisions(null, wide).iterator().hasNext(), "幅広い足だけが道の段差に掛かる");
+        for (var type : java.util.List.of(EntityType.CHICKEN, EntityType.COW)) {
+            var mob = type.create(world);
+            mob.setPosition(pos.getX() + .75, pos.getY() + 1.25, pos.getZ() + .5);
+            mob.move(MovementType.SELF, new Vec3d(0, -.75, 0));
+            double y = type == EntityType.CHICKEN ? .875 : .9375;
+            ctx.assertTrue(Math.abs(mob.getY() - pos.getY() - y) < .00001, "足幅ごとの実際の着地 " + type);
+        }
         var shape = world.getBlockState(pos).getOutlineShape(world, pos);
         ctx.assertTrue(!shape.getBoundingBoxes().stream().anyMatch(b -> b.contains(.75, .9, .5))
                 && shape.getBoundingBoxes().stream().anyMatch(b -> b.contains(.25, .9, .5)), "縦ペアの選択枠");
         pair(world, pos, Direction.DOWN, half(Blocks.MUD, Direction.DOWN), half(Blocks.SOUL_SAND, Direction.UP));
         var seam = Box.of(Vec3d.of(pos).add(.5, .45, .5), .1, .02, .1);
         ctx.assertTrue(world.getBlockCollisions(null, seam).iterator().hasNext(), "覆われた泥の内部には隙間がない");
+        ctx.complete();
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void snowTouchesExposedMudInPairs(TestContext ctx) {
+        var world = ctx.getWorld();
+        var pos = ctx.getAbsolutePos(BED);
+        var snow = Blocks.SNOW.getDefaultState();
+        for (var side : java.util.List.of(Direction.EAST, Direction.SOUTH, Direction.UP)) {
+            pair(world, pos, side, half(Blocks.MUD, side), half(Blocks.MUD, side.getOpposite()));
+            ctx.assertTrue(snow.canPlaceAt(world, pos.up()), "雪を両側の泥が支える");
+            world.setBlockState(pos.up(), snow);
+            Vec3d start = Vec3d.of(pos).add(-.2, .94, .5);
+            BlockHitResult hit = world.raycast(new RaycastContext(start, start.add(.6, 0, 0),
+                    RaycastContext.ShapeType.OUTLINE, RaycastContext.FluidHandling.NONE, ShapeContext.absent()));
+            ctx.assertTrue(hit.getBlockPos().equals(pos.up()) && LoweredBlocks.drop(world, pos.up(), snow) == .125,
+                    "雪は泥の面で選択できる " + side);
+            world.removeBlock(pos.up(), false);
+        }
+        pair(world, pos, Direction.EAST, half(Blocks.MUD, Direction.EAST), half(Blocks.STONE, Direction.WEST));
+        ctx.assertTrue(LoweredBlocks.drop(world, pos.up(), snow) == 0, "石の相方が雪を支える");
         ctx.complete();
     }
 

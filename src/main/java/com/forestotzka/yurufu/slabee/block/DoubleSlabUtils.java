@@ -36,6 +36,7 @@ public class DoubleSlabUtils {
      * - それ以外は見える（例：葉の下のグロウストーン、色の違う色付きガラスどうし、葉どうし）
      */
     public static boolean shouldDrawInnerFace(BlockState half, BlockState otherHalf, Direction side) {
+        if (otherHalf.isOf(ModBlocks.MUD_VERTICAL_SLAB) && !half.isOf(ModBlocks.MUD_VERTICAL_SLAB)) return true;
         Block thisFull = ModBlockMap.toOriginal(half.getBlock());
         Block otherFull = ModBlockMap.toOriginal(otherHalf.getBlock());
         if (thisFull == null || otherFull == null) {

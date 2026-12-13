@@ -30,6 +30,16 @@ public class SoilVegetationGameTests implements FabricGameTest {
                 half.randomTick(world, pos, Random.create(7));
                 expectState(ctx, BED, side == Direction.DOWN ? half : half(Blocks.NETHERRACK, side));
             }
+            world.removeBlock(pos.up(), false);
+            for (var cover : List.of(Blocks.GLASS, Blocks.STONE)) {
+                var top = half(cover, Direction.UP);
+                pair(world, pos, Direction.UP, top, half(color, Direction.DOWN));
+                world.getBlockState(pos).randomTick(world, pos, Random.create(7));
+                var bed = ComponentLookup.resolve(world, pos).orElseThrow();
+                ctx.assertTrue(bed.get(ComponentLocation.NEGATIVE).orElseThrow().sourceBlock() ==
+                        (cover == Blocks.GLASS ? color : Blocks.NETHERRACK)
+                        && bed.get(ComponentLocation.POSITIVE).orElseThrow().state() == top, "横ペア内の透光と枯死");
+            }
             pair(world, pos, Direction.NORTH, half(color, Direction.NORTH), half(Blocks.WARPED_NYLIUM, Direction.SOUTH));
             world.setBlockState(pos.up(), half(Blocks.STONE, Direction.NORTH));
             var outer = world.getBlockState(pos);

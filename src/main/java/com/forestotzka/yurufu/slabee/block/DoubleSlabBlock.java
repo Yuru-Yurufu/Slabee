@@ -47,29 +47,18 @@ public class DoubleSlabBlock extends AbstractDoubleSlabBlock {
     }
 
     protected VoxelShape getSidesShape(BlockState state, BlockView world, BlockPos pos) {
-        if (world.getBlockEntity(pos) instanceof DoubleSlabBlockEntity entity) {
-            if (ModBlocks.hasLoweredSoilSurface(entity.getPositiveSlabState())) {
-                return DIRT_PATH_COLLISION_SHAPE;
-            }
-        }
-
-        return VoxelShapes.fullCube();
+        return getOutlineShape(state, world, pos, ShapeContext.absent());
     }
 
+    @Override
     protected VoxelShape getCameraCollisionShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
-        if (world.getBlockEntity(pos) instanceof DoubleSlabBlockEntity entity) {
-            if (ModBlocks.hasLoweredSoilSurface(entity.getPositiveSlabState())) {
-                return DIRT_PATH_COLLISION_SHAPE;
-            }
-        }
-
-        return VoxelShapes.fullCube();
+        return getOutlineShape(state, world, pos, context);
     }
 
     @Override
     protected VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
         if (world.getBlockEntity(pos) instanceof DoubleSlabBlockEntity entity) {
-            return VoxelShapes.union(entity.getPositiveOutlineShape(), entity.getNegativeOutlineShape());
+            return entity.outlineShape();
         }
         return VoxelShapes.fullCube();
     }

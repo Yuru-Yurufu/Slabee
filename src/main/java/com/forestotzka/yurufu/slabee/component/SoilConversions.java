@@ -4,6 +4,8 @@ import net.minecraft.block.*;
 import net.minecraft.registry.tag.BlockTags;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.*;
+import net.minecraft.util.function.BooleanBiFunction;
+import net.minecraft.util.shape.VoxelShapes;
 import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 
@@ -24,18 +26,18 @@ public final class SoilConversions {
         var point = Vec3d.ofBottomCenter(source).add(offset.x, 0, offset.z);
         var half = cell.get().selectByPoint(point);
         if (half.sourceBlock() != Blocks.MUD || !half.reachesCellFace(Direction.DOWN)
-                || !onFootprint(half, point)) return null;
-        var support = ComponentLookup.resolve(world, ceiling);
-        if (support.isPresent()) {
-            var column = support.get().components().stream().filter(ref -> onFootprint(ref, point)).toList();
-            if (column.stream().noneMatch(ref -> ref.reachesCellFace(Direction.DOWN))
-                    || column.stream().noneMatch(ref -> ref.reachesCellFace(Direction.UP))) return null;
+                || !onFootprint(half.worldBox(), point)) return null;
+        // A column through the ceiling must join both surfaces, including lowered mud and internal gaps.
+        var support = world.getBlockState(ceiling).getCollisionShape(world, ceiling);
+        var gaps = VoxelShapes.combineAndSimplify(VoxelShapes.fullCube(), support, BooleanBiFunction.ONLY_FIRST);
+        var local = point.subtract(Vec3d.of(ceiling));
+        for (Box gap : gaps.getBoundingBoxes()) {
+            if (onFootprint(gap, local)) return null;
         }
         return half;
     }
 
-    private static boolean onFootprint(ComponentRef ref, Vec3d point) {
-        Box box = ref.worldBox();
+    private static boolean onFootprint(Box box, Vec3d point) {
         return point.x >= box.minX && point.x <= box.maxX && point.z >= box.minZ && point.z <= box.maxZ;
     }
 }

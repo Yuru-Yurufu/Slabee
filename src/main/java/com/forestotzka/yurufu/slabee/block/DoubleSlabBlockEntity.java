@@ -9,6 +9,8 @@ import net.minecraft.util.shape.VoxelShape;
 public class DoubleSlabBlockEntity extends AbstractDoubleSlabBlockEntity {
     private static final VoxelShape LOWER = Block.createCuboidShape(0, 0, 0, 16, 8, 16);
 
+    private static final VoxelShape UPPER = Block.createCuboidShape(0, 8, 0, 16, 16, 16);
+
     public DoubleSlabBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.DOUBLE_SLAB_BLOCK_ENTITY, pos, state, Family.HORIZONTAL,
                 ModBlocks.PURPLE_CONCRETE_SLAB, ModBlocks.BLACK_CONCRETE_SLAB);
@@ -20,7 +22,7 @@ public class DoubleSlabBlockEntity extends AbstractDoubleSlabBlockEntity {
         if (ModBlocks.hasLoweredSoilSurface(this.positiveSlabState)) {
             return DirtPathSlabBlock.TOP_SHAPE;
         } else {
-            return Block.createCuboidShape(0.0, 8.0, 0.0, 16.0, 16.0, 16.0);
+            return UPPER;
         }
     }
 
