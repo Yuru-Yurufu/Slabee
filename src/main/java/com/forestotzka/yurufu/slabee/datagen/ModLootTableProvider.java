@@ -74,7 +74,6 @@ public class ModLootTableProvider extends FabricBlockLootTableProvider {
         addDrop(ModBlocks.CRACKED_STONE_BRICK_SLAB);
         addDrop(ModBlocks.DEEPSLATE_SLAB);
         addDrop(ModBlocks.CRACKED_DEEPSLATE_BRICK_SLAB);
-        addDrop(ModBlocks.REINFORCED_DEEPSLATE_SLAB);
         addDrop(ModBlocks.PACKED_MUD_SLAB);
         addDrop(ModBlocks.NETHERRACK_SLAB);
         addDrop(ModBlocks.CRACKED_NETHER_BRICK_SLAB);
@@ -307,7 +306,6 @@ public class ModLootTableProvider extends FabricBlockLootTableProvider {
         addDrop(ModBlocks.DEEPSLATE_BRICK_VERTICAL_SLAB);
         addDrop(ModBlocks.CRACKED_DEEPSLATE_BRICK_VERTICAL_SLAB);
         addDrop(ModBlocks.DEEPSLATE_TILE_VERTICAL_SLAB);
-        addDrop(ModBlocks.REINFORCED_DEEPSLATE_VERTICAL_SLAB);
         addDrop(ModBlocks.TUFF_VERTICAL_SLAB);
         addDrop(ModBlocks.POLISHED_TUFF_VERTICAL_SLAB);
         addDrop(ModBlocks.TUFF_BRICK_VERTICAL_SLAB);

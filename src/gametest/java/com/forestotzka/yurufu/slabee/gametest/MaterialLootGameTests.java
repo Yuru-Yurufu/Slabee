@@ -96,6 +96,29 @@ public class MaterialLootGameTests implements FabricGameTest {
     }
 
     @GameTest(templateName = EMPTY_STRUCTURE)
+    public void reinforcedDeepslateHalvesDropNothingLikeVanilla(TestContext ctx) {
+        var world = ctx.getWorld();
+        var pos = ctx.getAbsolutePos(POS);
+        for (Direction side : Direction.values()) {
+            var reinforced = half(Blocks.REINFORCED_DEEPSLATE, side);
+            ctx.assertTrue(!reinforced.isToolRequired(), "道具不要 " + side);
+            for (boolean silk : List.of(false, true))
+                equal(ctx, reinforced.getDroppedStacks(context(ctx, tool(ctx, silk, 0), null)), List.of());
+
+            var partner = half(Blocks.STONE, side.getOpposite());
+            pair(world, pos, side, reinforced, partner);
+            var target = ComponentLookup.resolve(world, pos).orElseThrow().components().stream()
+                    .filter(ref -> ref.side() == side).findFirst().orElseThrow();
+            var player = ctx.createMockPlayer(GameMode.SURVIVAL);
+            equal(ctx, ComponentMutations.removeComponent(world, target, MutationCause.survivalBreak(player, tool(ctx, true, 0))).drops(),
+                    List.of());
+            ctx.assertTrue(world.getBlockState(pos) == partner, "相方を保持 " + side);
+            world.setBlockState(pos, Blocks.AIR.getDefaultState());
+        }
+        ctx.complete();
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE)
     public void removalAndExplosionUseEachHalfOnce(TestContext ctx) {
         var world = ctx.getWorld();
         var pos = ctx.getAbsolutePos(POS);

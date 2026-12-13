@@ -385,7 +385,7 @@ public class ModBlocks {
             new SlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.REINFORCED_DEEPSLATE.getDefaultMapColor())
                     .strength(55.0F, 1200.0F)
-                    .requiresTool()
+                    .dropsNothing()
                     .sounds(BlockSoundGroup.DEEPSLATE)));
 
     public static final Block PACKED_MUD_SLAB = registerBlock("packed_mud_slab",
@@ -2074,7 +2074,7 @@ public class ModBlocks {
             new VerticalSlabBlock(AbstractBlock.Settings.create()
                     .mapColor(Blocks.REINFORCED_DEEPSLATE.getDefaultMapColor())
                     .strength(55.0F, 1200.0F)
-                    .requiresTool()
+                    .dropsNothing()
                     .sounds(BlockSoundGroup.DEEPSLATE)));
 
     public static final Block TUFF_VERTICAL_SLAB = registerBlock("tuff_vertical_slab",
