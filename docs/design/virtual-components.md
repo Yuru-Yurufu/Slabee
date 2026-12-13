@@ -466,8 +466,9 @@ their component-specific effects are produced once per activated sponge componen
 Log grain-axis parity is intentionally outside beta.4. Existing Slabee log Slabs
 retain their current fixed grain direction because full axis support would require
 new cut-face assets, new block state, and model variants. Axe stripping remains in
-scope: it replaces only the selected component with the corresponding stripped
-Slab while retaining the fixed grain direction and the partner unchanged.
+scope. A sneaking player strips the mining target. Otherwise the axe applies the
+appropriate vanilla action to each eligible half in a single replacement batch.
+Stripped Slabs retain the fixed grain direction.
 
 Huge mushroom face behavior is in beta.4. Red mushroom blocks, brown mushroom
 blocks, and mushroom stems must preserve the vanilla 1.21.1 six directional face
