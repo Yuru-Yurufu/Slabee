@@ -2,6 +2,7 @@ package com.forestotzka.yurufu.slabee.gametest;
 
 import com.forestotzka.yurufu.slabee.block.ModBlocks;
 import com.forestotzka.yurufu.slabee.block.enums.VerticalSlabAxis;
+import com.forestotzka.yurufu.slabee.component.LoweredBlocks;
 import com.forestotzka.yurufu.slabee.component.LoweredPlants;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.block.*;
@@ -200,6 +201,116 @@ public class LoweredPlantGameTests implements FabricGameTest {
         ctx.complete();
     }
 
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void mossAndNyliumPlantsUseTheirVisibleOutline(TestContext ctx) {
+        var world = ctx.getWorld();
+        BlockPos floor = ctx.getAbsolutePos(FLOOR);
+        BlockPos owner = floor.up();
+        for (Block bed : List.of(ModBlocks.MOSS_SLAB, ModBlocks.CRIMSON_NYLIUM_SLAB, ModBlocks.WARPED_NYLIUM_SLAB)) {
+            world.setBlockState(floor, bed.getDefaultState());
+            var plants = bed == ModBlocks.MOSS_SLAB
+                    ? List.of(Blocks.POPPY, Blocks.PINK_PETALS, Blocks.SHORT_GRASS, Blocks.ROSE_BUSH,
+                            Blocks.CRIMSON_ROOTS, Blocks.WARPED_ROOTS, Blocks.NETHER_SPROUTS)
+                    : List.of(Blocks.CRIMSON_ROOTS, Blocks.WARPED_ROOTS, Blocks.NETHER_SPROUTS);
+            for (Block plant : plants) {
+                SlabeeTestUtil.placeItemOn(ctx, plant, FLOOR, Direction.UP, new Vec3d(.5, .5, .5));
+                ctx.expectBlock(plant, FLOOR.up());
+                var state = world.getBlockState(owner);
+                ctx.assertTrue(LoweredBlocks.drop(world, owner, state) == .5 && state.getCollisionShape(world, owner).isEmpty(),
+                        "足元まで下がり、歩行を妨げない " + bed + "/" + plant);
+                Box box = flowerBox(world, owner);
+                Vec3d top = new Vec3d(box.getCenter().x, box.maxY, box.getCenter().z);
+                if (state.contains(Properties.DOUBLE_BLOCK_HALF)) {
+                    ctx.assertTrue(LoweredPlants.lowered(world, owner.up(), world.getBlockState(owner.up())), "上段も下がる");
+                } else {
+                    hit(ctx, top.add(0, 1, 0), top.add(0, -.5, 0), owner, top);
+                }
+                world.removeBlock(owner, false);
+            }
+        }
+        ctx.complete();
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void soilPlantExclusionsAndOtherShapes(TestContext ctx) {
+        var world = ctx.getWorld();
+        var floor = ctx.getAbsolutePos(FLOOR);
+        var owner = floor.up();
+        for (Block source : List.of(Blocks.MOSS_BLOCK, Blocks.CRIMSON_NYLIUM, Blocks.WARPED_NYLIUM)) {
+            var bottom = SlabeeTestUtil.half(source, Direction.DOWN);
+            world.setBlockState(floor, bottom);
+            Block existing = source == Blocks.MOSS_BLOCK ? Blocks.FLOWERING_AZALEA : Blocks.WARPED_FUNGUS;
+            ctx.assertTrue(existing.getDefaultState().canPlaceAt(world, owner), "既存の植生は置ける " + existing);
+            for (Block excluded : List.of(existing, Blocks.AZALEA, Blocks.OAK_SAPLING, Blocks.CRIMSON_FUNGUS,
+                    Blocks.BROWN_MUSHROOM, Blocks.TWISTING_VINES, Blocks.HANGING_ROOTS)) {
+                ctx.assertFalse(LoweredPlants.lowered(world, owner, excluded.getDefaultState()), "対象外 " + excluded);
+            }
+            var plant = (source == Blocks.MOSS_BLOCK ? Blocks.POPPY : Blocks.CRIMSON_ROOTS).getDefaultState();
+            if (source != Blocks.MOSS_BLOCK) ctx.assertFalse(Blocks.POPPY.getDefaultState().canPlaceAt(world, owner), "ナイリウムにポピーは植えられない");
+            for (BlockState other : List.of(SlabeeTestUtil.half(source, Direction.UP), SlabeeTestUtil.half(source, Direction.WEST),
+                    bottom.with(Properties.SLAB_TYPE, SlabType.DOUBLE), source.getDefaultState())) {
+                world.setBlockState(floor, other);
+                ctx.assertFalse(LoweredPlants.lowered(world, owner, plant), "通常の高さ " + other);
+                if (other != bottom.with(Properties.SLAB_TYPE, SlabType.DOUBLE)) {
+                    ctx.assertTrue(plant.canPlaceAt(world, owner), "露出した床に通常の高さで置ける " + other);
+                }
+            }
+            for (Direction side : List.of(Direction.UP, Direction.EAST, Direction.SOUTH)) {
+                SlabeeTestUtil.pair(world, floor, side, SlabeeTestUtil.half(source, side), SlabeeTestUtil.half(Blocks.STONE, side.getOpposite()));
+                ctx.assertTrue(plant.canPlaceAt(world, owner) && !LoweredPlants.lowered(world, owner, plant),
+                        "混在する Double に通常の高さで置ける " + side);
+            }
+        }
+        world.setBlockState(floor, ModBlocks.MOSS_SLAB.getDefaultState());
+        for (boolean solid : List.of(false, true)) {
+            var flower = ForeignFlower.FLOWER.getDefaultState().with(Properties.LIT, solid);
+            ctx.assertTrue(flower.canPlaceAt(world, owner) == !solid && LoweredPlants.lowered(world, owner, flower) == !solid,
+                    "苔の花は実際の状態の衝突で判定");
+        }
+        world.setBlockState(floor, BOTTOM);
+        ctx.assertFalse(Blocks.NETHER_SPROUTS.getDefaultState().canPlaceAt(world, owner), "既存の草ハーフの対象を広げない");
+        ctx.complete();
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void boneMealAndChangingSoilRefreshPlantHeight(TestContext ctx) {
+        var world = ctx.getWorld();
+        var floor = ctx.getAbsolutePos(FLOOR).withY((ctx.getAbsolutePos(FLOOR).getY() & ~15) + 14);
+        var root = floor.up();
+        var moss = ModBlocks.MOSS_SLAB.getDefaultState();
+        world.setBlockState(floor, moss);
+        world.setBlockState(root, Blocks.SHORT_GRASS.getDefaultState());
+        ctx.assertTrue(BoneMealItem.useOnFertilizable(new ItemStack(Items.BONE_MEAL), world, root), "苔の短い草に骨粉");
+        ctx.assertTrue(world.getBlockState(root.up()).isOf(Blocks.TALL_GRASS)
+                && LoweredPlants.lowered(world, root.up(), world.getBlockState(root.up())), "区画をまたぐ上段");
+        ctx.assertTrue(LoweredBlocks.redrawHeight(world, floor, moss, ModBlocks.CRIMSON_NYLIUM_SLAB.getDefaultState()) == 2,
+                "どちらも下付きだが背の高い草を下げるのは苔だけ");
+        world.removeBlock(floor, false);
+        ctx.assertTrue(world.isAir(root) && world.isAir(root.up()), "床を壊すと両段とも外れる");
+        for (Block block : List.of(ModBlocks.CRIMSON_NYLIUM_SLAB, ModBlocks.WARPED_NYLIUM_SLAB)) {
+            var bed = block.getDefaultState();
+            world.setBlockState(floor, bed);
+            for (int seed = 0; seed < 40; seed++) {
+                ((Fertilizable)block).grow(world, Random.create(seed), floor, bed);
+                if (LoweredPlants.lowered(world, root, world.getBlockState(root))) break;
+                world.removeBlock(root, false);
+            }
+            ctx.assertTrue(LoweredBlocks.drop(world, root, world.getBlockState(root)) == .5, "骨粉から生えた根または芽 " + block);
+            var plant = world.getBlockState(root);
+            var full = block == ModBlocks.CRIMSON_NYLIUM_SLAB ? Blocks.CRIMSON_NYLIUM : Blocks.WARPED_NYLIUM;
+            world.setBlockState(floor, full.getDefaultState());
+            ctx.assertTrue(world.getBlockState(root) == plant && !LoweredPlants.lowered(world, root, plant), "同じ株が通常の高さに戻る");
+            world.setBlockState(floor, bed);
+            ctx.assertTrue(world.getBlockState(root) == plant && LoweredPlants.lowered(world, root, plant), "同じ株が再び下がる");
+            var rock = ModBlocks.NETHERRACK_SLAB.getDefaultState();
+            ctx.assertTrue(LoweredBlocks.redrawHeight(world, floor, bed, rock) == 1, "ナイリウムの退化で再描画");
+            world.setBlockState(floor, rock);
+            ctx.assertTrue(world.isAir(root), "支えがネザーラックに戻ると根・芽が外れる");
+        }
+        world.removeBlock(floor, false);
+        ctx.complete();
+    }
+
     /** 同じ DDA でバニラの各セルのブロックと流体を比較する対照。 */
     private static BlockHitResult vanillaRay(ServerWorld world, RaycastContext ray) {
         Vec3d from = ray.getStart();
@@ -251,11 +362,14 @@ public class LoweredPlantGameTests implements FabricGameTest {
         bee.setNoGravity(true);
         // 小さな個体を床の空いた半マスに丸ごと入れる。
         bee.setBaby(true);
-        for (double y : new double[]{1.65, 0.55, 1.05}) {
-            bee.removeStatusEffect(StatusEffects.WITHER);
-            bee.refreshPositionAndAngles(floor.getX() + 0.5, floor.getY() + y, floor.getZ() + 0.5, 0, 0);
-            bee.move(MovementType.SELF, new Vec3d(0.005, 0, 0));
-            ctx.assertTrue(bee.hasStatusEffect(StatusEffects.WITHER) == (y < 1.5), "ウィザー効果の高さ " + y);
+        for (var bed : List.of(BOTTOM, ModBlocks.MOSS_SLAB.getDefaultState())) {
+            world.setBlockState(floor, bed);
+            for (double y : new double[]{1.65, 0.55, 1.05}) {
+                bee.removeStatusEffect(StatusEffects.WITHER);
+                bee.refreshPositionAndAngles(floor.getX() + 0.5, floor.getY() + y, floor.getZ() + 0.5, 0, 0);
+                bee.move(MovementType.SELF, new Vec3d(0.005, 0, 0));
+                ctx.assertTrue(bee.hasStatusEffect(StatusEffects.WITHER) == (y < 1.5), "ウィザー効果の高さ " + y);
+            }
         }
         ctx.assertTrue(world.getBlockState(owner).getCollisionShape(world, owner).isEmpty(), "歩行衝突は空");
         ctx.complete();

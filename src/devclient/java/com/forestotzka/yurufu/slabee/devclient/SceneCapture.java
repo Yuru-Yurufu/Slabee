@@ -428,6 +428,19 @@ public class SceneCapture implements ClientModInitializer {
         world.setBlockState(roots, ModBlocks.ROOTED_DIRT_SLAB.getDefaultState());
         var rooted = world.getBlockState(roots);
         ((net.minecraft.block.Fertilizable)rooted.getBlock()).grow(world, world.random, roots, rooted);
+        // A fixed row keeps all five root positions visible from one camera, independent of the bone-meal roll.
+        var comparison = plot.east(22);
+        var beds = List.of(ModBlocks.GRASS_SLAB, ModBlocks.MOSS_SLAB, ModBlocks.CRIMSON_NYLIUM_SLAB,
+                ModBlocks.WARPED_NYLIUM_SLAB, ModBlocks.WARPED_NYLIUM_SLAB);
+        var plants = List.of(Blocks.POPPY, Blocks.POPPY, Blocks.CRIMSON_ROOTS, Blocks.WARPED_ROOTS, Blocks.NETHER_SPROUTS);
+        for (int x = 0; x < beds.size(); x++) {
+            BlockPos bed = comparison.east(x);
+            world.setBlockState(bed.down(), Blocks.SMOOTH_STONE.getDefaultState());
+            world.setBlockState(bed, beds.get(x).getDefaultState().with(Properties.SLAB_TYPE, SlabType.BOTTOM));
+            world.setBlockState(bed.up(), plants.get(x).getDefaultState());
+        }
+        shots.add(new View("lowered_soil_plants", comparison.getX() + 2.5, comparison.getY() + .1,
+                comparison.getZ() + 3.5, 180, 17, "下付きハーフに並べた草と苔のポピー、真紅の根、歪んだ根、ネザースプラウト"));
         shots.add(new View("soil_vegetation", 4.4, baseY + 2.25, 14, 172, 17, "両色のナイリウムと苔を下付き・上付きで比較、右に垂れ根"));
         shots.add(new View("mud_surfaces", 3.6, baseY + 1.45, 4.8, 168, 17, "積雪・下付き・上付き・道との縦ペア・石との横ペア"));
     }
