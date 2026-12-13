@@ -80,6 +80,8 @@ public class SceneCapture implements ClientModInitializer {
     private int totalTicks = 0;
     private int phaseTicks = 0;
     private int baseY;
+    private final boolean mushroomOnly = "mushroom".equals(setting("SLABEE_SCENE_ONLY", "slabee.scene.only"));
+    private java.util.concurrent.CompletableFuture<Void> mushroomReload;
 
     private final List<View> shots = new ArrayList<>();
     private final List<View> perfStages = new ArrayList<>();
@@ -138,6 +140,16 @@ public class SceneCapture implements ClientModInitializer {
             case WAIT_WORLD -> {
                 if (client.world != null && client.player != null && client.getServer() != null && client.currentScreen == null) {
                     if (phaseTicks > 40) {
+                        if (mushroomOnly) {
+                            if (mushroomReload == null) {
+                                MushroomScene.verifyModels(client);
+                                mushroomReload = client.reloadResources();
+                                return;
+                            }
+                            if (!mushroomReload.isDone()) return;
+                            mushroomReload.join();
+                            MushroomScene.verifyModels(client);
+                        }
                         buildScene(client.getServer());
                         setPhase(Phase.SHOTS);
                     }
@@ -220,6 +232,14 @@ public class SceneCapture implements ClientModInitializer {
             world.setWeather(1000000, 0, false, false);
             baseY = world.getTopY(Heightmap.Type.MOTION_BLOCKING, 0, 0);
 
+            if (mushroomOnly) {
+                MushroomScene.build(world, baseY);
+                shots.add(new View("mushroom_above", 5.5, baseY + 14, -7, 0, 42, "茶・赤・柄の単体と異素材のDouble"));
+                shots.add(new View("mushroom_below", 5.5, baseY, -5, 0, -16, "下面と中央の切り口"));
+                shots.add(new View("mushroom_seams", 1.5, baseY + 6, -8, 0, 44, "赤に重ねた赤（内側）と柄（外側）を外した直後"));
+                shots.add(new View("mushroom_gap", 6.5, baseY + 5, 5.5, 35, 22, "西半分の柄と石の隙間"));
+                return;
+            }
             if (FALLING) {
                 // Freeze real vanilla carriers in mid-air so every capture uses the same orientation.
                 var states = List.of(ComponentGeometry.normalizeDoubleState(ModBlocks.SAND_SLAB.getDefaultState(), Direction.UP),
