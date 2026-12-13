@@ -1,0 +1,6 @@
+{
+  "parent": "slabee:block/farmland_slab_top",
+  "textures": {
+    "top": "minecraft:block/farmland_moist"
+  }
+}

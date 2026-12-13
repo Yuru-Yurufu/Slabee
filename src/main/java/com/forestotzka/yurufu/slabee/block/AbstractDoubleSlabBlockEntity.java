@@ -74,8 +74,8 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
                                             Block defaultPositive, Block defaultNegative) {
         super(type, pos, state);
         this.family = family;
-        positiveSlabState = inSlot(defaultPositive.getDefaultState(), Side.POSITIVE, axis());
-        negativeSlabState = inSlot(defaultNegative.getDefaultState(), Side.NEGATIVE, axis());
+        positiveSlabState = inPair(defaultPositive.getDefaultState(), Side.POSITIVE, axis());
+        negativeSlabState = inPair(defaultNegative.getDefaultState(), Side.NEGATIVE, axis());
     }
 
     private @Nullable VerticalSlabAxis axis() {
@@ -88,6 +88,13 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
             return pendingRead.decoded.axis();
         }
         return axis();
+    }
+
+    private BlockState inPair(BlockState state, Side side, @Nullable VerticalSlabAxis axis) {
+        if (side == Side.NEGATIVE && state.isOf(ModBlocks.FARMLAND_SLAB)) {
+            state = ModBlocks.DIRT_SLAB.getDefaultState();
+        }
+        return inSlot(state, side, axis);
     }
 
     private BlockState inSlot(BlockState state, Side side, @Nullable VerticalSlabAxis axis) {
@@ -131,8 +138,8 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
 
     boolean setSlabs(BlockState positive, BlockState negative, boolean positivePlaced, boolean negativePlaced) {
         VerticalSlabAxis axis = restoreAxis();
-        positive = inSlot(positive, Side.POSITIVE, axis);
-        negative = inSlot(negative, Side.NEGATIVE, axis);
+        positive = inPair(positive, Side.POSITIVE, axis);
+        negative = inPair(negative, Side.NEGATIVE, axis);
         if (world != null) {
             positive = MushroomFaces.stacked(positive, negative, positivePlaced, world, pos);
             negative = MushroomFaces.stacked(negative, positive, negativePlaced, world, pos);
@@ -248,8 +255,8 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
         BlockState oldPositive = positiveSlabState;
         BlockState oldNegative = negativeSlabState;
         if (decoded.outcome() == Outcome.DOUBLE) {
-            positiveSlabState = inSlot(decoded.positive().orElseThrow(), Side.POSITIVE, decoded.axis());
-            negativeSlabState = inSlot(decoded.negative().orElseThrow(), Side.NEGATIVE, decoded.axis());
+            positiveSlabState = inPair(decoded.positive().orElseThrow(), Side.POSITIVE, decoded.axis());
+            negativeSlabState = inPair(decoded.negative().orElseThrow(), Side.NEGATIVE, decoded.axis());
         }
 
         if (world != null && world.isClient) {
@@ -394,8 +401,8 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
             return AquaticComponents.installRemaining(server, pos, single);
         }
 
-        BlockState positive = inSlot(data.positive().orElseThrow(), Side.POSITIVE, axis);
-        BlockState negative = inSlot(data.negative().orElseThrow(), Side.NEGATIVE, axis);
+        BlockState positive = inPair(data.positive().orElseThrow(), Side.POSITIVE, axis);
+        BlockState negative = inPair(data.negative().orElseThrow(), Side.NEGATIVE, axis);
         boolean positivePlaced = pending.positivePlaced(positive);
         boolean negativePlaced = pending.negativePlaced(negative);
         if (!ticking && (positivePlaced || negativePlaced)) return false;
@@ -455,8 +462,8 @@ public abstract class AbstractDoubleSlabBlockEntity extends BlockEntity {
         VerticalSlabAxis previous = axis();
         super.setCachedState(state);
         if (family == Family.VERTICAL && previous != axis()) {
-            positiveSlabState = inSlot(positiveSlabState, Side.POSITIVE, axis());
-            negativeSlabState = inSlot(negativeSlabState, Side.NEGATIVE, axis());
+            positiveSlabState = inPair(positiveSlabState, Side.POSITIVE, axis());
+            negativeSlabState = inPair(negativeSlabState, Side.NEGATIVE, axis());
         }
     }
 
