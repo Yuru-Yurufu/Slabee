@@ -3475,8 +3475,6 @@ public class ModBlocks {
     }
 
     public static void registerModBlocks() {
-        Slabee.LOGGER.info("Registering Mod Blocks for " + Slabee.MOD_ID);
-
         ItemGroupEvents.modifyEntriesEvent(ItemGroups.BUILDING_BLOCKS).register(entries -> {
             entries.addAfter(Blocks.OAK_LOG, ModBlocks.OAK_LOG_SLAB);
             entries.addAfter(Blocks.SPRUCE_LOG, ModBlocks.SPRUCE_LOG_SLAB);

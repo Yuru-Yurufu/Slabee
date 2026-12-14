@@ -15,6 +15,6 @@ public class ModBlockEntities {
                     BlockEntityType.Builder.create(DoubleVerticalSlabBlockEntity::new, ModBlocks.DOUBLE_VERTICAL_SLAB_BLOCK).build());
 
     public static void registerModBlockEntities() {
-        Slabee.LOGGER.info("Registering Block Entities for " + Slabee.MOD_ID);
+        // Calling this method initializes the registry entries above.
     }
 }
