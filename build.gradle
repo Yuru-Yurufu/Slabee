@@ -155,6 +155,10 @@ java {
 def jarVersion = "${project.mod_version}+${project.minecraft_version}" +
         (project.findProperty("dev_build") == "false" ? "" : "-dev")
 
+tasks.named("jar") {
+    from("LICENSE")
+}
+
 tasks.named("remapJar") {
     archiveBaseName.set(project.archives_base_name)
     archiveVersion.set(jarVersion)
@@ -185,5 +189,10 @@ publishing {
 }
 
 fabricApi {
-    configureDataGeneration()
+    configureDataGeneration {
+        createSourceSet = true
+        // Recipes are shipped from src/main/resources.
+        addToResources = false
+        outputDirectory = layout.buildDirectory.file("generated/datagen")
+    }
 }

@@ -6,7 +6,6 @@ import com.forestotzka.yurufu.slabee.component.Flammability;
 import com.forestotzka.yurufu.slabee.component.HalfSourceLoot;
 import com.forestotzka.yurufu.slabee.component.SoulSurfaceCondition;
 import com.forestotzka.yurufu.slabee.handler.ModHandlers;
-import com.forestotzka.yurufu.slabee.item.ModItems;
 import net.fabricmc.api.ModInitializer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -17,8 +16,6 @@ public class Slabee implements ModInitializer {
 
     @Override
     public void onInitialize() {
-        LOGGER.info("Hello Fabric world!");
-        ModItems.registerModItems();
         ModBlocks.registerModBlocks();
         ModCreativeTabs.registerItemGroups();
         ModBlockEntities.registerModBlockEntities();

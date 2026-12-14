@@ -3,11 +3,14 @@
     "id": "slabee",
     "version": "${version}",
     "name": "Slabee",
-    "description": "This is the ultimate slab block mod - New Slabs, Vertical Slabs, and Mixable Slabs!",
+    "description": "Adds new slab materials, vertical slabs, and the ability to combine two different slabs in one block space.",
     "authors": [
         "Yurufu"
     ],
-    "contact": {},
+    "contact": {
+        "sources": "https://github.com/Yuru-Yurufu/Slabee",
+        "issues": "https://github.com/Yuru-Yurufu/Slabee/issues"
+    },
     "license": "MIT",
     "icon": "assets/slabee/icon.png",
     "environment": "*",
@@ -17,9 +20,6 @@
         ],
         "main": [
             "com.forestotzka.yurufu.slabee.Slabee"
-        ],
-        "fabric-datagen": [
-            "com.forestotzka.yurufu.slabee.SlabeeDataGenerator"
         ]
     },
     "mixins": [

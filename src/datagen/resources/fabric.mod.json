@@ -1,0 +1,14 @@
+{
+    "schemaVersion": 1,
+    "id": "slabee-datagen",
+    "version": "1.0.0",
+    "name": "Slabee Data Generation",
+    "entrypoints": {
+        "fabric-datagen": [
+            "com.forestotzka.yurufu.slabee.SlabeeDataGenerator"
+        ]
+    },
+    "depends": {
+        "slabee": "*"
+    }
+}
