@@ -66,10 +66,10 @@ import java.util.stream.Stream;
  * 出力：実行フォルダの b4/result.json
  */
 public class B4Perf implements ClientModInitializer {
-    static final int PROCEDURE_VERSION = 3;
+    static final int PROCEDURE_VERSION = 4;
     private static final Logger LOGGER = LoggerFactory.getLogger("SlabeeB4");
 
-    private enum Scenario { IDLE, RENDER, SAVE, BUBBLE, FIRE }
+    private enum Scenario { IDLE, RENDER, SAVE, BUBBLE, FIRE, RANDOM, BURST, SPONGE, FALLING }
 
     private enum Phase {
         WAIT_TITLE, WAIT_WORLD, WARMUP, SETTLE, MEASURE,
@@ -80,6 +80,7 @@ public class B4Perf implements ClientModInitializer {
     private Scenario scenario;
     private B4Bubbles bubbles;
     private B4Fire fire;
+    private B4Work work;
     private int trial;
     private int warmupTicks;
     private int settleTicks;
@@ -124,7 +125,7 @@ public class B4Perf implements ClientModInitializer {
         trial = Integer.parseInt(setting("SLABEE_B4_TRIAL", "1"));
         warmupTicks = 20 * Integer.parseInt(setting("SLABEE_B4_WARMUP_SEC", "600"));
         settleTicks = 20 * Integer.parseInt(setting("SLABEE_B4_SETTLE_SEC", "30"));
-        measureTicks = 20 * Integer.parseInt(setting("SLABEE_B4_MEASURE_SEC", scenario == Scenario.RENDER || scenario == Scenario.BUBBLE || scenario == Scenario.FIRE ? "180" : "300"));
+        measureTicks = 20 * Integer.parseInt(setting("SLABEE_B4_MEASURE_SEC", scenario == Scenario.IDLE || scenario == Scenario.SAVE ? "300" : "180"));
         List<B4Fixtures.Fixture> fixtures = scenario == Scenario.SAVE ? B4Fixtures.SAVE_FIXTURES : B4Fixtures.GRID_FIXTURES;
         if (scenario == Scenario.BUBBLE) {
             bubbles = new B4Bubbles();
@@ -136,6 +137,14 @@ public class B4Perf implements ClientModInitializer {
             fire = new B4Fire();
             fixtures = B4Fire.FIXTURES;
         }
+        work = switch (scenario) {
+            case RANDOM -> new B4Random();
+            case BURST -> new B4Burst();
+            case SPONGE -> new B4Sponge();
+            case FALLING -> new B4Falling();
+            default -> null;
+        };
+        if (work != null) fixtures = B4Work.FIXTURES;
         order = rotate(fixtures, trial - 1);
         B4Probe.enabled = true;
         LOGGER.info("Slabee B4 measurement: scenario={} trial={} order={}", scenario, trial, order.stream().map(B4Fixtures.Fixture::name).toList());
@@ -143,7 +152,12 @@ public class B4Perf implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
         WorldRenderEvents.END.register(context -> onFrame());
         ServerTickEvents.START_SERVER_TICK.register(server -> B4Probe.onServerTickStart());
+        if (work != null) {
+            ServerTickEvents.START_SERVER_TICK.register(server -> work.startTick(server.getOverworld()));
+            ServerTickEvents.END_SERVER_TICK.register(server -> work.endTick(server.getOverworld()));
+        }
         ServerTickEvents.END_SERVER_TICK.register(server -> B4Probe.onServerTickEnd());
+        if (work != null) ServerTickEvents.END_SERVER_TICK.register(server -> work.closeWindow());
     }
 
     private static <T> List<T> rotate(List<T> list, int by) {
@@ -209,6 +223,7 @@ public class B4Perf implements ClientModInitializer {
                 B4Fixtures.Fixture warm = switch (scenario) {
                     case BUBBLE -> B4Bubbles.MIXED;
                     case FIRE -> B4Fire.HORIZONTAL;
+                    case RANDOM, BURST, SPONGE, FALLING -> B4Work.WARMUP;
                     default -> B4Fixtures.WARMUP;
                 };
                 if (!teleported) {
@@ -217,7 +232,7 @@ public class B4Perf implements ClientModInitializer {
                 }
                 camera(client, phaseTicks);
                 if ((bubbles != null && !bubbles.ready) || (fire != null && !fire.ready)) phaseTicks = 0;
-                if (phaseTicks >= warmupTicks) setPhase(Phase.SETTLE);
+                if (work == null ? phaseTicks >= warmupTicks : work.done) setPhase(Phase.SETTLE);
             }
             case SETTLE -> {
                 B4Fixtures.Fixture fixture = order.get(index);
@@ -231,9 +246,9 @@ public class B4Perf implements ClientModInitializer {
                     setPhase(Phase.MEASURE);
                     teleported = true;
                 } else if (phaseTicks > settleTicks + 20 * 60 * 3) {
-                    if (bubbles != null || fire != null) {
+                    if (work != null || bubbles != null || fire != null) {
                         JsonObject error = new JsonObject();
-                        error.addProperty("error", fixture.name() + (fire == null ? " did not settle with all items ticking" : " did not settle with all fires ticking"));
+                        error.addProperty("error", fixture.name() + (work != null ? " did not settle" : fire == null ? " did not settle with all items ticking" : " did not settle with all fires ticking"));
                         results.add(error);
                         setPhase(Phase.FINISH);
                         return;
@@ -246,7 +261,7 @@ public class B4Perf implements ClientModInitializer {
             }
             case MEASURE -> {
                 camera(client, phaseTicks);
-                if (phaseTicks >= measureTicks) {
+                if (work == null ? phaseTicks >= measureTicks : work.done) {
                     results.add(endMeasure(client, order.get(index)));
                     index++;
                     setPhase(index >= order.size() ? Phase.FINISH : Phase.SETTLE);
@@ -320,6 +335,7 @@ public class B4Perf implements ClientModInitializer {
         rules.get(GameRules.DO_WEATHER_CYCLE).set(false, null);
         rules.get(GameRules.DO_MOB_SPAWNING).set(false, null);
         rules.get(GameRules.DO_FIRE_TICK).set(scenario == Scenario.FIRE, null);
+        if (scenario == Scenario.RANDOM) rules.get(GameRules.DO_TILE_DROPS).set(false, null);
         rules.get(GameRules.RANDOM_TICK_SPEED).set(0, null);
         // スポーン地点のチャンクを常に読み込まないようにし、測る fixture のまわりだけを読み込む
         rules.get(GameRules.SPAWN_CHUNK_RADIUS).set(0, null);
@@ -333,9 +349,10 @@ public class B4Perf implements ClientModInitializer {
             world.setWeather(1000000, 0, false, false);
             baseY = world.getTopY(Heightmap.Type.MOTION_BLOCKING, 0, 0);
             List<B4Fixtures.Fixture> toBuild = scenario == Scenario.SAVE ? List.of(order.get(index)) : order;
+            if (work != null) work.build(world, B4Work.WARMUP, baseY);
             for (B4Fixtures.Fixture fixture : toBuild) {
                 long start = System.nanoTime();
-                int placed = B4Fixtures.build(world, baseY, fixture, B4Fixtures.originX(fixture), B4Fixtures.ORIGIN_Z);
+                int placed = work != null ? work.build(world, fixture, baseY) : B4Fixtures.build(world, baseY, fixture, B4Fixtures.originX(fixture), B4Fixtures.ORIGIN_Z);
                 LOGGER.info("Built fixture {} ({} blocks) in {} ms", fixture.name(), placed, (System.nanoTime() - start) / 1_000_000);
             }
         });
@@ -380,10 +397,11 @@ public class B4Perf implements ClientModInitializer {
             player.getAbilities().flying = true;
             player.sendAbilitiesUpdate();
             player.networkHandler.requestTeleport(x, y, z, 0f, pitch);
+            if (work != null && phase == Phase.WARMUP) work.start(server.getOverworld(), fixture, baseY, warmupTicks, false);
             if (fire != null) fire.activate(server.getOverworld(), fixture, baseY);
             if (bubbles != null) bubbles.activate(fixture, baseY);
         };
-        if (bubbles == null && fire == null) server.execute(move);
+        if (bubbles == null && fire == null && work == null) server.execute(move);
         else server.submitAndJoin(move);
         teleported = true;
         stableTicks = 0;
@@ -398,8 +416,8 @@ public class B4Perf implements ClientModInitializer {
         int completed = client.worldRenderer.getCompletedChunkCount();
         int loaded = world.getChunkManager().getLoadedChunkCount();
         // Burning and restoring wool continuously dirties render sections.
-        if (fire != null) {
-            stableTicks = loaded == lastLoadedChunks && fixtureChunksLoaded(client, order.get(index)) && fire.ready
+        if (fire != null || work != null) {
+            stableTicks = loaded == lastLoadedChunks && fixtureChunksLoaded(client, order.get(index)) && (work != null || fire.ready)
                     ? stableTicks + 1 : 0;
             lastLoadedChunks = loaded;
             return stableTicks >= 40;
@@ -427,7 +445,9 @@ public class B4Perf implements ClientModInitializer {
         lastFrameNanos = 0;
         frameRecording = true;
         measureStartNanos = System.nanoTime();
-        if (fire != null) {
+        if (work != null) {
+            server.submitAndJoin(() -> work.start(server.getOverworld(), order.get(index), baseY, measureTicks, true));
+        } else if (fire != null) {
             server.submitAndJoin(() -> {
                 fire.begin(server.getOverworld());
                 B4Probe.start();
@@ -447,7 +467,10 @@ public class B4Perf implements ClientModInitializer {
         IntegratedServer server = client.getServer();
         JsonObject o = new JsonObject();
         B4Probe.Sample sample;
-        if (fire != null) {
+        if (work != null) {
+            sample = work.sample;
+            o.add("work", work.results());
+        } else if (fire != null) {
             sample = server.submit(() -> {
                 B4Probe.Sample stopped = B4Probe.stop();
                 o.add("fire", fire.finish(server.getOverworld()));
@@ -480,7 +503,7 @@ public class B4Perf implements ClientModInitializer {
                 for (Entity ignored : world.iterateEntities()) entities++;
                 o.addProperty("entities", entities);
             };
-            if (bubbles == null && fire == null) countWorld.run();
+            if (bubbles == null && fire == null && work == null) countWorld.run();
             else server.submitAndJoin(countWorld);
         }
         // 生データ（マイクロ秒）。集計は測定スクリプトが行う
