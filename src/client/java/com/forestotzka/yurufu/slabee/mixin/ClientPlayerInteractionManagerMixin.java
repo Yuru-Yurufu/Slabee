@@ -3,14 +3,13 @@ package com.forestotzka.yurufu.slabee.mixin;
 import com.forestotzka.yurufu.slabee.SlabeeUtils;
 import com.forestotzka.yurufu.slabee.block.*;
 import com.forestotzka.yurufu.slabee.component.BreakTargeting;
-import com.forestotzka.yurufu.slabee.component.ComponentContainer;
 import com.forestotzka.yurufu.slabee.component.ComponentLookup;
 import com.forestotzka.yurufu.slabee.component.ComponentMutations;
-import com.forestotzka.yurufu.slabee.component.ComponentRef;
+import com.forestotzka.yurufu.slabee.component.VanillaDoubleSlabs;
+import com.forestotzka.yurufu.slabee.handler.ClientBreakOverlays;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
-import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.network.ClientPlayerInteractionManager;
@@ -18,6 +17,7 @@ import net.minecraft.client.network.SequencedPacketCreator;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.client.sound.SoundManager;
 import net.minecraft.client.world.ClientWorld;
+import net.minecraft.network.packet.Packet;
 import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
 import net.minecraft.sound.BlockSoundGroup;
 import net.minecraft.sound.SoundCategory;
@@ -34,7 +34,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.Objects;
-import java.util.Optional;
 
 @Mixin(ClientPlayerInteractionManager.class)
 public abstract class ClientPlayerInteractionManagerMixin implements ClientPlayerInteractionManagerAccessor {
@@ -46,7 +45,19 @@ public abstract class ClientPlayerInteractionManagerMixin implements ClientPlaye
 
     @Shadow protected abstract boolean isCurrentlyBreaking(BlockPos pos);
 
+    @Shadow public abstract void cancelBlockBreaking();
+
+    @Shadow public abstract boolean attackBlock(BlockPos pos, Direction direction);
+
     @Shadow private boolean breakingBlock;
+    @Unique private BlockState slabee$miningPair;
+
+    @Inject(method = "method_41930", at = @At("HEAD"))
+    private void rememberPair(BlockState state, BlockPos pos, Direction side, int sequence,
+                              CallbackInfoReturnable<Packet<?>> cir) {
+        slabee$miningPair = ClientBreakOverlays.supportsVanillaPairs()
+                && VanillaDoubleSlabs.tracksMining(state, client.world, pos) ? state : null;
+    }
 
     @Shadow @Final private MinecraftClient client;
 
@@ -60,6 +71,13 @@ public abstract class ClientPlayerInteractionManagerMixin implements ClientPlaye
         if (world == null) return;
 
         BlockState blockState = world.getBlockState(pos);
+        if (breakingBlock && slabee$miningPair != null && pos.equals(getCurrentBreakingPos()) && blockState != slabee$miningPair) {
+            cancelBlockBreaking();
+            slabee$miningPair = null;
+            // Cancelling keeps the position, so vanilla would go on without telling the server about the new block.
+            cir.setReturnValue(attackBlock(pos, direction));
+            return;
+        }
         if (SlabeeUtils.isDoubleSlab(blockState)) {
             BlockState topSlab;
             BlockState bottomSlab;
@@ -133,7 +151,7 @@ public abstract class ClientPlayerInteractionManagerMixin implements ClientPlaye
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/block/Block;onBreak(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/BlockState;Lnet/minecraft/entity/player/PlayerEntity;)Lnet/minecraft/block/BlockState;",
-                    shift = At.Shift.AFTER
+                    shift = At.Shift.BEFORE
             ),
             cancellable = true
     )
@@ -141,19 +159,24 @@ public abstract class ClientPlayerInteractionManagerMixin implements ClientPlaye
         // スニーク中は、サーバーと同じ計算（BreakTargeting・stateAfterRemoval）で残る側を先に表示する
         World world = client.world;
         ClientPlayerEntity player = client.player;
-        if (world == null || player == null || !player.isSneaking()) {
-            return;
-        }
+        if (world == null || player == null) return;
         BlockState blockState = world.getBlockState(pos);
-        if (!SlabeeUtils.isDoubleSlab(blockState)) {
+        if (blockState.isOf(Blocks.MOVING_PISTON) && ClientBreakOverlays.supportsVanillaPairs()
+                && VanillaDoubleSlabs.movingPair(world.getBlockEntity(pos))) {
+            cir.setReturnValue(false);
             return;
         }
-        Optional<ComponentContainer> container = ComponentLookup.resolve(world, pos, blockState);
-        if (container.isEmpty() || !container.get().isDouble()) {
-            return;
+        if (!ClientBreakOverlays.canSplit(blockState)) return;
+        boolean vanillaPair = !blockState.hasBlockEntity();
+        if (!vanillaPair && !player.isSneaking()) return;
+        BlockState stayState = Blocks.AIR.getDefaultState();
+        if (player.isSneaking()) {
+            var cell = ComponentLookup.resolveHalves(world, pos, blockState).orElse(null);
+            if (cell == null) return;
+            stayState = ComponentMutations.stateAfterRemoval(world, cell, BreakTargeting.select(player, cell));
         }
-        ComponentRef broken = BreakTargeting.select(player, container.get());
-        BlockState stayState = ComponentMutations.stateAfterRemoval(world, container.get(), broken);
+        // The server sends the break sound and particles for the selected half (or both).
+        if (!vanillaPair) blockState.getBlock().onBreak(world, pos, blockState, player);
 
         boolean bl = world.setBlockState(pos, stayState, 11);
         if (bl) {

@@ -12,6 +12,7 @@ import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.FireBlock;
+import net.minecraft.block.enums.SlabType;
 import net.minecraft.fluid.Fluids;
 import net.minecraft.registry.Registries;
 import net.minecraft.server.world.ServerWorld;
@@ -34,6 +35,23 @@ public class IgnitionGameTests implements FabricGameTest {
     private static final FireBlockInvoker FIRE = (FireBlockInvoker) Blocks.FIRE;
     private static final LavaFluidInvoker LAVA = (LavaFluidInvoker) Fluids.LAVA;
     private static final BlockPos CENTER = new BlockPos(2, 5, 2);
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "ignition")
+    public void vanillaDoubleUsesOriginalFuelOnEveryFace(TestContext ctx) {
+        var world = ctx.getWorld();
+        var pos = ctx.getAbsolutePos(CENTER.up(15));
+        for (var slab : new Block[]{Blocks.OAK_SLAB, Blocks.BAMBOO_MOSAIC_SLAB, Blocks.CRIMSON_SLAB, Blocks.WARPED_SLAB,
+                Blocks.PETRIFIED_OAK_SLAB, Blocks.STONE_SLAB}) {
+            var full = slab.getDefaultState().with(Properties.SLAB_TYPE, SlabType.DOUBLE);
+            world.setBlockState(pos, full);
+            var material = ModBlockMap.toOriginal(slab);
+            for (var face : Direction.values()) {
+                ctx.assertTrue(FIRE.airChance(world, pos.offset(face)) == FlammableBlockRegistry.getDefaultInstance().get(material).getBurnChance()
+                        && LAVA.canLight(world, pos.offset(face)) == material.getDefaultState().isBurnable(), slab + "/" + face);
+            }
+        }
+        ctx.complete();
+    }
+
     private static final Map<Direction, BooleanProperty> FACES = Map.of(
             Direction.NORTH, FireBlock.NORTH, Direction.SOUTH, FireBlock.SOUTH,
             Direction.WEST, FireBlock.WEST, Direction.EAST, FireBlock.EAST, Direction.UP, FireBlock.UP);

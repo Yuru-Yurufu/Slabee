@@ -24,7 +24,7 @@ import java.util.Optional;
  * （{@link BlockView#getBlockEntityRenderData}）から読むので、チャンクの組み立て中でも Block Entity に直接触らない。
  *
  * <p>ハーフとして扱わないもの（空を返す）：ハーフ以外のブロック、バニラの TYPE=DOUBLE と縦の IS_DOUBLE=true
- * （Slabee の重ね置きでは作られない1マスのブロック）、Block Entity が読めないダブルハーフ、
+ * （対象素材の横ダブルは resolveHalves で読む）、Block Entity が読めないダブルハーフ、
  * 中身が形の系統と合わないダブルハーフ（例：横のダブルハーフに縦のハーフ）。修復は Stage 6 の保存・移行で扱う。
  */
 public final class ComponentLookup {
@@ -59,6 +59,16 @@ public final class ComponentLookup {
             return Optional.of(single(pos, ContainerKind.VERTICAL_SLAB, state.get(VerticalSlabBlock.FACING), state));
         }
         return Optional.empty();
+    }
+
+    /** Include vanilla pairs only for operations that act on individual halves. */
+    public static Optional<ComponentContainer> resolveHalves(BlockView world, BlockPos pos, BlockState state) {
+        if (!VanillaDoubleSlabs.contains(state)) return resolve(world, pos, state);
+        var kind = ContainerKind.DOUBLE_SLAB;
+        var axis = Direction.Axis.Y;
+        var top = doubleComponent(pos, kind, axis, ComponentLocation.POSITIVE, state).orElseThrow();
+        var bottom = doubleComponent(pos, kind, axis, ComponentLocation.NEGATIVE, state).orElseThrow();
+        return Optional.of(new ComponentContainer(pos, kind, axis, List.of(top, bottom)));
     }
 
     /** {@code location} のハーフ。単体には {@link ComponentLocation#SINGLE}、ダブルハーフには POSITIVE／NEGATIVE だけがある */

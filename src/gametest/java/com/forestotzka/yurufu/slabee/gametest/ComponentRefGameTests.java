@@ -109,13 +109,15 @@ public class ComponentRefGameTests implements FabricGameTest {
         context.complete();
     }
 
-    /** 同じ素材を重ねても Slabee のダブルハーフになり、2つのハーフとして読める */
+    /** 同じ石を重ねたバニラのダブルも、片側操作では2つのハーフとして読める */
     @GameTest(templateName = EMPTY_STRUCTURE)
     public void sameMaterialDoubleHasTwoComponents(TestContext context) {
         context.setBlockState(POS, Blocks.STONE_SLAB.getDefaultState().with(SlabBlock.TYPE, SlabType.BOTTOM));
         placeItemOn(context, Blocks.STONE_SLAB, POS, Direction.UP, new Vec3d(0.5, 0.5, 0.5));
 
-        ComponentContainer container = resolve(context, POS);
+        var state = context.getBlockState(POS);
+        expectState(context, POS, Blocks.STONE_SLAB.getDefaultState().with(SlabBlock.TYPE, SlabType.DOUBLE));
+        var container = ComponentLookup.resolveHalves(context.getWorld(), context.getAbsolutePos(POS), state).orElseThrow();
         expect(context, container.isDouble() && container.components().size() == 2, "2つのハーフ", container);
         expect(context, container.components().get(0).block() == Blocks.STONE_SLAB
                 && container.components().get(1).block() == Blocks.STONE_SLAB, "両方とも石", container);

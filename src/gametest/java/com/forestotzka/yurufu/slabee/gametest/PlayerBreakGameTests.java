@@ -85,6 +85,32 @@ public class PlayerBreakGameTests implements FabricGameTest {
         context.complete();
     }
 
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void naturalDoubleBreakMatchesLegacyMiningAndLoot(TestContext ctx) {
+        var slab = Blocks.STONE_SLAB;
+        var full = slab.getDefaultState().with(SlabBlock.TYPE, SlabType.DOUBLE);
+        var pos = ctx.getAbsolutePos(POS);
+        var world = ctx.getWorld();
+        var pick = new ItemStack(Items.IRON_PICKAXE);
+        var player = survivalPlayer(ctx, pick);
+        for (var tool : new ItemStack[]{ItemStack.EMPTY, pick}) {
+            player.setStackInHand(Hand.MAIN_HAND, tool);
+            for (boolean sneak : new boolean[]{true, false}) {
+                player.setSneaking(sneak);
+                placeDouble(ctx, POS, slab, slab);
+                float old = ctx.getBlockState(POS).calcBlockBreakingDelta(player, world, pos);
+                ctx.setBlockState(POS, full);
+                ctx.assertTrue(full.calcBlockBreakingDelta(player, world, pos) == old, "適正・不適正道具の採掘時間");
+            }
+            player.interactionManager.tryBreakBlock(pos);
+            ctx.expectBlock(Blocks.AIR, POS);
+            int count = tool.isEmpty() ? 0 : 2;
+            ctx.assertTrue(itemCount(ctx, Items.STONE_SLAB) == count && mined(player, slab) == count, "両側のドロップと統計");
+        }
+        ctx.assertTrue(pick.getDamage() == 1, "通常破壊の道具消耗は一回");
+        ctx.complete();
+    }
+
     /** クリエイティブで壊す → ドロップなし、道具の耐久値も減らない */
     @GameTest(templateName = EMPTY_STRUCTURE)
     public void creativeBreakDropsNothing(TestContext context) {

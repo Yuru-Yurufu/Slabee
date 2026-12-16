@@ -31,6 +31,42 @@ import static com.forestotzka.yurufu.slabee.gametest.SlabeeTestUtil.rolls;
 public class CombustionGameTests implements FabricGameTest {
     private static final BlockPos CENTER = new BlockPos(2, 4, 2);
 
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "combustion")
+    public void vanillaOakBurnsBySlot(TestContext ctx) {
+        var world = ctx.getWorld();
+        var pos = ctx.getAbsolutePos(CENTER);
+        var oak = Blocks.OAK_SLAB.getDefaultState();
+        var full = oak.with(SlabBlock.TYPE, SlabType.DOUBLE);
+        world.setBlockState(pos.down(), Blocks.STONE.getDefaultState());
+        for (var expected : new BlockState[]{oak.with(SlabBlock.TYPE, SlabType.TOP), oak.with(SlabBlock.TYPE, SlabType.BOTTOM),
+                Blocks.FIRE.getDefaultState().with(FireBlock.AGE, 8), Blocks.AIR.getDefaultState()}) {
+            world.setBlockState(pos, full);
+            var random = rolls(expected == oak.with(SlabBlock.TYPE, SlabType.TOP) ? 99 : 0,
+                    expected == oak.with(SlabBlock.TYPE, SlabType.BOTTOM) ? 99 : 0, expected.isAir() ? 5 : 4, 4);
+            var result = FireComponents.burn(world, pos, full, Direction.NORTH, 100, random, 7);
+            ctx.assertTrue(result.finalState() == expected && world.getBlockState(pos) == expected, "木の燃焼後 " + expected);
+        }
+
+        // The scheduled fire contacts the pair from below, so only its bottom can burn.
+        var fire = pos.down();
+        world.setBlockState(fire.down(), Blocks.NETHERRACK.getDefaultState());
+        world.setBlockState(pos, full);
+        world.setBlockState(fire, Blocks.FIRE.getDefaultState());
+        var rule = world.getGameRules().get(GameRules.DO_FIRE_TICK);
+        boolean saved = rule.get();
+        try {
+            rule.set(true, world.getServer());
+            world.getBlockState(fire).scheduledTick(world, fire, new CheckedRandom(0) {
+                @Override public int nextInt(int bound) { return 0; }
+            });
+        } finally {
+            rule.set(saved, world.getServer());
+        }
+        ctx.assertTrue(world.getBlockState(pos) == oak.with(SlabBlock.TYPE, SlabType.TOP), "下からの着火");
+        ctx.assertTrue(world.getEntitiesByClass(ItemEntity.class, new Box(pos).expand(1), e -> true).isEmpty(), "燃焼ドロップ");
+        ctx.complete();
+    }
+
     private static void woodenPair(ServerWorld world, BlockPos pos) {
         pair(world, pos, Direction.UP, half(Blocks.OAK_LOG, Direction.UP), half(Blocks.WHITE_WOOL, Direction.DOWN));
     }

@@ -3,9 +3,11 @@ package com.forestotzka.yurufu.slabee.mixin;
 import com.forestotzka.yurufu.slabee.block.AbstractDoubleSlabBlock;
 import com.forestotzka.yurufu.slabee.block.DoubleSlabUtils;
 import com.forestotzka.yurufu.slabee.block.ModBlocks;
+import com.forestotzka.yurufu.slabee.component.VanillaDoubleSlabs;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.SlabBlock;
 import net.minecraft.block.enums.SlabType;
+import net.minecraft.component.DataComponentTypes;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.ItemPlacementContext;
 import net.minecraft.item.ItemStack;
@@ -32,14 +34,26 @@ public abstract class SlabBlockMixin extends BlockMixin {
         BlockState oldState = world.getBlockState(pos);
 
         if (slabee$canStack(oldState, ctx.getStack())) {
+            if (oldState.get(TYPE) == SlabType.DOUBLE) {
+                cir.setReturnValue(null);
+                return;
+            }
             BlockState added = ((BlockItem) ctx.getStack().getItem()).getBlock().getDefaultState()
                     .with(TYPE, oldState.get(TYPE) == SlabType.TOP ? SlabType.BOTTOM : SlabType.TOP);
-            if (DoubleSlabUtils.canPlace(ctx, oldState, added)) {
-                cir.setReturnValue(AbstractDoubleSlabBlock.stack(world, pos, oldState, added,
-                        oldState.get(SlabBlock.TYPE) == SlabType.TOP, ModBlocks.DOUBLE_SLAB_BLOCK.getDefaultState()));
-            } else {
-                cir.setReturnValue(oldState);
+            var properties = ctx.getStack().get(DataComponentTypes.BLOCK_STATE);
+            if (properties != null) {
+                added = properties.applyToState(added).with(TYPE, added.get(TYPE)).with(SlabBlock.WATERLOGGED, false);
             }
+            if (!DoubleSlabUtils.canPlace(ctx, oldState, added)) {
+                cir.setReturnValue(null);
+                return;
+            }
+            if (VanillaDoubleSlabs.canCombine(oldState, added)) {
+                cir.setReturnValue(oldState.with(TYPE, SlabType.DOUBLE).with(SlabBlock.WATERLOGGED, false));
+                return;
+            }
+            cir.setReturnValue(AbstractDoubleSlabBlock.stack(world, pos, oldState, added,
+                    oldState.get(TYPE) == SlabType.TOP, ModBlocks.DOUBLE_SLAB_BLOCK.getDefaultState()));
         }
     }
 

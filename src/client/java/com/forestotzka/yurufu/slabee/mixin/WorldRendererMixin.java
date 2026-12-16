@@ -1,7 +1,5 @@
 package com.forestotzka.yurufu.slabee.mixin;
 
-import com.forestotzka.yurufu.slabee.SlabeeUtils;
-import com.forestotzka.yurufu.slabee.block.AbstractDoubleSlabBlockEntity;
 import com.forestotzka.yurufu.slabee.component.BreakTargeting;
 import com.forestotzka.yurufu.slabee.component.ComponentContainer;
 import com.forestotzka.yurufu.slabee.component.ComponentLocation;
@@ -53,8 +51,8 @@ public abstract class WorldRendererMixin {
     @WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/block/BlockRenderManager;renderDamage(Lnet/minecraft/block/BlockState;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/world/BlockRenderView;Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumer;)V"))
     private void drawHalfDamage(BlockRenderManager renderer, BlockState state, BlockPos pos, BlockRenderView view,
                                 MatrixStack matrices, VertexConsumer vertices, Operation<Void> original) {
-        if (SlabeeUtils.isDoubleSlab(state)) {
-            ComponentContainer cell = ComponentLookup.resolve(view, pos, state).orElse(null);
+        if (ClientBreakOverlays.canSplit(state)) {
+            ComponentContainer cell = ComponentLookup.resolveHalves(view, pos, state).orElse(null);
             if (cell != null) {
                 BreakOverlay.Stages stages = BreakOverlay.Stages.collect(blockBreakingProgressions.get(pos.asLong()),
                         info -> ClientBreakOverlays.side(client, info, cell));
@@ -94,11 +92,11 @@ public abstract class WorldRendererMixin {
     @Inject(method = "drawBlockOutline", at = @At("HEAD"), cancellable = true)
     private void onDrawBlockOutline(MatrixStack matrices, VertexConsumer vertexConsumer, Entity entity, double cameraX, double cameraY, double cameraZ, BlockPos pos, BlockState state, CallbackInfo ci) {
         PlayerEntity player = client.player;
-        if (player != null && player.isSneaking() && SlabeeUtils.isDoubleSlab(state) && world != null) {
-            ComponentContainer cell = ComponentLookup.resolve(world, pos, state).orElse(null);
-            if (cell == null || !(world.getBlockEntity(pos) instanceof AbstractDoubleSlabBlockEntity halves)) return;
+        if (player != null && player.isSneaking() && ClientBreakOverlays.canSplit(state) && world != null) {
+            ComponentContainer cell = ComponentLookup.resolveHalves(world, pos, state).orElse(null);
+            if (cell == null) return;
             ComponentRef target = BreakTargeting.select(player, cell);
-            VoxelShape shape = target.location() == ComponentLocation.POSITIVE ? halves.getPositiveOutlineShape() : halves.getNegativeOutlineShape();
+            VoxelShape shape = BreakTargeting.outline(world, state, target);
             WorldRendererAccessor.drawCuboidShapeOutline(matrices, vertexConsumer, shape, pos.getX() - cameraX, pos.getY() - cameraY, pos.getZ() - cameraZ, 0.0F, 0.0F, 0.0F, 0.4F);
             ci.cancel();
         }

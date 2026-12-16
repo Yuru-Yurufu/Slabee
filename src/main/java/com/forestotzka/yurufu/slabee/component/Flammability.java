@@ -41,7 +41,7 @@ public final class Flammability {
 
     /** face は対象セルから火へ向かう外面。単体はバニラと同じくどの方向でも届く。 */
     public static List<ComponentRef> contacted(BlockView world, BlockPos pos, BlockState state, Direction face) {
-        var cell = ComponentLookup.resolve(world, pos, state).orElse(null);
+        var cell = ComponentLookup.resolveHalves(world, pos, state).orElse(null);
         if (cell == null) return List.of();
         if (!cell.isDouble() || cell.axis() != face.getAxis()) return cell.components();
         var positive = cell.components().getFirst();
@@ -60,6 +60,9 @@ public final class Flammability {
 
     /** 空きセルへの延焼にはバニラと同じく接触先の最大値を使う。 */
     public static int burnChance(BlockView world, BlockPos pos, BlockState state, Direction face) {
+        if (VanillaDoubleSlabs.contains(state)) {
+            return FlammableBlockRegistry.getDefaultInstance().get(ModBlockMap.toOriginal(state.getBlock())).getBurnChance();
+        }
         int chance = 0;
         for (var half : contacted(world, pos, state, face)) {
             chance = Math.max(chance, rates(half).getBurnChance());
@@ -68,6 +71,7 @@ public final class Flammability {
     }
 
     public static boolean lavaCanIgnite(BlockView world, BlockPos pos, BlockState state, Direction face) {
+        if (VanillaDoubleSlabs.contains(state)) return ModBlockMap.toOriginal(state.getBlock()).getDefaultState().isBurnable();
         for (var half : contacted(world, pos, state, face)) {
             if (material(half).getDefaultState().isBurnable()) return true;
         }

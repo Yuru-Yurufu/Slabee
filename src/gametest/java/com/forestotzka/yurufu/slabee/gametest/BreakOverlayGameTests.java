@@ -10,6 +10,9 @@ import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.fabricmc.fabric.impl.networking.ChannelInfoHolder;
 import net.fabricmc.fabric.impl.networking.RegistrationPayload;
 import net.minecraft.block.Blocks;
+import net.minecraft.block.SlabBlock;
+import net.minecraft.block.entity.PistonBlockEntity;
+import net.minecraft.block.enums.SlabType;
 import net.minecraft.entity.player.BlockBreakingInfo;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
@@ -50,10 +53,15 @@ public class BreakOverlayGameTests implements FabricGameTest {
         final List<BreakOverlay> overlays = new ArrayList<>();
         final List<BlockBreakingProgressS2CPacket> progress = new ArrayList<>();
         int ready;
+        int vanillaPairs;
         final BlockPos pos;
         final ClientConnection connection;
 
         Peer(TestContext context, String name, boolean supported) {
+            this(context, name, supported, false);
+        }
+
+        Peer(TestContext context, String name, boolean supported, boolean nativePairs) {
             ServerWorld world = context.getWorld();
             pos = context.getAbsolutePos(POS);
             ConnectedClientData data = ConnectedClientData.createDefault(new GameProfile(UUID.randomUUID(), name), false);
@@ -65,6 +73,7 @@ public class BreakOverlayGameTests implements FabricGameTest {
                         overlays.add(overlay);
                     }
                     if (packet instanceof CustomPayloadS2CPacket custom && custom.payload() instanceof BreakOverlay.Ready) ready++;
+                    if (packet instanceof CustomPayloadS2CPacket custom && custom.payload() instanceof BreakOverlay.VanillaPairs) vanillaPairs++;
                     if (packet instanceof BlockBreakingProgressS2CPacket vanilla) progress.add(vanilla);
                     super.send(packet, callbacks, flush);
                 }
@@ -74,6 +83,8 @@ public class BreakOverlayGameTests implements FabricGameTest {
                 ((ChannelInfoHolder) connection).fabric_getPendingChannelsNames(NetworkPhase.PLAY)
                         .addAll(List.of(BreakOverlay.ID.id(), BreakOverlay.Ready.ID.id()));
             }
+            if (nativePairs) ((ChannelInfoHolder) connection).fabric_getPendingChannelsNames(NetworkPhase.PLAY)
+                    .add(BreakOverlay.VanillaPairs.ID.id());
             world.getServer().getPlayerManager().onPlayerConnect(connection, player, data);
             player.changeGameMode(GameMode.SURVIVAL);
             aim(context, 0.75);
@@ -219,6 +230,78 @@ public class BreakOverlayGameTests implements FabricGameTest {
             miner.player.teleport(nether, 0.5, 70, 0.5, 0, 0);
             var sides = viewer.overlays.stream().map(BreakOverlay::side).toList();
             context.assertTrue(sides.equals(List.of(Side.POSITIVE, Side.END)), "移動元のヒビを消す " + sides);
+        }
+        context.complete();
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void movingPairEndsRemoteCracksAndRejectsLateStop(TestContext context) {
+        var state = Blocks.STONE_SLAB.getDefaultState().with(SlabBlock.TYPE, SlabType.DOUBLE);
+        try (Peer miner = new Peer(context, "Miner", true, true); Peer viewer = new Peer(context, "Viewer", true, true)) {
+            context.assertTrue(miner.vanillaPairs == 1 && viewer.vanillaPairs == 1, "接続時に新形式の対応を通知");
+            for (boolean delayed : List.of(false, true)) {
+                context.setBlockState(POS, state);
+                miner.player.setSneaking(true);
+                miner.action(Action.START_DESTROY_BLOCK);
+                if (delayed) miner.action(Action.STOP_DESTROY_BLOCK);
+                var moving = Blocks.MOVING_PISTON.getDefaultState();
+                context.setBlockState(POS, moving);
+                context.getWorld().addBlockEntity(new PistonBlockEntity(miner.pos, moving, state, Direction.EAST, true, false));
+                context.assertTrue(!miner.player.interactionManager.tryBreakBlock(miner.pos), "運搬中の二枚は直接壊せない");
+                if (!delayed) miner.action(Action.STOP_DESTROY_BLOCK);
+                miner.player.interactionManager.update();
+                context.setBlockState(POS, Blocks.PISTON_HEAD);
+                for (int i = 0; i < 120; i++) miner.player.interactionManager.update();
+                context.expectBlock(Blocks.PISTON_HEAD, POS);
+                var sides = viewer.overlays.stream().map(BreakOverlay::side).toList();
+                context.assertTrue(sides.equals(List.of(Side.POSITIVE, Side.END)), "移動時のヒビ " + sides);
+                viewer.overlays.clear();
+            }
+            var moving = Blocks.MOVING_PISTON.getDefaultState();
+            context.setBlockState(POS, moving);
+            context.getWorld().addBlockEntity(new PistonBlockEntity(miner.pos, moving, state, Direction.EAST, true, false));
+            miner.action(Action.START_DESTROY_BLOCK);
+            context.setBlockState(POS, state);
+            miner.player.interactionManager.update();
+            miner.action(Action.STOP_DESTROY_BLOCK);
+            SlabeeTestUtil.expectState(context, POS, state);
+        }
+        context.complete();
+    }
+
+    // Holding the button keeps mining the same position without sending START again.
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void blockReplacingMovedPairCanBeMined(TestContext context) {
+        var pair = Blocks.STONE_SLAB.getDefaultState().with(SlabBlock.TYPE, SlabType.DOUBLE);
+        for (boolean released : new boolean[]{false, true}) {
+            try (Peer miner = new Peer(context, "Miner", true)) {
+                context.setBlockState(POS, pair);
+                miner.action(Action.START_DESTROY_BLOCK);
+                for (int i = 0; i < 120; i++) miner.player.interactionManager.update();
+                context.setBlockState(POS, Blocks.PISTON_HEAD);
+                miner.action(released ? Action.ABORT_DESTROY_BLOCK : Action.STOP_DESTROY_BLOCK);
+                context.expectBlock(Blocks.PISTON_HEAD, POS);
+                for (int i = 0; i < 120; i++) miner.player.interactionManager.update();
+                context.expectBlock(Blocks.PISTON_HEAD, POS);
+                miner.action(Action.STOP_DESTROY_BLOCK);
+                context.expectBlock(Blocks.AIR, POS);
+            }
+        }
+        context.complete();
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void blocksFedIntoMinedPairPositionCanBeMined(TestContext context) {
+        var pair = Blocks.STONE_SLAB.getDefaultState().with(SlabBlock.TYPE, SlabType.DOUBLE);
+        try (Peer miner = new Peer(context, "Miner", true)) {
+            context.setBlockState(POS, pair);
+            miner.action(Action.START_DESTROY_BLOCK);
+            for (var next : List.of(pair, Blocks.STONE.getDefaultState(), pair)) {
+                context.setBlockState(POS, next);
+                for (int i = 0; i < 250; i++) miner.player.interactionManager.update();
+                miner.action(Action.STOP_DESTROY_BLOCK);
+                context.expectBlock(Blocks.AIR, POS);
+            }
         }
         context.complete();
     }

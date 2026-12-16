@@ -4,11 +4,11 @@ import com.forestotzka.yurufu.slabee.SlabeeUtils;
 import com.forestotzka.yurufu.slabee.block.*;
 import com.forestotzka.yurufu.slabee.block.enums.VerticalSlabAxis;
 import com.forestotzka.yurufu.slabee.component.LoweredBlocks;
+import com.forestotzka.yurufu.slabee.handler.ClientBreakOverlays;
 import com.forestotzka.yurufu.slabee.handler.PredictedPlantBreaks;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.forestotzka.yurufu.slabee.component.BreakTargeting;
-import com.forestotzka.yurufu.slabee.component.ComponentLocation;
 import com.forestotzka.yurufu.slabee.component.ComponentLookup;
 import com.forestotzka.yurufu.slabee.component.ComponentRef;
 import net.minecraft.block.BlockState;
@@ -51,8 +51,8 @@ public abstract class ParticleManagerMixin {
             target = "Lnet/minecraft/block/BlockState;getOutlineShape(Lnet/minecraft/world/BlockView;Lnet/minecraft/util/math/BlockPos;)Lnet/minecraft/util/shape/VoxelShape;"))
     private VoxelShape plantParticleShape(BlockState state, BlockView view, BlockPos pos, Operation<VoxelShape> original) {
         ComponentRef target = slabee$sneakTarget(pos, state);
-        if (target != null && world.getBlockEntity(pos) instanceof AbstractDoubleSlabBlockEntity halves) {
-            return target.location() == ComponentLocation.POSITIVE ? halves.getPositiveOutlineShape() : halves.getNegativeOutlineShape();
+        if (target != null) {
+            return BreakTargeting.outline(world, state, target);
         }
         return LoweredBlocks.outline(view, pos, state, original.call(state, view, pos));
     }
@@ -61,8 +61,8 @@ public abstract class ParticleManagerMixin {
     @Unique
     private @Nullable ComponentRef slabee$sneakTarget(BlockPos pos, BlockState state) {
         PlayerEntity player = MinecraftClient.getInstance().player;
-        if (player == null || !player.isSneaking() || !SlabeeUtils.isDoubleSlab(state)) return null;
-        return ComponentLookup.resolve(world, pos, state).map(cell -> BreakTargeting.select(player, cell)).orElse(null);
+        if (player == null || !player.isSneaking() || !ClientBreakOverlays.canSplit(state)) return null;
+        return ComponentLookup.resolveHalves(world, pos, state).map(cell -> BreakTargeting.select(player, cell)).orElse(null);
     }
 
     @Inject(

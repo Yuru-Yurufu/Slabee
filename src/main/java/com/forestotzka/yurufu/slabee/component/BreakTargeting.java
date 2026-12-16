@@ -1,10 +1,14 @@
 package com.forestotzka.yurufu.slabee.component;
 
+import com.forestotzka.yurufu.slabee.block.AbstractDoubleSlabBlockEntity;
+import net.minecraft.block.BlockState;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 
+import net.minecraft.util.shape.VoxelShape;
+import net.minecraft.world.BlockView;
 import java.util.List;
 
 /**
@@ -21,6 +25,14 @@ public final class BreakTargeting {
     private static final List<Box> CELL = List.of(new Box(0.0, 0.0, 0.0, 1.0, 1.0, 1.0));
 
     private BreakTargeting() {}
+
+    public static VoxelShape outline(BlockView world, BlockState outer, ComponentRef half) {
+        if (outer.hasBlockEntity()
+                && world.getBlockEntity(half.pos()) instanceof AbstractDoubleSlabBlockEntity entity) {
+            return half.location() == ComponentLocation.POSITIVE ? entity.getPositiveOutlineShape() : entity.getNegativeOutlineShape();
+        }
+        return half.state().getOutlineShape(world, half.pos());
+    }
 
     public static ComponentRef select(PlayerEntity player, ComponentContainer container) {
         if (!container.isDouble()) {

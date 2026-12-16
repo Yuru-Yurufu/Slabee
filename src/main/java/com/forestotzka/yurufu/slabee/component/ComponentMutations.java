@@ -2,6 +2,7 @@ package com.forestotzka.yurufu.slabee.component;
 
 import com.forestotzka.yurufu.slabee.SlabeeUtils;
 import com.forestotzka.yurufu.slabee.block.AbstractDoubleSlabBlockEntity;
+import com.forestotzka.yurufu.slabee.block.ModBlocks;
 import com.forestotzka.yurufu.slabee.block.VerticalSlabBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
@@ -61,7 +62,7 @@ public final class ComponentMutations {
                                                      MutationCause cause, Runnable drain) {
         Objects.requireNonNull(cause, "cause");
         BlockState current = world.getBlockState(pos);
-        ComponentContainer container = ComponentLookup.resolve(world, pos, current).orElse(null);
+        ComponentContainer container = ComponentLookup.resolveHalves(world, pos, current).orElse(null);
         if (container == null || requests.isEmpty() || requests.size() > container.components().size()) {
             return MutationResult.noChange(cause, current);
         }
@@ -93,7 +94,22 @@ public final class ComponentMutations {
             return MutationResult.noChange(cause, current);
         }
         BlockState result;
-        if (container.isDouble()) {
+        if (VanillaDoubleSlabs.contains(current)) {
+            var positive = targets.getOrDefault(ComponentLocation.POSITIVE, container.components().getFirst().state());
+            var negative = targets.getOrDefault(ComponentLocation.NEGATIVE, container.components().getLast().state());
+            if (VanillaDoubleSlabs.canCombine(positive, negative)) {
+                result = positive.with(SlabBlock.TYPE, SlabType.DOUBLE);
+                if (!world.setBlockState(pos, result, Block.NOTIFY_ALL)) return MutationResult.noChange(cause, current);
+            } else {
+                result = SlabeeUtils.getAbstractState(positive, negative, ModBlocks.DOUBLE_SLAB_BLOCK.getDefaultState());
+                if (!world.setBlockState(pos, result, Block.FORCE_STATE)) return MutationResult.noChange(cause, current);
+                if (!(world.getBlockEntity(pos) instanceof AbstractDoubleSlabBlockEntity entity)
+                        || !entity.replaceSlabStates(world, positive, negative, result, drain)) {
+                    world.setBlockState(pos, current, Block.FORCE_STATE);
+                    return MutationResult.noChange(cause, current);
+                }
+            }
+        } else if (container.isDouble()) {
             if (!(world.getBlockEntity(pos) instanceof AbstractDoubleSlabBlockEntity entity)) {
                 return MutationResult.noChange(cause, current);
             }
@@ -145,7 +161,7 @@ public final class ComponentMutations {
      */
     public static MutationResult removeComponent(ServerWorld world, ComponentRef ref, MutationCause cause) {
         BlockState current = world.getBlockState(ref.pos());
-        Optional<ComponentContainer> found = ComponentLookup.resolve(world, ref.pos(), current);
+        Optional<ComponentContainer> found = ComponentLookup.resolveHalves(world, ref.pos(), current);
         if (found.isEmpty() || !found.get().get(ref.location()).map(ref::equals).orElse(false)) {
             return MutationResult.noChange(cause, current);
         }
@@ -180,7 +196,7 @@ public final class ComponentMutations {
      */
     public static MutationResult removeAll(ServerWorld world, BlockPos pos, MutationCause cause) {
         BlockState current = world.getBlockState(pos);
-        Optional<ComponentContainer> found = ComponentLookup.resolve(world, pos, current);
+        Optional<ComponentContainer> found = ComponentLookup.resolveHalves(world, pos, current);
         if (found.isEmpty()) {
             return MutationResult.noChange(cause, current);
         }
@@ -196,7 +212,7 @@ public final class ComponentMutations {
     static MutationResult burnBoth(ServerWorld world, BlockPos pos, List<ComponentRef> removed, BlockState finalState) {
         var cause = MutationCause.combustion();
         var current = world.getBlockState(pos);
-        var cell = ComponentLookup.resolve(world, pos, current).orElse(null);
+        var cell = ComponentLookup.resolveHalves(world, pos, current).orElse(null);
         if ((!finalState.isAir() && !finalState.isOf(Blocks.FIRE) && !finalState.isOf(Blocks.SOUL_FIRE))
                 || cell == null || !cell.isDouble() || removed.size() != 2 || !removed.containsAll(cell.components())) {
             return MutationResult.noChange(cause, current);

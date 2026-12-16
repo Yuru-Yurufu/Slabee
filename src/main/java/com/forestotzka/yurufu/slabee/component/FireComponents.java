@@ -1,6 +1,7 @@
 package com.forestotzka.yurufu.slabee.component;
 
 import com.forestotzka.yurufu.slabee.block.AbstractDoubleSlabBlock;
+import com.forestotzka.yurufu.slabee.block.ModBlockMap;
 import com.forestotzka.yurufu.slabee.block.VerticalSlabBlock;
 import net.minecraft.block.AbstractFireBlock;
 import net.minecraft.block.Block;
@@ -31,6 +32,7 @@ public final class FireComponents {
     public static boolean taggedFace(BlockView world, BlockPos pos, BlockState state, Direction face, TagKey<Block> tag) {
         if (!(state.getBlock() instanceof AbstractDoubleSlabBlock || state.getBlock() instanceof SlabBlock
                 || state.getBlock() instanceof VerticalSlabBlock)) return false;
+        if (VanillaDoubleSlabs.contains(state)) return ModBlockMap.toOriginal(state.getBlock()).getDefaultState().isIn(tag);
         for (var half : Flammability.contacted(world, pos, state, face)) {
             if (half.shape() == ComponentShape.VERTICAL && !half.reachesCellFace(face)) continue;
             var material = half.sourceBlock();
@@ -45,7 +47,7 @@ public final class FireComponents {
 
     public static MutationResult burn(ServerWorld world, BlockPos pos, BlockState state, Direction face, int factor, Random random, int age) {
         var cause = MutationCause.combustion();
-        if (!(state.getBlock() instanceof AbstractDoubleSlabBlock)) return MutationResult.noChange(cause, state);
+        if (!VanillaDoubleSlabs.hasHalves(state)) return MutationResult.noChange(cause, state);
         var contacted = Flammability.contacted(world, pos, state, face);
         if (contacted.isEmpty()) return MutationResult.noChange(cause, state);
         var removed = roll(contacted, factor, random);
