@@ -1,6 +1,9 @@
 package com.forestotzka.yurufu.slabee.mixin;
 
 import com.forestotzka.yurufu.slabee.SlabeeUtils;
+import com.forestotzka.yurufu.slabee.component.VanillaDoubleSlabs;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.BlockItem;
@@ -22,6 +25,13 @@ import org.spongepowered.asm.mixin.injection.callback.LocalCapture;
 
 @Mixin(BlockItem.class)
 public abstract class BlockItemMixin {
+    @WrapOperation(method = "place(Lnet/minecraft/item/ItemPlacementContext;)Lnet/minecraft/util/ActionResult;", at = @At(
+            value = "INVOKE", target = "Lnet/minecraft/item/BlockItem;placeFromNbt(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/world/World;Lnet/minecraft/item/ItemStack;Lnet/minecraft/block/BlockState;)Lnet/minecraft/block/BlockState;"))
+    private BlockState preserveStackProperties(BlockItem item, BlockPos pos, World world, ItemStack stack,
+                                               BlockState state, Operation<BlockState> original) {
+        return VanillaDoubleSlabs.contains(state) ? state : original.call(item, pos, world, stack, state);
+    }
+
     @Shadow
     protected abstract SoundEvent getPlaceSound(BlockState state);
 

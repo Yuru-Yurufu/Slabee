@@ -1,8 +1,8 @@
 package com.forestotzka.yurufu.slabee.mixin;
 
-import com.forestotzka.yurufu.slabee.block.AbstractDoubleSlabBlock;
 import com.forestotzka.yurufu.slabee.component.FireComponents;
 import com.forestotzka.yurufu.slabee.component.Flammability;
+import com.forestotzka.yurufu.slabee.component.VanillaDoubleSlabs;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -48,7 +48,7 @@ abstract class FireBlockMixin {
             at = @At(value = "INVOKE", target = "Lnet/minecraft/block/FireBlock;getBurnChance(Lnet/minecraft/block/BlockState;)I"))
     private int adjacentBurnChance(FireBlock fire, BlockState state, Operation<Integer> original,
                                    WorldView world, BlockPos pos, @Local Direction direction) {
-        if (!(state.getBlock() instanceof AbstractDoubleSlabBlock)) return original.call(fire, state);
+        if (!VanillaDoubleSlabs.hasHalves(state)) return original.call(fire, state);
         return Flammability.burnChance(world, pos.offset(direction), state, direction.getOpposite());
     }
 
@@ -78,7 +78,7 @@ abstract class FireBlockMixin {
     @Unique
     private static boolean slabee$hasFuel(FireBlock fire, BlockState state, Operation<Boolean> original,
                                           BlockView world, BlockPos pos, Direction direction) {
-        if (!(state.getBlock() instanceof AbstractDoubleSlabBlock)) return original.call(fire, state);
+        if (!VanillaDoubleSlabs.hasHalves(state)) return original.call(fire, state);
         return Flammability.burnChance(world, pos.offset(direction), state, direction.getOpposite()) > 0;
     }
 
@@ -87,7 +87,7 @@ abstract class FireBlockMixin {
     private void burnContact(FireBlock fire, World world, BlockPos target, int factor, Random random, int age,
                              Operation<Void> original, @Local(argsOnly = true) BlockPos origin) {
         BlockState state = world.getBlockState(target);
-        if (state.getBlock() instanceof AbstractDoubleSlabBlock && world instanceof ServerWorld server) {
+        if (VanillaDoubleSlabs.hasHalves(state) && world instanceof ServerWorld server) {
             var face = Direction.fromVector(origin.getX() - target.getX(), origin.getY() - target.getY(), origin.getZ() - target.getZ());
             FireComponents.burn(server, target, state, face, factor, random, age);
         } else {

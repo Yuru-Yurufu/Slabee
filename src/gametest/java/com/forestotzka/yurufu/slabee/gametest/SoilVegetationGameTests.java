@@ -3,6 +3,7 @@ package com.forestotzka.yurufu.slabee.gametest;
 import com.forestotzka.yurufu.slabee.component.*;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.block.*;
+import net.minecraft.block.enums.SlabType;
 import net.minecraft.item.*;
 import net.minecraft.test.*;
 import net.minecraft.util.math.*;
@@ -109,12 +110,47 @@ public class SoilVegetationGameTests implements FabricGameTest {
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "soil_vegetation")
     public void mossUsesTheSameSeededPatchAsVanilla(TestContext ctx) {
+        compareMossPatch(ctx, false);
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "soil_vegetation")
+    public void mossSplitsVanillaStonePairs(TestContext ctx) {
+        compareMossPatch(ctx, true);
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "soil_vegetation")
+    public void mossPublishesOnlyTheCommittedPair(TestContext ctx) {
+        var world = ctx.getWorld();
+        var pos = ctx.getAbsolutePos(BED);
+        var stone = Blocks.STONE_SLAB.getDefaultState().with(SlabBlock.TYPE, SlabType.DOUBLE);
+        world.setBlockState(pos, stone);
+        var top = ComponentLookup.resolveHalves(world, pos, stone).orElseThrow().components().getFirst();
+        try (var probe = new ReplacementProbe(world, pos, () -> {
+            var cell = ComponentLookup.resolve(world, pos).orElseThrow();
+            ctx.assertTrue(cell.components().getFirst().sourceBlock() == Blocks.MOSS_BLOCK
+                    && cell.components().getLast().sourceBlock() == Blocks.STONE, "通知時点で上下が揃う");
+        })) {
+            probe.rejectWrite = true;
+            var rejected = ComponentMutations.replaceComponent(world, top, Blocks.MOSS_BLOCK, MutationCause.natural());
+            ctx.assertTrue(!rejected.changed() && world.getBlockState(pos) == stone && world.getBlockEntity(pos) == null
+                    && probe.listeners == 0 && probe.neighbors == 0, "失敗時は石のまま");
+            probe.rejectWrite = false;
+            var result = ComponentMutations.replaceComponent(world, top, Blocks.MOSS_BLOCK, MutationCause.natural());
+            ctx.assertTrue(result.changed() && probe.listeners == 1 && probe.neighbors == 1, "確定後に一度だけ通知");
+            ctx.assertTrue(!ComponentMutations.removeComponent(world, top, MutationCause.natural()).changed(),
+                    "変更前の石の参照では苔を取り除けない");
+        }
+        ctx.complete();
+    }
+
+    private void compareMossPatch(TestContext ctx, boolean vanillaPair) {
         var world = ctx.getWorld();
         var full = ctx.getAbsolutePos(BED);
         var slabs = full.up(12);
         for (var center : List.of(full, slabs)) {
             for (var pos : BlockPos.iterate(center.add(-5, 0, -5), center.add(5, 0, 5))) {
                 if (center.equals(full)) world.setBlockState(pos, Blocks.STONE.getDefaultState());
+                else if (vanillaPair) world.setBlockState(pos, Blocks.STONE_SLAB.getDefaultState().with(SlabBlock.TYPE, SlabType.DOUBLE));
                 else pair(world, pos, Direction.UP, half(Blocks.STONE, Direction.UP), half(Blocks.STONE, Direction.DOWN));
             }
             if (center.equals(full)) world.setBlockState(center, Blocks.MOSS_BLOCK.getDefaultState());
@@ -125,11 +161,13 @@ public class SoilVegetationGameTests implements FabricGameTest {
         int converted = 0;
         for (var pos : BlockPos.iterate(full.add(-5, 0, -5), full.add(5, 0, 5))) {
             var bed = pos.up(12);
-            var cell = ComponentLookup.resolve(world, bed).orElseThrow();
+            var cell = ComponentLookup.resolveHalves(world, bed, world.getBlockState(bed)).orElseThrow();
             boolean moss = cell.get(ComponentLocation.POSITIVE).orElseThrow().sourceBlock() == Blocks.MOSS_BLOCK;
             ctx.assertTrue(moss == world.getBlockState(pos).isOf(Blocks.MOSS_BLOCK), "同じ乱数の苔の範囲 " + bed);
             ctx.assertTrue(cell.get(ComponentLocation.NEGATIVE).orElseThrow().sourceBlock() == (pos.equals(full) ? Blocks.DIRT : Blocks.STONE),
                     "苔で相方を置換しない");
+            if (vanillaPair && !bed.equals(slabs)) ctx.assertTrue(world.getBlockState(bed).hasBlockEntity() == moss,
+                    "苔が広がったセルだけに BE を作る");
             if (moss) converted++;
         }
         ctx.assertTrue(converted > 1 && converted < 81, "苔の周囲への伝播と範囲");

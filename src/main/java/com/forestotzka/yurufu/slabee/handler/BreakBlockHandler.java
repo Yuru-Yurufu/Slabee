@@ -2,6 +2,7 @@ package com.forestotzka.yurufu.slabee.handler;
 
 import com.forestotzka.yurufu.slabee.block.AbstractDoubleSlabBlockEntity;
 import com.forestotzka.yurufu.slabee.component.PlayerBreaks;
+import com.forestotzka.yurufu.slabee.component.VanillaDoubleSlabs;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -13,7 +14,8 @@ import net.minecraft.server.world.ServerWorld;
 public class BreakBlockHandler {
     public static void register() {
         PlayerBlockBreakEvents.BEFORE.register((world, player, pos, state, blockEntity) -> {
-            if (!(blockEntity instanceof AbstractDoubleSlabBlockEntity)) {
+            if (VanillaDoubleSlabs.movingPair(blockEntity)) return false;
+            if (!(blockEntity instanceof AbstractDoubleSlabBlockEntity) && !VanillaDoubleSlabs.contains(state)) {
                 return true;
             }
             if (world instanceof ServerWorld serverWorld && player instanceof ServerPlayerEntity serverPlayer) {

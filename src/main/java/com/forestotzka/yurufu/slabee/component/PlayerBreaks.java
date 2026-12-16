@@ -30,7 +30,7 @@ public final class PlayerBreaks {
     private PlayerBreaks() {}
 
     public static MutationResult breakAsPlayer(ServerWorld world, ServerPlayerEntity player, BlockPos pos) {
-        Optional<ComponentContainer> found = ComponentLookup.resolve(world, pos);
+        Optional<ComponentContainer> found = ComponentLookup.resolveHalves(world, pos, world.getBlockState(pos));
         if (found.isEmpty()) {
             return MutationResult.noChange(MutationCause.playerBreak(player, ItemStack.EMPTY), world.getBlockState(pos));
         }

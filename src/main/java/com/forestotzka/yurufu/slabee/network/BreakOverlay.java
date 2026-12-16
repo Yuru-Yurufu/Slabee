@@ -60,7 +60,17 @@ public record BreakOverlay(int miner, BlockPos pos, Side side, int stage) implem
         }
     }
 
-    /** 対応サーバーに接続した本人も、最初の採掘から側を先読みできるようにする。 */
+    /** Allows a client to distinguish native half breaks from vanilla or older servers. */
+    public record VanillaPairs() implements CustomPayload {
+        public static final VanillaPairs INSTANCE = new VanillaPairs();
+        public static final Id<VanillaPairs> ID = new Id<>(Identifier.of(Slabee.MOD_ID, "vanilla_double_slabs"));
+
+        @Override
+        public Id<VanillaPairs> getId() {
+            return ID;
+        }
+    }
+
     public record Ready() implements CustomPayload {
         public static final Ready INSTANCE = new Ready();
         public static final Id<Ready> ID = new Id<>(Identifier.of(Slabee.MOD_ID, "break_overlay_ready"));

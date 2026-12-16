@@ -36,7 +36,7 @@ abstract class MossPatchMixin {
         var real = original.call(world, pos);
         chosen.set(null);
         if (!(world instanceof ServerWorld server) || !target.isOf(Blocks.MOSS_BLOCK)) return real;
-        var cell = ComponentLookup.resolve(world, pos, real);
+        var cell = ComponentLookup.resolveHalves(world, pos, real);
         if (cell.isEmpty()) return real;
         // A patch starting on a mixed moss bed must keep the other half even if it is replaceable.
         var exposed = cell.get().components().stream().filter(SoilSurface::exposed).toList();

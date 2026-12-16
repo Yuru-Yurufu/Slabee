@@ -1,8 +1,8 @@
 package com.forestotzka.yurufu.slabee.mixin;
 
-import com.forestotzka.yurufu.slabee.block.AbstractDoubleSlabBlock;
 import com.forestotzka.yurufu.slabee.component.FireComponents;
 import com.forestotzka.yurufu.slabee.component.Flammability;
+import com.forestotzka.yurufu.slabee.component.VanillaDoubleSlabs;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -38,7 +38,7 @@ abstract class LavaFluidMixin {
     private BlockState fireAboveFuel(BlockView world, BlockPos base, Operation<BlockState> original) {
         var floor = world.getBlockState(base);
         // 燃料のさらに下にあるソウル系ハーフも、着火先の土台には含めない。
-        boolean useDestination = FireComponents.bottomSlab(floor) || floor.getBlock() instanceof AbstractDoubleSlabBlock
+        boolean useDestination = FireComponents.bottomSlab(floor) || VanillaDoubleSlabs.hasHalves(floor)
                 || Flammability.singleSource(floor.getBlock()) != null || FireComponents.soulBase(world, base.up(), floor)
                 || FireComponents.soulBase(world, base, world.getBlockState(base.down()));
         return original.call(world, useDestination ? base.up() : base);
@@ -48,7 +48,7 @@ abstract class LavaFluidMixin {
     private static boolean slabee$hasFuel(LavaFluid lava, WorldView world, BlockPos pos, Direction face, Operation<Boolean> original) {
         if (world.isChunkLoaded(pos)) {
             var state = world.getBlockState(pos);
-            if (state.getBlock() instanceof AbstractDoubleSlabBlock) return Flammability.lavaCanIgnite(world, pos, state, face);
+            if (VanillaDoubleSlabs.hasHalves(state)) return Flammability.lavaCanIgnite(world, pos, state, face);
             Block source = Flammability.singleSource(state.getBlock());
             if (source != null) return source.getDefaultState().isBurnable();
         }

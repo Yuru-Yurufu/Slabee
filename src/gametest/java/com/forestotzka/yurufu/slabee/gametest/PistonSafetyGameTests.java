@@ -12,18 +12,24 @@ import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.MushroomBlock;
 import net.minecraft.block.PistonBlock;
+import net.minecraft.block.SlabBlock;
 import net.minecraft.block.entity.PistonBlockEntity;
+import net.minecraft.block.enums.SlabType;
 import net.minecraft.block.piston.PistonBehavior;
 import net.minecraft.entity.ItemEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 import net.minecraft.network.packet.s2c.play.ChunkData;
 import net.minecraft.registry.Registries;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.stat.Stats;
 import net.minecraft.test.GameTest;
 import net.minecraft.test.TestContext;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.chunk.WorldChunk;
 
 import java.util.ArrayList;
@@ -38,6 +44,53 @@ public class PistonSafetyGameTests implements FabricGameTest {
     /** 岩盤は硬さ −1 のため動かない。 */
     private static final List<Block> IMMOVABLE = List.of(Blocks.BEDROCK, Blocks.OBSIDIAN, Blocks.CRYING_OBSIDIAN, Blocks.REINFORCED_DEEPSLATE);
     private static final BlockState STICKY = Blocks.STICKY_PISTON.getDefaultState().with(PistonBlock.FACING, Direction.EAST);
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = BATCH)
+    public void stackedPairsPushRetractAndBreak(TestContext ctx) {
+        var world = ctx.getWorld();
+        var runner = ctx.createTimedTaskRunner();
+        var rel = new BlockPos(2, 10, 2);
+        var pos = ctx.getAbsolutePos(rel);
+        var player = PlayerBreakGameTests.survivalPlayer(ctx, new ItemStack(Items.IRON_PICKAXE));
+        for (boolean sticky : List.of(false, true)) {
+            var slab = sticky ? Blocks.OAK_SLAB : Blocks.STONE_SLAB;
+            var full = slab.getDefaultState().with(SlabBlock.TYPE, SlabType.DOUBLE);
+            var piston = (sticky ? Blocks.STICKY_PISTON : Blocks.PISTON).getDefaultState().with(PistonBlock.FACING, Direction.EAST);
+            runner.createAndAddReported(() -> {
+                world.setBlockState(pos.west(), piston);
+                world.setBlockState(pos, slab.getDefaultState().with(SlabBlock.TYPE, sticky ? SlabType.TOP : SlabType.BOTTOM)
+                        .with(SlabBlock.WATERLOGGED, true));
+                placeItemOn(ctx, slab, rel, sticky ? Direction.DOWN : Direction.UP, new Vec3d(.5, .5, .5));
+                expect(ctx, pos, full);
+                power(world, pos.west());
+            }).expectMinDurationAndRun(5, () -> {
+                expect(ctx, pos.east(), full);
+                ctx.assertTrue(world.getBlockState(pos).isOf(Blocks.PISTON_HEAD), "伸びたヘッド");
+                world.removeBlock(pos.west(2), false);
+            }).expectMinDurationAndRun(5, () -> {
+                var target = sticky ? pos : pos.east();
+                expect(ctx, pos.west(), piston);
+                expect(ctx, sticky ? pos.east() : pos, Blocks.AIR.getDefaultState());
+                expect(ctx, target, full);
+                var area = new Box(pos).stretch(1, 0, 0).expand(.5);
+                ctx.assertTrue(world.getEntitiesByClass(ItemEntity.class, area, e -> true).isEmpty(), "移動中のドロップ");
+                player.setSneaking(true);
+                var eye = Vec3d.of(target).add(.5, sticky ? .25 : .75, -1);
+                HalfBreakGameTests.aimAt(player, eye, eye.add(0, 0, 2));
+                int damage = player.getMainHandStack().getDamage();
+                int stat = player.getStatHandler().getStat(Stats.MINED, slab);
+                player.interactionManager.tryBreakBlock(target);
+                expect(ctx, target, slab.getDefaultState().with(SlabBlock.TYPE, sticky ? SlabType.TOP : SlabType.BOTTOM));
+                var drops = world.getEntitiesByClass(ItemEntity.class, area, e -> true);
+                ctx.assertTrue(drops.size() == 1 && drops.getFirst().getStack().isOf(slab.asItem())
+                        && drops.getFirst().getStack().getCount() == 1 && player.getMainHandStack().getDamage() == damage + 1
+                        && player.getStatHandler().getStat(Stats.MINED, slab) == stat + 1, "片側のドロップ・道具・統計");
+                drops.getFirst().discard();
+                world.removeBlock(target, false);
+            });
+        }
+        runner.completeIfSuccessful();
+    }
 
     private static void power(ServerWorld world, BlockPos base) {
         world.setBlockState(base.west(), Blocks.REDSTONE_BLOCK.getDefaultState());
