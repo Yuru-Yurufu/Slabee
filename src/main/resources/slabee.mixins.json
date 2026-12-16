@@ -10,8 +10,6 @@
         "LootContextPredicateAccessor",
         "WaxBlockPredicateMixin",
         "BlockItemMixin",
-        "ExplosionBehaviorMixin",
-        "NoteBlockMixin",
         "BlockMixin",
         "BoatEntityMixin",
         "BoatBubbleMixin",

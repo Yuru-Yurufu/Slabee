@@ -123,28 +123,25 @@ public class StackingGameTests implements FabricGameTest {
         }).completeIfSuccessful();
     }
 
+    /** 同じ素材の横ダブルはバニラのブロックなので、爆発耐性と音符ブロックの音色もバニラのまま。 */
     @GameTest(templateName = EMPTY_STRUCTURE)
-    public void noteSupportAndExplosionMatchLegacyPairs(TestContext ctx) {
+    public void vanillaPairsKeepVanillaResistanceAndInstrument(TestContext ctx) {
         var world = ctx.getWorld();
         var pos = ctx.getAbsolutePos(POS);
         var blast = new ExplosionBehavior();
         for (var slab : new Block[]{Blocks.OAK_SLAB, Blocks.STONE_SLAB, Blocks.SANDSTONE_SLAB}) {
-            placeDouble(ctx, POS, slab, slab);
-            var legacy = ctx.getBlockState(POS);
-            var resistance = blast.getBlastResistance(null, world, pos, legacy, legacy.getFluidState());
-            var note = Blocks.NOTE_BLOCK.getDefaultState();
-            world.setBlockState(pos.up(), note);
-            var instrument = note.getStateForNeighborUpdate(Direction.DOWN, legacy, world, pos.up(), pos).get(NoteBlock.INSTRUMENT);
             var full = slab.getDefaultState().with(SlabBlock.TYPE, SlabType.DOUBLE);
             ctx.setBlockState(POS, full);
-            ctx.assertTrue(world.getBlockState(pos.up()).get(NoteBlock.INSTRUMENT) == instrument
-                    && blast.getBlastResistance(null, world, pos, full, full.getFluidState()).equals(resistance),
-                    "音符と爆発耐性 " + slab);
+            ctx.assertTrue(blast.getBlastResistance(null, world, pos, full, full.getFluidState()).orElseThrow() == slab.getBlastResistance()
+                    && slab.getBlastResistance() > 0, "爆発耐性 " + slab);
+            var note = Blocks.NOTE_BLOCK.getDefaultState();
+            ctx.assertTrue(note.getStateForNeighborUpdate(Direction.DOWN, full, world, pos.up(), pos).get(NoteBlock.INSTRUMENT)
+                    == slab.getDefaultState().getInstrument(), "音符ブロック " + slab);
             for (var cover : new Block[]{Blocks.STONE_PRESSURE_PLATE, Blocks.SNOW, Blocks.OAK_SAPLING}) {
+                ctx.setBlockState(POS, full);
                 boolean supported = cover.getDefaultState().canPlaceAt(world, pos.up());
                 placeDouble(ctx, POS, slab, slab);
                 ctx.assertTrue(supported == cover.getDefaultState().canPlaceAt(world, pos.up()), "上面支持 " + cover);
-                ctx.setBlockState(POS, full);
             }
         }
         ctx.complete();

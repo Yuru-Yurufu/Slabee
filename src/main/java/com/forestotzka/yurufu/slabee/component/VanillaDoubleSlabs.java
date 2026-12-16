@@ -11,8 +11,8 @@ import net.minecraft.block.enums.SlabType;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.BlockView;
 import org.jetbrains.annotations.Nullable;
-import java.util.Set;
 
+import java.util.Set;
 
 /** Horizontal pairs whose material and component properties fit in one vanilla state. */
 public final class VanillaDoubleSlabs {
