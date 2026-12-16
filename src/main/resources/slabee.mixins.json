@@ -21,6 +21,7 @@
         "LightStorageInvoker",
         "EntityMixin",
         "ExperienceOrbEntityMixin",
+        "ExplosionMixin",
         "FallingBlockFactory",
         "FallingBlockPayloadMixin",
         "FlyingEntityMixin",
