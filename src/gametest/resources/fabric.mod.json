@@ -12,6 +12,7 @@
             "com.forestotzka.yurufu.slabee.gametest.FallingGameTests",
             "com.forestotzka.yurufu.slabee.gametest.ConcretePowderGameTests",
             "com.forestotzka.yurufu.slabee.gametest.StackingGameTests",
+            "com.forestotzka.yurufu.slabee.gametest.ExplosionGameTests",
             "com.forestotzka.yurufu.slabee.gametest.PistonSafetyGameTests",
             "com.forestotzka.yurufu.slabee.gametest.PistonSyncGameTest",
             "com.forestotzka.yurufu.slabee.gametest.SculkSafetyGameTests",

@@ -5,6 +5,7 @@ import net.fabricmc.api.ModInitializer;
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
+import net.minecraft.block.Blocks;
 import net.minecraft.block.SlabBlock;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.Item;
@@ -13,6 +14,9 @@ import net.minecraft.registry.Registry;
 import net.minecraft.state.StateManager;
 import net.minecraft.state.property.Properties;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
+import net.minecraft.world.explosion.Explosion;
 
 /** 対応表に登録しない他 MOD のハーフ。横は固有状態と周囲から決まる状態の両方を持つ。 */
 public final class ForeignSlabs implements ModInitializer {
@@ -21,6 +25,17 @@ public final class ForeignSlabs implements ModInitializer {
         protected void appendProperties(StateManager.Builder<Block, BlockState> builder) {
             super.appendProperties(builder);
             builder.add(Properties.PERSISTENT, Properties.DISTANCE_1_7);
+        }
+    };
+    static final Block REACTIVE = new SlabBlock(AbstractBlock.Settings.create()) {
+        @Override
+        public boolean shouldDropItemsOnExplosion(Explosion explosion) {
+            return false;
+        }
+
+        @Override
+        public void onDestroyedByExplosion(World world, BlockPos pos, Explosion explosion) {
+            Blocks.TNT.onDestroyedByExplosion(world, pos, explosion);
         }
     };
     /** {@code minecraft:slabs} タグに入れないハーフ */
@@ -40,6 +55,7 @@ public final class ForeignSlabs implements ModInitializer {
     @Override
     public void onInitialize() {
         register("foreign_slab", HORIZONTAL);
+        register("reactive_slab", REACTIVE);
         register("untagged_slab", UNTAGGED);
         register("dry_slab", DRY);
         register("slow_vertical_slab", SLOW_VERTICAL);
