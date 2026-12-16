@@ -47,6 +47,8 @@ public abstract class ClientPlayerInteractionManagerMixin implements ClientPlaye
 
     @Shadow public abstract void cancelBlockBreaking();
 
+    @Shadow public abstract boolean attackBlock(BlockPos pos, Direction direction);
+
     @Shadow private boolean breakingBlock;
     @Unique private BlockState slabee$miningPair;
 
@@ -72,7 +74,8 @@ public abstract class ClientPlayerInteractionManagerMixin implements ClientPlaye
         if (breakingBlock && slabee$miningPair != null && pos.equals(getCurrentBreakingPos()) && blockState != slabee$miningPair) {
             cancelBlockBreaking();
             slabee$miningPair = null;
-            cir.setReturnValue(false);
+            // Cancelling keeps the position, so vanilla would go on without telling the server about the new block.
+            cir.setReturnValue(attackBlock(pos, direction));
             return;
         }
         if (SlabeeUtils.isDoubleSlab(blockState)) {

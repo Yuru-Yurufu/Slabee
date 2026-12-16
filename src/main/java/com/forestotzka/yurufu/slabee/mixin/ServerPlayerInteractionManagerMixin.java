@@ -50,6 +50,8 @@ public class ServerPlayerInteractionManagerMixin {
     @Shadow private boolean failedToMine;
     @Shadow private BlockPos failedMiningPos;
     @Shadow private int blockBreakingProgress;
+    @Shadow private int startMiningTime;
+    @Shadow private int tickCounter;
 
     @Unique private BlockState slabee$miningPair;
     @Unique private BlockState slabee$delayedPair;
@@ -118,10 +120,22 @@ public class ServerPlayerInteractionManagerMixin {
         if (action == PlayerActionC2SPacket.Action.STOP_DESTROY_BLOCK && slabee$miningPair != null && pos.equals(miningPos)
                 && (!mining || player.getWorld().getBlockState(pos) != slabee$miningPair)) {
             mining = false;
+            slabee$miningPair = null;
+            startMiningTime = tickCounter;
             BreakOverlaySync.end(player);
             player.getServerWorld().setBlockBreakingInfo(player.getId(), pos, -1);
             player.networkHandler.sendPacket(new BlockUpdateS2CPacket(player.getWorld(), pos));
             ci.cancel();
+        }
+    }
+
+    // While the button stays held, the client mines whatever comes next at this position without another START.
+    @Inject(method = "processBlockBreakingAction", at = @At("RETURN"))
+    private void forgetMiningPair(BlockPos pos, PlayerActionC2SPacket.Action action, Direction direction,
+                                  int worldHeight, int sequence, CallbackInfo ci) {
+        if (action == PlayerActionC2SPacket.Action.STOP_DESTROY_BLOCK
+                || action == PlayerActionC2SPacket.Action.ABORT_DESTROY_BLOCK) {
+            slabee$miningPair = null;
         }
     }
 
